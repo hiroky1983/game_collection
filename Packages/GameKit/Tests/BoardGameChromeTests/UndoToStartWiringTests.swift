@@ -13,6 +13,7 @@ struct UndoToStartWiringTests {
         "GameSolitaire": "一度立った印は下ろさない設計（#500。SolitaireModel の undo コメント）",
         "GameFreeCell": "ソリティア系と同じ（#500）",
         "GameSpider": "ソリティア系と同じ（#500）",
+        "GameCatSort": "企画倉庫のモック（#3569）。解析イベントを繋がない方針なので離脱の印も持たない",
     ]
 
     private static func modulesWithUndo() throws -> [String] {

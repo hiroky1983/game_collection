@@ -58,6 +58,8 @@ let package = Package(
         // 四目並べ（#1738・企画倉庫）。
         .library(name: "GameYonmoku",      targets: ["GameYonmoku"]),
         .library(name: "GameCatPuzzle",    targets: ["GameCatPuzzle"]),
+        // ねこの仕分けパズルのモック 4 案（#3569・企画倉庫）。
+        .library(name: "GameCatSort",      targets: ["GameCatSort"]),
         .library(name: "MahjongTiles",     targets: ["MahjongTiles"]),
     ],
     targets: [
@@ -260,6 +262,11 @@ let package = Package(
                 // 会長の猫（ハチワレ・赤い首輪に金の鈴）の絵 9 枚（出所は docs/design/cat-puzzle-2250/README.md）。
                 resources: [.copy("Resources/Localization"),
                             .copy("Resources/Cats")]),
+        // ねこの仕分けパズルのモック 4 案（#3569・企画倉庫）。器・柄つきの猫・上だけ動かす・取り消しの共通エンジンに、
+        // 遊び方ごとの差分（注ぐ量・行列が消える・母猫・こたつの固定）を持たせる。問題は SplitMix64 で配り、
+        // ソルバーで解けると確かめたものだけを出す。猫・器はコード描画だけ（画像を持たない）。
+        .target(name: "GameCatSort",        dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
         // 牌の絵柄と描画。麻雀ソリティアと四人打ち麻雀(#106)で共有するのでゲームの外に置く。
         .target(name: "MahjongTiles",       dependencies: ["Core"],
                 resources: [.copy("Resources/Localization")]),
@@ -350,6 +357,7 @@ let package = Package(
         .testTarget(name: "GameHanoiTests",          dependencies: ["GameHanoi", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameYonmokuTests",        dependencies: ["GameYonmoku", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatPuzzleTests",      dependencies: ["GameCatPuzzle", "GameKitTestSupport", "CoreTestSupport", "CoreEngine"]),
+        .testTarget(name: "GameCatSortTests",        dependencies: ["GameCatSort", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameMahjongSolitaireTests", dependencies: ["GameMahjongSolitaire", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameMahjongTests",           dependencies: ["GameMahjong", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "MahjongTilesTests",          dependencies: ["MahjongTiles"]),
