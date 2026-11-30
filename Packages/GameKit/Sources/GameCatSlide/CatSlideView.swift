@@ -162,9 +162,8 @@ struct CatSlideView: View {
         .frame(width: width, height: height)
         .scaleEffect(isDragging ? 1.04 : 1)
         .shadow(color: .black.opacity(isDragging ? 0.25 : 0.1), radius: isDragging ? 6 : 2, y: isDragging ? 4 : 1)
-        .offset(x: horizontal ? shift : 0, y: horizontal ? 0 : shift)
-        .position(x: origin.x + width / 2, y: origin.y + height / 2)
-        .zIndex(isDragging ? 1 : 0)
+        // 当たり判定と読み上げは家具の大きさのうちに付ける。`.position` の後ろに付けると、
+        // どの家具も盤全体を当たり判定にしてしまい、一番上の家具が指を全部受け取って他が動かない。
         .contentShape(Rectangle())
         .gesture(dragGesture(piece, cell: cell))
         .allowsHitTesting(!model.isSolved)
@@ -186,10 +185,13 @@ struct CatSlideView: View {
                 AccessibilityNotification.Announcement(tr("そちらには動かせない")).post()
             }
         }
+        .offset(x: horizontal ? shift : 0, y: horizontal ? 0 : shift)
+        .position(x: origin.x + width / 2, y: origin.y + height / 2)
+        .zIndex(isDragging ? 1 : 0)
     }
 
     private func dragGesture(_ piece: CatSlidePiece, cell: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 2)
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .onChanged { value in
                 // 動ける幅は毎回いまの盤から測る（ドラッグが途中で打ち切られて古い幅が残らないように）。
                 dragging = piece.id
