@@ -1,16 +1,567 @@
 {
-  "sourceLanguage" : "ja",
-  "strings" : {
-    "のびーるねこ" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+  "sourceLanguage": "ja",
+  "strings": {
+    "%1$@を食べた。のこり %2$lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ate the %1$@. %2$lld left"
+          }
+        }
       }
     },
-    "おやつを食べてのびるねこ。自分にぶつからずに全部食べよう" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+    "おじさんの家の床": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floor of the old man's house"
+          }
+        }
+      }
+    },
+    "おなかいっぱい！": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All full!"
+          }
+        }
+      }
+    },
+    "おやつ 残り %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treats left: %lld"
+          }
+        }
+      }
+    },
+    "おやつを食べてのびるねこ。自分にぶつからずに全部食べよう": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cat that grows with every treat. Eat them all without bumping into yourself"
+          }
+        }
+      }
+    },
+    "きれいに平らげたね。えらいぞ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaned the plates. Good kitty!"
+          }
+        }
+      }
+    },
+    "その先は壁": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's a wall"
+          }
+        }
+      }
+    },
+    "とろ〜りおやつ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "creamy treat"
+          }
+        }
+      }
+    },
+    "のびーるねこ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stretchy Cat"
+          }
+        }
+      }
+    },
+    "ひとつ上のステージを始めます": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the next stage"
+          }
+        }
+      }
+    },
+    "もう一回": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play again"
+          }
+        }
+      }
+    },
+    "やり直し": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        }
+      }
+    },
+    "よく食べたなあ。お腹がまんまるだ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What an appetite. That belly is perfectly round"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld / %2$lld  %3$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stage %1$lld / %2$lld  %3$@"
+          }
+        }
+      }
+    },
+    "ステージ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stage %lld"
+          }
+        }
+      }
+    },
+    "スワイプで 1 マスずつ進む。おやつを食べると体がのびる。家具と自分の体には入れない。全部食べたらクリア": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe to move one square. Each treat makes the cat longer. Furniture and the cat's own body block the way. Eat everything to clear"
+          }
+        }
+      }
+    },
+    "上": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up"
+          }
+        }
+      }
+    },
+    "上へ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        }
+      }
+    },
+    "上下左右の操作で、ねこが 1 マス進みます": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the up, down, left and right actions to move the cat one square"
+          }
+        }
+      }
+    },
+    "下": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "down"
+          }
+        }
+      }
+    },
+    "下へ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        }
+      }
+    },
+    "元に戻す": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "全部食べた！ クリア": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ate everything! Cleared"
+          }
+        }
+      }
+    },
+    "前のステージ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous stage"
+          }
+        }
+      }
+    },
+    "動けなくなった。元に戻すか、やり直そう": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuck. Undo or restart"
+          }
+        }
+      }
+    },
+    "動けなくなっちゃった。元に戻すか、やり直そう": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oops, no way to move. Undo or restart"
+          }
+        }
+      }
+    },
+    "台所": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitchen"
+          }
+        }
+      }
+    },
+    "右": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "right"
+          }
+        }
+      }
+    },
+    "右へ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
+    "和室": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatami room"
+          }
+        }
+      }
+    },
+    "家具があって通れない": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furniture is in the way"
+          }
+        }
+      }
+    },
+    "寝室": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedroom"
+          }
+        }
+      }
+    },
+    "居間": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Living room"
+          }
+        }
+      }
+    },
+    "屋根裏": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attic"
+          }
+        }
+      }
+    },
+    "左": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left"
+          }
+        }
+      }
+    },
+    "左へ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "廊下": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallway"
+          }
+        }
+      }
+    },
+    "手数 %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves: %lld"
+          }
+        }
+      }
+    },
+    "書斎": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Study"
+          }
+        }
+      }
+    },
+    "次のステージ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next stage"
+          }
+        }
+      }
+    },
+    "満腹で動けないな。ひと眠りしよう": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too full to move. Time for a nap"
+          }
+        }
+      }
+    },
+    "煮干し": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dried sardine"
+          }
+        }
+      }
+    },
+    "物置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storeroom"
+          }
+        }
+      }
+    },
+    "玄関": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrance"
+          }
+        }
+      }
+    },
+    "縁側": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veranda"
+          }
+        }
+      }
+    },
+    "自分の体にはぶつかれない": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't bump into its own body"
+          }
+        }
+      }
+    },
+    "進める向き: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open directions: %@"
+          }
+        }
+      }
+    },
+    "進める向きはない": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No direction is open"
+          }
+        }
+      }
+    },
+    "頭は %1$lld 行 %2$lld 列。体の長さ %3$lld。おやつ 残り %4$lld。%5$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head at row %1$lld, column %2$lld. Body length %3$lld. Treats left: %4$lld. %5$@"
+          }
+        }
+      }
+    },
+    "食べる順番がだいじ。のびた体でふさがないように": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The eating order matters. Don't let your long body block the way"
+          }
+        }
+      }
+    },
+    "、": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

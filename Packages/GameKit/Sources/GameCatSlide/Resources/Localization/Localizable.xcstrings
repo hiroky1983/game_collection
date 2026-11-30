@@ -1,14 +1,344 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "%1$@ %2$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%1$@（%2$@・長さ %3$lld）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@, length %3$lld)"
+          }
+        }
+      }
+    },
+    "%1$lld 列目・%2$lld〜%3$lld 行目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "column %1$lld, rows %2$lld–%3$lld"
+          }
+        }
+      }
+    },
+    "%1$lld 行目・%2$lld〜%3$lld 列目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "row %1$lld, columns %2$lld–%3$lld"
+          }
+        }
+      }
+    },
+    "★ %lld / 3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★ %lld / 3"
+          }
+        }
+      }
+    },
+    "いい日だまりだねえ。もう少し近道もあるよ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What a sunny spot. There's an even shorter way, though"
+          }
+        }
+      }
+    },
+    "こたつ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kotatsu"
+          }
+        }
+      }
+    },
+    "そちらには動かせない" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't move that way"
+          }
+        }
+      }
+    },
+    "ねこ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat"
+          }
+        }
+      }
+    },
+    "ねこが日だまりに着いた！ クリア" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat reached the sunny spot! Cleared"
+          }
+        }
+      }
+    },
     "ねこの通り道" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat's Path to the Sun"
+          }
+        }
+      }
+    },
+    "ねこは横にだけ動けるよ。前をふさぐ家具をどかそう" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat only moves sideways. Clear the furniture in its way"
+          }
+        }
+      }
+    },
+    "ひとつ上のステージを始めます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the next stage"
+          }
+        }
+      }
+    },
+    "ふう、やっと出られた。ゆっくりおやすみ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phew, made it out at last. Have a good nap"
+          }
+        }
+      }
+    },
+    "もう一回" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Again"
+          }
+        }
+      }
+    },
+    "やり直し" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
+    "クリア！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared!"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld / %2$lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "ステージ %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %lld"
+          }
+        }
+      }
+    },
+    "ソファ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sofa"
+          }
+        }
+      }
+    },
+    "上にスワイプで上へ、下にスワイプで下へ動かします" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe up to move up, swipe down to move down"
+          }
+        }
+      }
+    },
+    "上にスワイプで右へ、下にスワイプで左へ動かします" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe up to move right, swipe down to move left"
+          }
+        }
+      }
+    },
+    "元に戻す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "前のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous stage"
+          }
+        }
       }
     },
     "家具をずらして、ねこを日だまりの窓辺へ出そう" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide the furniture and get the cat to the sunny window"
+          }
+        }
+      }
+    },
+    "家具をドラッグすると、向きに沿ってだけ滑ります。ねこを右の窓辺の日だまりまで出したらクリア" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag furniture to slide it, but only along its own direction. Get the cat to the sunny window on the right to clear"
+          }
+        }
+      }
+    },
+    "手数 %1$lld（最短 %2$lld）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves: %1$lld (best %2$lld)"
+          }
+        }
+      }
+    },
+    "最短で出られたね！ 日だまり、ぽかぽかだ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out in the fewest moves! Nice and warm in the sun"
+          }
+        }
+      }
+    },
+    "本棚" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookshelf"
+          }
+        }
+      }
+    },
+    "横向き" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "horizontal"
+          }
+        }
+      }
+    },
+    "次のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Stage"
+          }
+        }
+      }
+    },
+    "段ボール" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardboard box"
+          }
+        }
+      }
+    },
+    "縦向き" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vertical"
+          }
+        }
+      }
+    },
+    "部屋" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room"
+          }
+        }
       }
     }
   },

@@ -5,12 +5,12 @@ import Core
 public struct CatIceModule: GameModule {
     public let id = "catice"
     public var title: String { tr("つるつるフローリング") }
-    public var description: String { tr("止まるまで滑るねこを、ごはん皿の前で止めよう") }
+    public var description: String { tr("止まるまで滑るねこを、ごはん皿の上で止めよう") }
     public var icon: Image { Image(systemName: "snowflake") }
 
     public init() {}
 
     @MainActor public func makeView(services: GameServices) -> AnyView {
-        AnyView(Text(title))
+        AnyView(CatIceView(services: services))
     }
 }

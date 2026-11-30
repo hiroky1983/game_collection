@@ -62,6 +62,8 @@ struct NumericCornerRadiusScanTests {
         "GameChess/ChessView.swift": 7,
         "GameConcentration/ConcentrationView.swift": 4,
         "GameFifteen/FifteenView.swift": 1,
+        // つるつるフローリング（ねこ第二弾のデモ）の家具・ラグ・段ボールの絵の角。画面の部品の角丸ではない。
+        "GameCatIce/CatIceBoard.swift": 5,
         // 柵越えおじさんの 4 ファイルは、走査が `Resources/` で途中で止まっていた不具合（#2109 で修正）のせいで
         // 一度も数えられていなかった既存の箇所。新しく書いたものではないので、見つかった件数で載せる
         // （3D の 2 件は RealityKit の `MeshResource.generatePlane(cornerRadius:)` で、画面の角丸ではない）。

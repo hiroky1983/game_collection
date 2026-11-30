@@ -1,14 +1,294 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "%1$@、%2$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%1$lld 行 %2$lld 列" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Row %1$lld, column %2$lld"
+          }
+        }
+      }
+    },
     "ねこのお散歩" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat Walk"
+          }
+        }
+      }
+    },
+    "ひとつ上のステージを始めます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the next stage"
+          }
+        }
+      }
+    },
+    "もう一回" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        }
+      }
+    },
+    "やり直し" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
+    "クリア！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared!"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld / %2$lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "ステージ %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %lld"
+          }
+        }
+      }
+    },
+    "元に戻す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
       }
     },
     "全部の部屋を一度ずつ通る道順を見つけよう" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a route through every square, once each"
+          }
+        }
+      }
+    },
+    "全部まわったね。ゆっくりおやすみ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You walked the whole house. Sweet dreams!"
+          }
+        }
+      }
+    },
+    "前のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous stage"
+          }
+        }
+      }
+    },
+    "家具" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "furniture"
+          }
+        }
+      }
+    },
+    "家具があって通れないよ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Furniture is in the way"
+          }
+        }
+      }
+    },
+    "寝床、毛糸あり" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bed, walked"
+          }
+        }
+      }
+    },
+    "寝床の猫から、となりのマスへなぞってみよう" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trace from the cat to a neighboring square"
+          }
+        }
+      }
+    },
+    "寝床の猫を指でなぞって歩かせよう。空いているマスを全部 1 回ずつ通ればクリア。毛糸の残ったマスはもう通れないよ。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trace from the cat on its bed to walk it around. Visit every open square exactly once to clear. Squares with yarn can't be crossed again."
+          }
+        }
+      }
+    },
+    "戻りたいときは、通ってきた毛糸をなぞり戻そう" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To go back, trace back along the yarn"
+          }
+        }
+      }
+    },
+    "次に歩ける" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "can walk here next"
+          }
+        }
+      }
+    },
+    "次のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next stage"
+          }
+        }
+      }
+    },
+    "歩数 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps: %lld"
+          }
+        }
+      }
+    },
+    "残り %lld マス" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to go"
+          }
+        }
+      }
+    },
+    "毛糸あり" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "walked"
+          }
+        }
+      }
+    },
+    "毛糸のあるマスはもう通れないよ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat already walked there"
+          }
+        }
+      }
+    },
+    "猫がいる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cat is here"
+          }
+        }
+      }
+    },
+    "猫が寝ている" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cat sleeping"
+          }
+        }
+      }
+    },
+    "猫のとなりのマスを選んでね" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a square next to the cat"
+          }
+        }
+      }
+    },
+    "空き" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open"
+          }
+        }
       }
     }
   },

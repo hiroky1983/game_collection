@@ -3,11 +3,11 @@ import CoreEngine
 
 /// ステージの大きさ（柄の数・器の定員・空きの器の数）。
 public struct CatSortStageSpec: Equatable, Sendable {
-    /// 柄の数（= 猫で埋まった器の数。迷子の子猫では寝床 = 母猫の数）。
+    /// 柄の数（= 猫で埋まった器の数）。
     public let coats: Int
-    /// 1 つの器に入る猫の数（迷子の子猫では母猫を数えない子猫の数）。
+    /// 1 つの器に入る猫の数。
     public let capacity: Int
-    /// 最初から空いている器の数（迷子の子猫では空き座布団の数）。
+    /// 最初から空いている器の数。
     public let empties: Int
 
     public var stackCount: Int { coats + empties }
@@ -32,22 +32,13 @@ public enum CatSortGenerator {
         let index = max(1, min(stageCount, stage)) - 1
         let coats = [3, 3, 4, 4, 4, 5, 5, 6, 6, 6][index]
         let capacity = [3, 4, 3, 4, 4, 4, 4, 4, 4, 4][index]
-        let empties: Int
-        switch rule {
-        // 行列は満員の列が消えて空き列が戻ってくるので、中盤からは空き列 1 本でも回る。
-        case .queue: empties = index < 4 ? 2 : 1
-        case .liquid, .mother, .dango: empties = 2
-        }
-        return CatSortStageSpec(coats: coats, capacity: capacity, empties: empties)
+        return CatSortStageSpec(coats: coats, capacity: capacity, empties: 2)
     }
 
     /// 遊び方ごとの種の基点（遊び方が違えば同じステージでも別の問題）。
     static func baseSeed(_ rule: CatSortRule) -> UInt64 {
         switch rule {
         case .liquid: 0x4C49_5155_4944_0001
-        case .queue: 0x5155_4555_4500_0002
-        case .mother: 0x4D4F_5448_4552_0003
-        case .dango: 0x4441_4E47_4F00_0004
         }
     }
 
@@ -78,15 +69,10 @@ public enum CatSortGenerator {
             Array(cats[(index * spec.capacity)..<((index + 1) * spec.capacity)])
         }
         stacks += Array(repeating: [], count: spec.empties)
-        var mothers: [CatCoat?]? = nil
-        if rule == .mother {
-            // 母猫の並びも混ぜる（左から同じ柄順にならないように）。空き座布団は右端。
-            mothers = coats.shuffled(using: &rng).map { Optional($0) } + Array(repeating: nil, count: spec.empties)
-        }
-        return CatSortBoard(stacks: stacks, mothers: mothers, capacity: spec.capacity)
+        return CatSortBoard(stacks: stacks, capacity: spec.capacity)
     }
 
-    /// 最初からそろっている器が無いこと（そろった器は行列なら即消え、こたつなら即固定で、遊ぶ前に片付いてしまう）。
+    /// 最初からそろっている器が無いこと（遊ぶ前に片付いてしまわないように）。
     static func isFairStart(_ board: CatSortBoard, rule: CatSortRule) -> Bool {
         guard !CatSortRules.isSolved(board, rule: rule) else { return false }
         return board.stacks.indices.allSatisfy { index in

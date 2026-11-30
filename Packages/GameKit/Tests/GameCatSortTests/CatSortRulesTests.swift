@@ -49,99 +49,6 @@ struct CatSortLiquidTests {
     }
 }
 
-@Suite("ごはん待ちの行列")
-struct CatSortQueueTests {
-    @Test("動くのは最後尾の 1 匹だけ")
-    func movesOnlyTail() throws {
-        let board = CatSortBoard(stacks: [[M, H, H], [H], []], capacity: 4)
-        let result = try #require(moved(board, 0, 1, .queue))
-        #expect(result.count == 1)
-        #expect(result.board.stacks == [[M, H], [H, H], []])
-        #expect(rejection(board, 0, 2, .queue) == nil, "空き列へは並べられる")
-        #expect(rejection(CatSortBoard(stacks: [[M], [H]], capacity: 4), 0, 1, .queue) == .mismatch)
-    }
-
-    @Test("同じ柄で定員ちょうどになった列はごはんをもらって消え、空き列になる")
-    func fullSameCoatLaneClears() throws {
-        let board = CatSortBoard(stacks: [[K, H], [H, H, H], [K]], capacity: 4)
-        let result = try #require(moved(board, 0, 1, .queue))
-        #expect(result.clearedStack == 1)
-        #expect(result.board.stacks == [[K], [], [K]])
-        #expect(!CatSortRules.isSolved(result.board, rule: .queue))
-    }
-
-    @Test("定員に届かない列・柄の混じった列は消えない。全部消えたらクリア")
-    func clearOnlyWhenAllGone() throws {
-        let board = CatSortBoard(stacks: [[K], [K]], capacity: 2)
-        let result = try #require(moved(board, 0, 1, .queue))
-        #expect(result.clearedStack == 1)
-        #expect(CatSortRules.isSolved(result.board, rule: .queue))
-
-        let notYet = try #require(moved(CatSortBoard(stacks: [[K], [K]], capacity: 3), 0, 1, .queue))
-        #expect(notYet.clearedStack == nil)
-    }
-}
-
-@Suite("迷子の子猫")
-struct CatSortMotherTests {
-    /// 寝床 2 つ（母猫: ハチワレ・黒）と空き座布団 1 つ。
-    private func board(_ stacks: [[CatCoat]]) -> CatSortBoard {
-        CatSortBoard(stacks: stacks, mothers: [H, K, nil], capacity: 2)
-    }
-
-    @Test("母猫は動かない（子猫のいない寝床を選ぶと断る）")
-    func motherStays() {
-        #expect(rejection(board([[], [H], []]), 0, 2, .mother) == .motherStays)
-    }
-
-    @Test("子猫は同じ柄の母猫・子猫の上か、空き座布団に置ける")
-    func kittenPlacement() throws {
-        let start = board([[K], [H], []])
-        // 黒の子猫は、子猫のいない黒の母猫の寝床……ではなくハチワレの子猫の上には置けない。
-        #expect(rejection(start, 0, 1, .mother) == .mismatch)
-        // 空き座布団には何でも置ける。
-        let toCushion = try #require(moved(start, 0, 2, .mother))
-        #expect(toCushion.board.stacks == [[], [H], [K]])
-        // ハチワレの子猫は、子猫のいないハチワレの母猫の上に置ける。
-        let home = try #require(moved(toCushion.board, 1, 0, .mother))
-        #expect(home.board.stacks == [[H], [], [K]])
-        // 子猫のいない寝床は、違う柄の母猫なら断る。
-        #expect(rejection(board([[], [], [H]]), 2, 1, .mother) == .mismatch)
-    }
-
-    @Test("全部の寝床が母猫と同じ柄で満杯、かつ座布団が空でクリア")
-    func solvedCondition() throws {
-        let almost = board([[H, H], [K], [K]])
-        #expect(!CatSortRules.isSolved(almost, rule: .mother))
-        let result = try #require(moved(almost, 2, 1, .mother))
-        #expect(result.completedStack == 1)
-        #expect(CatSortRules.isSolved(result.board, rule: .mother))
-        // 座布団に子猫が残っていたらクリアではない。
-        #expect(!CatSortRules.isSolved(board([[H, H], [K, K], [K]]), rule: .mother))
-    }
-}
-
-@Suite("ねこ団子（こたつ）")
-struct CatSortDangoTests {
-    @Test("一番上の 1 匹だけ出入りし、同じ柄か空のこたつにだけ入る")
-    func oneAtATime() throws {
-        let board = CatSortBoard(stacks: [[M, H, H], [H], [K]], capacity: 4)
-        let result = try #require(moved(board, 0, 1, .dango))
-        #expect(result.count == 1)
-        #expect(result.board.stacks == [[M, H], [H, H], [K]])
-        #expect(rejection(board, 0, 2, .dango) == .mismatch)
-    }
-
-    @Test("同じ柄で満杯のこたつは丸くなって固定（取り出せない）")
-    func completedKotatsuIsLocked() throws {
-        let board = CatSortBoard(stacks: [[H, H], [H], []], capacity: 3)
-        let result = try #require(moved(board, 1, 0, .dango))
-        #expect(result.completedStack == 0)
-        #expect(rejection(result.board, 0, 2, .dango) == .locked)
-        #expect(CatSortRules.isSolved(result.board, rule: .dango))
-    }
-}
-
 @Suite("問題の生成")
 struct CatSortGeneratorTests {
     @Test("全部の遊び方・全ステージで、解ける問題を出す（ソルバーの手順を再生してクリアできる）",
@@ -174,22 +81,15 @@ struct CatSortGeneratorTests {
         for rule in CatSortRule.allCases {
             #expect(CatSortGenerator.puzzle(rule: rule, stage: 4) == CatSortGenerator.puzzle(rule: rule, stage: 4))
         }
-        #expect(CatSortGenerator.puzzle(rule: .liquid, stage: 4).board != CatSortGenerator.puzzle(rule: .dango, stage: 4).board)
     }
 
-    @Test("各柄の猫はちょうど定員ぶん。迷子の子猫は寝床ごとに違う柄の母猫がいる", arguments: CatSortRule.allCases)
+    @Test("各柄の猫はちょうど定員ぶん", arguments: CatSortRule.allCases)
     func dealIsBalanced(rule: CatSortRule) {
         let puzzle = CatSortGenerator.puzzle(rule: rule, stage: 6)
         let board = puzzle.board
         let all = board.stacks.flatMap { $0 }
         for coat in Set(all) {
             #expect(all.filter { $0 == coat }.count == board.capacity)
-        }
-        if rule == .mother {
-            let mothers = board.mothers.compactMap { $0 }
-            #expect(Set(mothers).count == mothers.count)
-            #expect(Set(mothers) == Set(all))
-            #expect(board.mothers.contains(nil), "空き座布団がある")
         }
     }
 }

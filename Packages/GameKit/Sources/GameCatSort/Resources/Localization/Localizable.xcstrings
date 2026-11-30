@@ -23,61 +23,6 @@
         }
       }
     },
-    "こたつ" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kotatsu"
-          }
-        }
-      }
-    },
-    "こたつに猫を積んで、同じ柄で丸くならせよう" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pile cats on the kotatsu and let each coat curl up together"
-          }
-        }
-      }
-    },
-    "こたつの一番上を1匹ずつ。そろったこたつは丸くなる" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the top cat one at a time. A matched kotatsu curls up"
-          }
-        }
-      }
-    },
-    "ごはんだよ〜" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinnertime!"
-          }
-        }
-      }
-    },
-    "ごはん待ちの行列" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinner Line"
-          }
-        }
-      }
-    },
     "そこには猫がいない" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -100,17 +45,6 @@
         }
       }
     },
-    "そろったこたつはもう動かない" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A matched kotatsu stays put"
-          }
-        }
-      }
-    },
     "とろっと注いで、同じ柄の猫を器にそろえよう" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -129,17 +63,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cats Are Liquid"
-          }
-        }
-      }
-    },
-    "ねこ団子" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cat Pile"
           }
         }
       }
@@ -287,17 +210,6 @@
         }
       }
     },
-    "列" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "line"
-          }
-        }
-      }
-    },
     "前のステージ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -320,17 +232,6 @@
         }
       }
     },
-    "同じ柄の上か、空き座布団にだけ置ける" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only onto the same coat or a free cushion"
-          }
-        }
-      }
-    },
     "器" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,39 +239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pot"
-          }
-        }
-      }
-    },
-    "子猫をお母さんの寝床へ帰してあげよう" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring each kitten home to its mother's bed"
-          }
-        }
-      }
-    },
-    "子猫を同じ柄の上か空き座布団へ。母猫は動かない" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move kittens onto the same coat or a free cushion. Mothers stay put"
-          }
-        }
-      }
-    },
-    "寝床" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bed"
           }
         }
       }
@@ -386,17 +254,6 @@
         }
       }
     },
-    "最後尾の1匹を同じ柄か空の列へ。満員でそろうとごはん" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the last cat to the same coat or an empty line. A full match gets dinner"
-          }
-        }
-      }
-    },
     "次のステージ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -404,28 +261,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next Stage"
-          }
-        }
-      }
-    },
-    "母猫 %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mother: %@"
-          }
-        }
-      }
-    },
-    "母猫は動かない" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mothers stay put"
           }
         }
       }
@@ -452,17 +287,6 @@
         }
       }
     },
-    "空き座布団" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free cushion"
-          }
-        }
-      }
-    },
     "置きたい%@をタップ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -481,28 +305,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orange tabby"
-          }
-        }
-      }
-    },
-    "行列を並べ替えて、おじさんにごはんをもらおう" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sort the lines so Ojisan can serve dinner"
-          }
-        }
-      }
-    },
-    "迷子の子猫" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lost Kittens"
           }
         }
       }

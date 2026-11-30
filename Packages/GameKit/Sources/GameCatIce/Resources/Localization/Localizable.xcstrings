@@ -1,14 +1,367 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
-    "つるつるフローリング" : {
+    "おいしそうに食べてるね" : {
+      "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks like a tasty dinner."
+          }
+        }
       }
     },
-    "止まるまで滑るねこを、ごはん皿の前で止めよう" : {
+    "このステージの最高 ★%lld" : {
+      "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best here: %lld/3 stars"
+          }
+        }
+      }
+    },
+    "ごはんにありついた！" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinner time!"
+          }
+        }
+      }
+    },
+    "ごはん皿で止まった！ クリア" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped on the food bowl! Cleared"
+          }
+        }
+      }
+    },
+    "ごはん皿の上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the food bowl"
+          }
+        }
+      }
+    },
+    "ごはん皿の上で止まろう" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop right on the food bowl"
+          }
+        }
+      }
+    },
+    "ごはん皿は左から %1$lld、上から %2$lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food bowl at column %1$lld, row %2$lld"
+          }
+        }
+      }
+    },
+    "その向きには滑れない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't slide that way"
+          }
+        }
+      }
+    },
+    "つるつるフローリング" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slippery Floor"
+          }
+        }
+      }
+    },
+    "ねこは左から %1$lld、上から %2$lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat at column %1$lld, row %2$lld"
+          }
+        }
+      }
+    },
+    "ひとつ上のステージを始めます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the next stage"
+          }
+        }
+      }
+    },
+    "もう一回" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        }
+      }
+    },
+    "やっとありつけたね、おつかれさん" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finally made it to dinner. Nice work."
+          }
+        }
+      }
+    },
+    "やり直し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld / %2$lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "ステージ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %lld"
+          }
+        }
+      }
+    },
+    "スワイプした方へ、ぶつかるまで滑るよ。ごはん皿の上で止まればクリア（通り過ぎるだけはダメ）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to slide until you bump into something. Stop right on the food bowl to clear (sliding past it doesn't count)."
+          }
+        }
+      }
+    },
+    "ラグで止まった" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped on a rug"
+          }
+        }
+      }
+    },
+    "上へ滑る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide up"
+          }
+        }
+      }
+    },
+    "下へ滑る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide down"
+          }
+        }
+      }
+    },
+    "元に戻す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "前のステージ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous stage"
+          }
+        }
+      }
+    },
+    "右へ滑る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide right"
+          }
+        }
+      }
+    },
+    "左へ滑る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide left"
+          }
+        }
+      }
+    },
+    "手数 %1$lld（最短 %2$lld）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves: %1$lld (best: %2$lld)"
+          }
+        }
+      }
+    },
+    "操作で上下左右に滑らせます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use actions to slide up, down, left, or right."
+          }
+        }
+      }
+    },
+    "最短だ！ 会長もごきげんだね" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortest route! The Chairman is delighted."
+          }
+        }
+      }
+    },
+    "次のステージ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next stage"
+          }
+        }
+      }
+    },
+    "止まるまで滑るねこを、ごはん皿の上で止めよう" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide the cat until it stops, and stop it right on the food bowl"
+          }
+        }
+      }
+    },
+    "段ボールにぶつかると、箱が 1 マスずれる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bumping a cardboard box pushes it one square."
+          }
+        }
+      }
+    },
+    "段ボールを押した" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushed a box"
+          }
+        }
+      }
+    },
+    "盤は %1$lld × %2$lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board %1$lld × %2$lld"
+          }
+        }
+      }
+    },
+    "緑のラグに乗ると、そこで止まる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green rugs stop you in place."
+          }
+        }
       }
     }
   },

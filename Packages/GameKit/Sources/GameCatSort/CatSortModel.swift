@@ -7,7 +7,7 @@ struct CatSortCat: Identifiable, Hashable, Sendable {
     let coat: CatCoat
 }
 
-/// ねこの仕分けパズル（#3569・モック）の進行。4 つの遊び方で共有し、ルールの差分は `CatSortRules` が持つ。
+/// ねこの仕分けパズル（#3569・モック）の進行（遊び方は「ねこは液体」。4 案から残した 1 つ）。
 ///
 /// 器をタップで選び、移動先をタップで動かす。できない手は `rejection` を立てて揺らす（盤は変えない）。
 /// 元に戻す・やり直し・次のステージを持つ。ライフ制・中断データの保存・解析の送信は持たない（モック）。
@@ -28,10 +28,7 @@ final class CatSortModel {
     /// 直前の手で動いた猫（ねこは液体の「伸びて流れる」演出用）。
     private(set) var lastMovedIDs: Set<Int> = []
     private(set) var moveCount = 0
-    /// ごはんをもらって消えた列と、その猫（行列の演出用）。
-    private(set) var fed: (lane: Int, cats: [CatSortCat])?
-    private(set) var fedCount = 0
-    /// 直前の手でそろった器（こたつで丸くなる・寝床の演出用）。
+    /// 直前の手でそろった器（演出用）。
     private(set) var completedStack: Int?
 
     private var initialBoard: CatSortBoard
@@ -60,11 +57,9 @@ final class CatSortModel {
     func tap(_ index: Int) {
         guard !isSolved, board.stacks.indices.contains(index) else { return }
         guard let from = selected else {
-            // 選ぶ前に、動かせない器はその場で断る（空の器・母猫だけの寝床・固定されたこたつ）。
+            // 選ぶ前に、動かせない器（空の器）はその場で断る。
             if board.stacks[index].isEmpty {
-                reject(index, rule == .mother && board.mothers[index] != nil ? .motherStays : .emptySource)
-            } else if rule == .dango && board.isComplete(index) {
-                reject(index, .locked)
+                reject(index, .emptySource)
             } else {
                 selected = index
                 rejection = nil
@@ -94,8 +89,6 @@ final class CatSortModel {
         rejection = nil
         lastMovedIDs = []
         completedStack = nil
-        // 消えた列を戻したので、ごはんの演出は打ち切る（戻った猫と演出の猫が二重に出ないように）。
-        fed = nil
     }
 
     /// このステージを最初から。
@@ -121,11 +114,6 @@ final class CatSortModel {
         let movedCats = Array(nextCats[from].suffix(result.count))
         nextCats[from].removeLast(result.count)
         nextCats[to].append(contentsOf: movedCats)
-        if let lane = result.clearedStack {
-            fed = (lane, nextCats[lane])
-            fedCount += 1
-            nextCats[lane].removeAll()
-        }
         board = result.board
         cats = nextCats
         moves += 1
@@ -150,7 +138,6 @@ final class CatSortModel {
         rejectedStack = nil
         lastMovedIDs = []
         completedStack = nil
-        fed = nil
     }
 
     private static func numbered(_ board: CatSortBoard) -> [[CatSortCat]] {

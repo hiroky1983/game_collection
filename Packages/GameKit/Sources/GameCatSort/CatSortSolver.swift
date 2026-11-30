@@ -47,10 +47,8 @@ public enum CatSortSolver {
         for from in board.stacks.indices {
             let source = board.stacks[from]
             guard let top = source.last, !board.isComplete(from) else { continue }
-            // 迷子の子猫: 母猫の上から同じ柄だけが続く寝床は、もう動かす必要が無い。
-            if rule == .mother, let mother = board.mothers[from], source.allSatisfy({ $0 == mother }) { continue }
             let isUniform = source.allSatisfy { $0 == top }
-            var triedEmptyCushion = false
+            var triedEmptyVessel = false
             for to in board.stacks.indices where to != from {
                 let target = board.stacks[to]
                 guard target.count < board.capacity else { continue }
@@ -58,37 +56,23 @@ public enum CatSortSolver {
                     if targetTop == top { onto.append(Step(from: from, to: to)) }
                     continue
                 }
-                if rule == .mother, let mother = board.mothers[to] {
-                    if mother == top { onto.append(Step(from: from, to: to)) }
-                    continue
-                }
                 // 空の器（入れ替え可能）: 1 つ試せば十分。同じ柄だけの器を空の器へ移すのは無駄。
-                if triedEmptyCushion { continue }
-                triedEmptyCushion = true
-                let sourceIsMovableUniform = isUniform && (rule != .mother || board.mothers[from] == nil)
-                if sourceIsMovableUniform { continue }
+                if triedEmptyVessel { continue }
+                triedEmptyVessel = true
+                if isUniform { continue }
                 intoEmpty.append(Step(from: from, to: to))
             }
         }
         return onto + intoEmpty
     }
 
-    /// 訪問済みの判定に使う鍵。入れ替え可能な器は中身で並べ替えて、並びの違いを同じ局面とみなす。
+    /// 訪問済みの判定に使う鍵。器は中身で並べ替えて、並びの違いを同じ局面とみなす。
     static func key(_ board: CatSortBoard, rule: CatSortRule) -> [UInt8] {
         func encode(_ stack: [CatCoat]) -> [UInt8] { stack.map { UInt8($0.rawValue) } }
         let separator: UInt8 = 255
-        var fixed: [[UInt8]] = []
-        var free: [[UInt8]] = []
-        for index in board.stacks.indices {
-            if rule.stacksAreInterchangeable || board.mothers[index] == nil {
-                free.append(encode(board.stacks[index]))
-            } else {
-                fixed.append(encode(board.stacks[index]))
-            }
-        }
-        free.sort { $0.lexicographicallyPrecedes($1) }
+        let stacks = board.stacks.map(encode).sorted { $0.lexicographicallyPrecedes($1) }
         var out: [UInt8] = []
-        for stack in fixed + [[]] + free {
+        for stack in [[]] + stacks {
             out.append(contentsOf: stack)
             out.append(separator)
         }

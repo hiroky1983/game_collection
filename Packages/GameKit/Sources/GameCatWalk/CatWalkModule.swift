@@ -11,6 +11,6 @@ public struct CatWalkModule: GameModule {
     public init() {}
 
     @MainActor public func makeView(services: GameServices) -> AnyView {
-        AnyView(Text(title))
+        AnyView(CatWalkView(services: services))
     }
 }
