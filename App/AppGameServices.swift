@@ -364,13 +364,13 @@ enum AppEnvironment {
         // カテゴリーのチップ（`"yonmoku": .board`）は #2385 で先に入れてある。
         // YonmokuModule(),
         // ねこの仕分けパズルのモック（企画倉庫・#3569）。4 案から「ねこは液体」だけ残した（会長 2026-12-01）。
-        // CatSortLiquidModule(),
+        CatSortLiquidModule(),
         // ねこ第二弾のデモ 4 本（企画倉庫）。会長の猫（ハチワレ）が主役で、定番パズルのルールを猫に置き換えたもの。
         // QA で遊び比べて採用が決まるまでハブには並べない。採用したらコメントアウトを外し、`web/app/lib/games.ts` にも足す。
-        // CatSlideModule(),
-        // CatIceModule(),
-        // CatWalkModule(),
-        // CatSnakeModule(),
+        CatSlideModule(),
+        CatIceModule(),
+        CatWalkModule(),
+        CatSnakeModule(),
         // スピード（#1323）・ババ抜き（#1577）・ハーツ（#1884）。企画倉庫から v1.1.14 でハブに公開（会長決裁 2026-10-22）。
         // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定される。新着の中の並びは登録順なので、
         // ねこさがしは先頭へ移したので、ここは「スピード → ババ抜き → ハーツ」の順。
