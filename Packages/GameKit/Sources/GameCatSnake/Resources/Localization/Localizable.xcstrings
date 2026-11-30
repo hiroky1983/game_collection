@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "のびーるねこ" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    },
+    "おやつを食べてのびるねこ。自分にぶつからずに全部食べよう" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

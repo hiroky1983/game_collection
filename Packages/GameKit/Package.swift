@@ -60,6 +60,11 @@ let package = Package(
         .library(name: "GameCatPuzzle",    targets: ["GameCatPuzzle"]),
         // ねこの仕分けパズルのモック 4 案（#3569・企画倉庫）。
         .library(name: "GameCatSort",      targets: ["GameCatSort"]),
+        // 会長の猫が主役の定番パズルのデモ 4 本（ねこ第二弾・企画倉庫）。
+        .library(name: "GameCatSlide",     targets: ["GameCatSlide"]),
+        .library(name: "GameCatIce",       targets: ["GameCatIce"]),
+        .library(name: "GameCatWalk",      targets: ["GameCatWalk"]),
+        .library(name: "GameCatSnake",     targets: ["GameCatSnake"]),
         .library(name: "MahjongTiles",     targets: ["MahjongTiles"]),
     ],
     targets: [
@@ -267,6 +272,19 @@ let package = Package(
         // ソルバーで解けると確かめたものだけを出す。猫・器はコード描画だけ（画像を持たない）。
         .target(name: "GameCatSort",        dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
+        // 会長の猫の絵（GameCatPuzzle と同じ 9 枚の複製）。ねこ第二弾のデモ 4 本で共有する。
+        .target(name: "CoreCatArt",         dependencies: ["Core"],
+                resources: [.copy("Resources/Localization"),
+                            .copy("Resources/Cats")]),
+        // ねこ第二弾のデモ（企画倉庫）: スライド脱出・氷すべり・一筆書き・スネークを会長の猫で。
+        .target(name: "GameCatSlide",       dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
+        .target(name: "GameCatIce",         dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
+        .target(name: "GameCatWalk",        dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
+        .target(name: "GameCatSnake",       dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
         // 牌の絵柄と描画。麻雀ソリティアと四人打ち麻雀(#106)で共有するのでゲームの外に置く。
         .target(name: "MahjongTiles",       dependencies: ["Core"],
                 resources: [.copy("Resources/Localization")]),
@@ -358,6 +376,10 @@ let package = Package(
         .testTarget(name: "GameYonmokuTests",        dependencies: ["GameYonmoku", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatPuzzleTests",      dependencies: ["GameCatPuzzle", "GameKitTestSupport", "CoreTestSupport", "CoreEngine"]),
         .testTarget(name: "GameCatSortTests",        dependencies: ["GameCatSort", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameCatSlideTests",       dependencies: ["GameCatSlide", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameCatIceTests",         dependencies: ["GameCatIce", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameCatWalkTests",        dependencies: ["GameCatWalk", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameCatSnakeTests",       dependencies: ["GameCatSnake", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameMahjongSolitaireTests", dependencies: ["GameMahjongSolitaire", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameMahjongTests",           dependencies: ["GameMahjong", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "MahjongTilesTests",          dependencies: ["MahjongTiles"]),

@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "ねこのお散歩" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    },
+    "全部の部屋を一度ずつ通る道順を見つけよう" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

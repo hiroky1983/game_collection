@@ -124,6 +124,14 @@ targets:
       - package: GameKit
         product: GameCatSort
       - package: GameKit
+        product: GameCatSlide
+      - package: GameKit
+        product: GameCatIce
+      - package: GameKit
+        product: GameCatWalk
+      - package: GameKit
+        product: GameCatSnake
+      - package: GameKit
         product: MahjongTiles
       - package: GoogleMobileAds
         product: GoogleMobileAds

@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "つるつるフローリング" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    },
+    "止まるまで滑るねこを、ごはん皿の前で止めよう" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODO" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
