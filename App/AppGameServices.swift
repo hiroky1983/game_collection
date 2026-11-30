@@ -363,10 +363,10 @@ enum AppEnvironment {
         // 上の倉庫ゲームと同じ扱いで、QA で遊び比べて採用する案が決まるまでハブには並べない。
         // 採用した案だけコメントアウトを外し、`web/app/lib/games.ts` にも同じ順で足す（ハブの絵のアセットも要る）。
         // カテゴリーのチップ（`"catsortliquid": .puzzleOther` ほか 3 つ）は先に入れてある。
-        // CatSortLiquidModule(),
-        // CatSortQueueModule(),
-        // CatSortMotherModule(),
-        // CatSortDangoModule(),
+        CatSortLiquidModule(),
+        CatSortQueueModule(),
+        CatSortMotherModule(),
+        CatSortDangoModule(),
         // スピード（#1323）・ババ抜き（#1577）・ハーツ（#1884）。企画倉庫から v1.1.14 でハブに公開（会長決裁 2026-10-22）。
         // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定される。新着の中の並びは登録順なので、
         // ねこさがしは先頭へ移したので、ここは「スピード → ババ抜き → ハーツ」の順。
