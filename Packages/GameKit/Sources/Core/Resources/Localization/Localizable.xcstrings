@@ -5775,6 +5775,127 @@
           }
         }
       }
+    },
+    "ルドーの遊び方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to Play Ludo"
+          }
+        }
+      }
+    },
+    "「振る」でサイコロを振り、光った駒をタップして出た目のぶん進めます。陣地の駒は 6 で出せ、6 ならもう 1 回振れます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Roll, then tap a glowing piece to move it by the number rolled. A 6 brings a piece out of your yard and gives you another roll."
+          }
+        }
+      }
+    },
+    "相手の駒のマスにちょうど止まると、その駒を陣地へ戻せます。スタートマスと★のマスでは取れません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land exactly on an opponent's piece to send it back to its yard. Pieces on start squares and ★ squares are safe."
+          }
+        }
+      }
+    },
+    "盤を 1 周したら自分の色の直線へ。ゴールにはちょうどの目で入り、4 つとも入れたら勝ちです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After one lap, go up your color's lane. You need the exact number to reach home. Get all 4 pieces home to win."
+          }
+        }
+      }
+    },
+    "「振る」→ 光った駒をタップ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll, then tap a glowing piece"
+          }
+        }
+      }
+    },
+    "「振る」でサイコロを振ります。6 が出たら、陣地の駒を 1 つスタートマスへ出せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Roll to roll the die. On a 6, you can move a piece from your yard to your start square."
+          }
+        }
+      }
+    },
+    "光った駒をタップすると、出た目のぶん進みます。6 ならもう 1 回振れます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a glowing piece to move it by the number rolled. Roll a 6 and you roll again."
+          }
+        }
+      }
+    },
+    "相手の駒のマスにちょうど止まると、その駒を陣地へ戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land exactly on an opponent's piece to send it back to its yard."
+          }
+        }
+      }
+    },
+    "スタートマスと★のマスは安全。ここにいる駒は取られません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start squares and ★ squares are safe. Pieces there can't be captured."
+          }
+        }
+      }
+    },
+    "6 が 3 回続いたら、その目は使えずに交代です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you roll three 6s in a row, the third roll is lost and your turn ends."
+          }
+        }
+      }
+    },
+    "動かせる駒が無いときは自動でパスします。手番は あなた（赤）→ 緑 → 黄 → 青 の順です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If no piece can move, your turn is passed automatically. Turn order: You (red) → Green → Yellow → Blue."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

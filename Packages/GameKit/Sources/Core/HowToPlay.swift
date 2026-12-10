@@ -760,6 +760,30 @@ public extension HowToPlayGuide {
         ]
     ) }
 
+    /// ルドー（#3376・企画倉庫）。図は `GameLudo` 側で `illustrated(_:)` を使って差し込む。
+    static var ludo: HowToPlayGuide { HowToPlayGuide(
+        gameID: "ludo",
+        title: tr("ルドーの遊び方"),
+        lines: [
+            tr("「振る」でサイコロを振り、光った駒をタップして出た目のぶん進めます。陣地の駒は 6 で出せ、6 ならもう 1 回振れます。"),
+            tr("相手の駒のマスにちょうど止まると、その駒を陣地へ戻せます。スタートマスと★のマスでは取れません。"),
+            tr("盤を 1 周したら自分の色の直線へ。ゴールにはちょうどの目で入り、4 つとも入れたら勝ちです。"),
+        ],
+        hint: tr("「振る」→ 光った駒をタップ"),
+        hintIcon: "dice.fill",
+        items: [
+            HowToPlayItem(tr("「振る」でサイコロを振ります。6 が出たら、陣地の駒を 1 つスタートマスへ出せます。")),
+            HowToPlayItem(tr("光った駒をタップすると、出た目のぶん進みます。6 ならもう 1 回振れます。")),
+            HowToPlayItem(tr("相手の駒のマスにちょうど止まると、その駒を陣地へ戻せます。")),
+            HowToPlayItem(tr("スタートマスと★のマスは安全。ここにいる駒は取られません。")),
+            HowToPlayItem(tr("盤を 1 周したら自分の色の直線へ。ゴールにはちょうどの目で入り、4 つとも入れたら勝ちです。")),
+        ],
+        notes: [
+            tr("6 が 3 回続いたら、その目は使えずに交代です。"),
+            tr("動かせる駒が無いときは自動でパスします。手番は あなた（赤）→ 緑 → 黄 → 青 の順です。"),
+        ]
+    ) }
+
     /// 四目並べ（#1738・企画倉庫）。図は `GameYonmoku` 側で `illustrated(_:)` を使って差し込む。
     static var yonmoku: HowToPlayGuide { HowToPlayGuide(
         gameID: "yonmoku",
@@ -1040,6 +1064,7 @@ public extension HowToPlayGuide {
         .tsunagi, .hanoi,
         .yonmoku,
         .catPuzzle,
+        .ludo,
     ] }
 }
 

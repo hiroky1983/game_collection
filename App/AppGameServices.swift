@@ -44,6 +44,7 @@ import GameCatSlide
 import GameCatIce
 import GameCatWalk
 import GameCatSnake
+import GameLudo
 
 /// アプリ本体が組み立てる GameServices の実体。
 /// MVP: 永続化 = FileSnapshotStore、広告 = NoopAdService（M5 で AdMob に差し替え）。
@@ -371,6 +372,10 @@ enum AppEnvironment {
         CatIceModule(),
         CatWalkModule(),
         CatSnakeModule(),
+        // ルドー（企画倉庫・#3376）。倉庫の他のゲームと同じ扱いで、出荷する版が決まるまでハブには並べない。
+        // 出荷を決める Issue でこの行のコメントアウトを外し、`web/app/lib/games.ts` にも同じ順で足す。
+        // カテゴリーのチップ（`"ludo": .board`）は倉庫に入れた時点で先に入れてある（#2385 の方針）。
+        LudoModule(),
         // スピード（#1323）・ババ抜き（#1577）・ハーツ（#1884）。企画倉庫から v1.1.14 でハブに公開（会長決裁 2026-10-22）。
         // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定される。新着の中の並びは登録順なので、
         // ねこさがしは先頭へ移したので、ここは「スピード → ババ抜き → ハーツ」の順。
@@ -386,7 +391,7 @@ enum AppEnvironment {
         // `HubCategoryTests` が、ここに載っている ID とゲームモジュール全部（登録・倉庫問わず）の対応を確かめる。
         "homerun": .ojisan, "ojisanpuzzle": .ojisan, "runner": .ojisan, "fruits": .ojisan, "catpuzzle": .ojisan,
         "shogi": .board, "chess": .board, "othello": .board, "gomoku": .board, "go": .board,
-        "yonmoku": .board, "backgammon": .board, "mancala": .board,
+        "yonmoku": .board, "backgammon": .board, "mancala": .board, "ludo": .board,
         "poker": .cards, "solitaire": .cards, "daifugo": .cards, "spider": .cards,
         "blackjack": .cards, "concentration": .cards, "freecell": .cards,
         "speed": .cards, "oldmaid": .cards, "hearts": .cards, "colorrelay": .cards,

@@ -63,6 +63,7 @@ import GameSpider
 import GameHanoi
 import GameYonmoku
 @testable import GameCatPuzzle
+@testable import GameLudo
 @testable import GameShiritori
 import GameChess
 import GameBlocks
@@ -111,6 +112,7 @@ private let registeredModules: [GameModule] = [
     HanoiModule(),
     YonmokuModule(),
     CatPuzzleModule(),
+    LudoModule(),
 ]
 
 // MARK: - 文言（受け入れ条件: 全ゲームぶんある・ルールは3行以内）
@@ -602,6 +604,7 @@ struct LateIllustratedHowToFiguresTests {
             ("colorRelay", .colorRelay, ColorRelayHowToFigures.items),
             ("backgammon", .backgammon, BackgammonHowToFigures.items),
             ("speed", .speed, SpeedHowToFigures.items),
+            ("ludo", .ludo, LudoHowToFigures.items),
         ]
     }
 
@@ -624,6 +627,7 @@ struct LateIllustratedHowToFiguresTests {
             ("GameColorRelay/ColorRelayView.swift", "HowToPlayGuide.colorRelay.illustrated(ColorRelayHowToFigures.items)", "colorRelay"),
             ("GameBackgammon/BackgammonView.swift", "HowToPlayGuide.backgammon.illustrated(BackgammonHowToFigures.items)", "backgammon"),
             ("GameSpeed/SpeedView.swift", "HowToPlayGuide.speed.illustrated(SpeedHowToFigures.items)", "speed"),
+            ("GameLudo/LudoView.swift", "HowToPlayGuide.ludo.illustrated(LudoHowToFigures.items)", "ludo"),
         ]
         for (path, expected, name) in files {
             let code = SourceScan.strippingComments(try SourceScan.packageSource("Sources/" + path))
