@@ -3,9 +3,7 @@ import Core
 
 /// ルドー（#3376）の `GameModule` 登録口。
 ///
-/// 企画倉庫（`docs/ai-devops.md`「新ゲームの企画〜倉庫〜リリースの流れ」）の段階では
-/// `AppEnvironment.registry` への登録行がコメントアウトされている。出荷する版が決まったら
-/// そのコメントアウトを外すだけでハブに並ぶ。
+/// 企画倉庫から v1.1.18 でハブに公開。
 ///
 /// 名前は一般名の「ルドー」。他社のアプリ名・絵は使わない（Issue #3376）。
 public struct LudoModule: GameModule {

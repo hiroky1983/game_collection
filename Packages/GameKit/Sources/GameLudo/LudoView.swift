@@ -1,5 +1,6 @@
 import SwiftUI
 import Core
+import CoreCatArt
 
 public struct LudoView: View {
     @State private var model: LudoModel
@@ -12,25 +13,39 @@ public struct LudoView: View {
     /// 結果カードを閉じたか（#3059）。新しい対局が始まる（`gameOver` が偽に戻る）とリセットする。
     @State private var resultCardClosed = false
 
+    // MARK: 演出（盤面・出目は Model が確定済み。ここは途中に何を見せるかだけ・`LudoMotion`）
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 駒が 1 マスずつ進む演出の今の位置。
+    @State private var walk: LudoWalkState?
+    /// 演出を見せ終えた手（見せ終えたら確定の盤面を出す）。
+    @State private var finishedWalk: LudoWalkKey?
+    /// サイコロが転がる演出の通し番号（`keyframeAnimator` のきっかけ）。
+    @State private var rollSerial = 0
+    @State private var isTumbling = false
+    @State private var flickerTick = 0
+    /// 最後に止まった目。CPU の手番が進んで Model の目が消えたあとも、誰が何を出したかを残して見せる。
+    @State private var shownRoll: LudoShownRoll?
+    /// 取った・ゴールしたマスの印。
+    @State private var burst: LudoBurst?
+    @State private var burstSerial = 0
+    /// 案内役の猫の反応（取った・ゴール・取られた）。少しのあいだ見せて戻す。
+    @State private var catReaction: LudoCatMood?
+    @State private var reactionSerial = 0
+
     public init(services: GameServices) {
         self.services = services
         _model = State(initialValue: LudoModel(services: services))
     }
 
     public var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             statusBar
             Spacer(minLength: 0)
             board
                 .layoutPriority(1)
                 .boardGameResultCard(isPresented: model.gameOver && !resultCardClosed) { resultCard }
-            Text(statusMessage)
-                .themeBody(14, weight: .semibold)
-                .foregroundStyle(Theme.inkSubText)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            guideRow
             Spacer(minLength: 0)
             controlArea
             HowToPlayHint(.ludo, playLog: services.playLog)
@@ -74,7 +89,36 @@ public struct LudoView: View {
         .cpuMoveAnnouncement(key: model.aiTurnKey, cpuMoveKey: model.lastCPUMoveKey) {
             LudoAccessibility.cpuAnnouncement(event: model.lastEvent)
         }
+        // 演出: 振った（振る前 → 動かす／パス）ら転がす。止まった目は残しておく。
+        .onChange(of: model.phase) { old, new in
+            guard old == .roll, new != .roll, model.die != nil else { return }
+            if !reduceMotion {
+                isTumbling = true
+                rollSerial += 1
+            }
+        }
+        .onChange(of: model.die) { _, die in
+            if let die { shownRoll = LudoShownRoll(seat: model.currentSeat, value: die) }
+        }
+        .onChange(of: model.gameSerial) { _, _ in
+            shownRoll = nil
+            catReaction = nil
+            burst = nil
+        }
+        .task(id: rollSerial) { await runTumble() }
+        .task(id: pendingWalk) { await runWalk(pendingWalk) }
+        .task(id: burst?.id) {
+            guard burst != nil else { return }
+            try? await Task.sleep(for: .seconds(LudoMotion.burstDuration + 0.05))
+            if !Task.isCancelled { burst = nil }
+        }
+        .task(id: reactionSerial) {
+            guard catReaction != nil else { return }
+            try? await Task.sleep(for: .seconds(LudoMotion.reactionDuration))
+            if !Task.isCancelled { catReaction = nil }
+        }
         .task {
+            if let die = model.die { shownRoll = LudoShownRoll(seat: model.currentSeat, value: die) }
             #if DEBUG
             // 撮影・動作確認用: `-ludoScenario midgame|endgame` で局面を差し替える。
             let args = ProcessInfo.processInfo.arguments
@@ -97,24 +141,25 @@ public struct LudoView: View {
                 TurnBadge(isYourTurn: true)
             }
         } trailing: {
+            // 手番の順（赤 → 緑 → 黄 → 青）の 4 つの駒。いまの席だけ大きく、白い輪で囲む。読み上げは左の札が担う。
             HStack(spacing: 6) {
-                if let die = model.die, !model.gameOver {
-                    Circle()
-                        .fill(Color(hex: LudoBoardStyle.color(model.currentSeat)))
-                        .frame(width: 10, height: 10)
-                    LudoDieFace(value: die)
-                        .frame(width: 30, height: 30)
+                ForEach(LudoSeat.allCases, id: \.self) { seat in
+                    let isCurrent = !model.gameOver && seat == model.currentSeat
+                    LudoPieceView(seat: seat, diameter: isCurrent ? 22 : 14, isMovable: false, isLastMoved: false)
+                        .opacity(isCurrent || model.gameOver ? 1 : 0.55)
+                        .frame(width: 24, height: 26)
                 }
             }
-            .frame(minWidth: 46, minHeight: 30, alignment: .trailing)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(model.die.map { tr("%1$@の目 %2$lld", model.currentSeat.name, $0) } ?? tr("サイコロはまだ振っていません"))
+            .accessibilityHidden(true)
         }
     }
 
-    /// 盤の下の案内。
+    /// 盤の下の案内（猫の吹き出し）。
     private var statusMessage: String {
-        if model.gameOver { return " " }
+        if let winner = model.winner {
+            return winner == model.humanSeat ? tr("ねこも大よろこび！") : tr("ねこはふて寝中…次こそ！")
+        }
+        if isTumbling, !model.isAITurn { return tr("サイコロを振っています…") }
         if model.phase == .pass, let event = model.lastEvent {
             switch event {
             case let .noMove(seat, die):
@@ -141,61 +186,93 @@ public struct LudoView: View {
 
     // MARK: - Board
 
+    /// 演出の途中なら、確定前の盤面（駒が通っているマス・取られる前の駒）。Reduce Motion では常に確定の盤面。
+    private var displayedBoard: LudoBoard {
+        guard !reduceMotion, let key = pendingWalk, key != finishedWalk else { return model.board }
+        let step = walk?.key == key ? walk?.step ?? -1 : -1
+        return LudoMotion.displayedBoard(final: model.board, move: key.move, step: step)
+    }
+
+    /// 直前に動いた手（演出のきっかけ）。
+    private var pendingWalk: LudoWalkKey? {
+        guard case let .moved(move) = model.lastEvent else { return nil }
+        return LudoWalkKey(serial: model.gameSerial, move: move)
+    }
+
     private var board: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
-            let cell = side / CGFloat(LudoGeometry.gridSize)
-            ZStack(alignment: .topLeading) {
-                LudoBoardCanvas(cell: cell)
-                yardLabels(cell: cell)
-                pieces(cell: cell)
+            let rim = max(6, side * 0.03)
+            let inner = side - rim * 2
+            let cell = inner / CGFloat(LudoGeometry.gridSize)
+            ZStack {
+                LudoWoodFrame(side: side)
+                ZStack(alignment: .topLeading) {
+                    LudoBoardCanvas(cell: cell, currentSeat: model.gameOver ? nil : model.currentSeat)
+                    yardLabels(cell: cell)
+                    pieces(cell: cell)
+                    if let burst {
+                        LudoBurstView(color: Color(hex: LudoBoardStyle.light(burst.seat)), diameter: cell * 1.6)
+                            .id(burst.id)
+                            .position(x: burst.center.x * cell, y: burst.center.y * cell)
+                    }
+                }
+                .frame(width: inner, height: inner)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.cornerSmall * 0.5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cornerSmall * 0.5, style: .continuous)
+                    .strokeBorder(Color.black.opacity(0.28), lineWidth: 1))
+                .contentShape(Rectangle())
+                .gesture(
+                    SpatialTapGesture()
+                        .onEnded { val in
+                            guard !model.isAITurn, !model.gameOver, model.phase == .move, !isTumbling else { return }
+                            model.tap(atGrid: CGPoint(x: val.location.x / cell, y: val.location.y / cell))
+                        }
+                )
+                .accessibilityRepresentation { accessibilityPieces }
             }
             .frame(width: side, height: side)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
-                .stroke(Color(hex: LudoBoardStyle.line), lineWidth: 1.5))
-            .contentShape(Rectangle())
-            .gesture(
-                SpatialTapGesture()
-                    .onEnded { val in
-                        guard !model.isAITurn, !model.gameOver, model.phase == .move else { return }
-                        model.tap(atGrid: CGPoint(x: val.location.x / cell, y: val.location.y / cell))
-                    }
-            )
-            .accessibilityRepresentation { accessibilityPieces }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
     }
 
-    /// 陣地の縁に、誰の陣地かとゴールの数を出す。
+    /// 陣地の縁に、誰の陣地かとゴールの数を出す。手番の席は札を白く抜く。
     private func yardLabels(cell: CGFloat) -> some View {
         ForEach(LudoSeat.allCases, id: \.self) { seat in
             let o = LudoGeometry.yardOrigin(seat)
             let who = seat == model.humanSeat ? tr("あなた") : tr("%@ CPU", seat.name)
+            let isCurrent = !model.gameOver && seat == model.currentSeat
             VStack(spacing: 0) {
                 Text(verbatim: who)
-                    .font(.system(size: cell * 0.5, weight: .heavy, design: .rounded)) // fixed-size: 盤のマスに比例させる盤の部品
-                    .frame(height: cell)
+                    .font(.system(size: cell * 0.46, weight: .heavy, design: .rounded)) // fixed-size: 盤のマスに比例させる盤の部品
+                    .foregroundStyle(isCurrent ? Color(hex: LudoBoardStyle.deep(seat)) : Color.white)
+                    .padding(.horizontal, cell * 0.3)
+                    .frame(height: cell * 0.62)
+                    .background(Capsule().fill(isCurrent ? Color.white : Color.black.opacity(0.16)))
+                    .frame(height: cell * 0.72)
                 Spacer(minLength: 0)
                 Text(tr("ゴール %lld/4", model.board.goalCount(seat)))
-                    .font(.system(size: cell * 0.5, weight: .heavy, design: .rounded)) // fixed-size: 盤のマスに比例させる盤の部品
+                    .font(.system(size: cell * 0.4, weight: .bold, design: .rounded)) // fixed-size: 盤のマスに比例させる盤の部品
                     .monospacedDigit()
-                    .frame(height: cell)
+                    .foregroundStyle(Color.white.opacity(0.95))
+                    .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
+                    .frame(height: cell * 0.62)
+                    .padding(.bottom, cell * 0.2)
             }
-            .foregroundStyle(Color.white)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .frame(width: cell * 6, height: cell * 6)
-            .offset(x: CGFloat(o.col) * cell, y: CGFloat(o.row) * cell)
+            .frame(width: cell * 5.4, height: cell * 6)
+            .offset(x: (CGFloat(o.col) + 0.3) * cell, y: CGFloat(o.row) * cell)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
     }
 
     private func pieces(cell: CGFloat) -> some View {
-        let placed = LudoPieceLayout.place(board: model.board)
-        let movable = model.isAITurn ? Set<Int>() : model.movablePieces
+        let placed = LudoPieceLayout.place(board: displayedBoard)
+        let showsChoices = !model.isAITurn && !isTumbling
+        let movable = showsChoices ? model.movablePieces : Set<Int>()
         let lastMoved: LudoPieceRef? = {
             if case let .moved(m) = model.lastEvent { return LudoPieceRef(seat: m.seat, piece: m.piece) }
             return nil
@@ -205,10 +282,9 @@ public struct LudoView: View {
             LudoPieceView(seat: p.ref.seat, diameter: cell * p.scale,
                           isMovable: isMovable, isLastMoved: lastMoved == p.ref)
                 .position(x: p.center.x * cell, y: p.center.y * cell)
-                .zIndex(isMovable ? 2 : 1)
+                .zIndex(lastMoved == p.ref ? 3 : (isMovable ? 2 : 1))
                 .allowsHitTesting(false)
         }
-        .gameAnimation(.easeInOut(duration: 0.25), value: model.board)
     }
 
     /// VoiceOver 用の駒の一覧（#188）。描画も当たり判定もされず、支援技術にだけ見せる。
@@ -227,6 +303,137 @@ public struct LudoView: View {
                 Text(LudoAccessibility.seatSummary(seat: seat, goal: model.board.goalCount(seat),
                                                    yard: model.board.yardCount(seat)))
             }
+        }
+    }
+
+    // MARK: - 案内の行（猫・吹き出し・サイコロ）
+
+    private var catMood: LudoCatMood {
+        if let winner = model.winner { return winner == model.humanSeat ? .won : .lost }
+        return catReaction ?? .calm
+    }
+
+    private var catPose: CatArt.Pose {
+        switch catMood {
+        case .calm:      return .faceNormal
+        case .pounce:    return .pounce
+        case .cheer:     return .sitUp
+        case .surprised: return .faceWow
+        case .won:       return .belly
+        case .lost:      return .sleep
+        }
+    }
+
+    private var guideRow: some View {
+        HStack(spacing: 8) {
+            CatArt.image(catPose)
+                .frame(width: 54, height: 48)
+                .accessibilityHidden(true)
+            Text(statusMessage)
+                .themeBody(14, weight: .semibold, maxScale: 1.4)
+                .foregroundStyle(Theme.ink)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous).fill(Theme.surface))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous).strokeBorder(Theme.cardBorder, lineWidth: 1))
+                .shadow(color: Theme.cardShadow, radius: 4, y: 2)
+            dieTray
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// サイコロ置き場。振った席の色で縁取り、止まった目を残す。自分が振れるときは押して振れる（「振る」と同じ）。
+    private var dieTray: some View {
+        // いまの目（Model）を優先し、手番が進んで消えたら最後に止まった目を残す。
+        let roll = model.die.map { LudoShownRoll(seat: model.currentSeat, value: $0) } ?? shownRoll
+        let seat = model.gameOver ? (roll?.seat ?? model.humanSeat) : (isTumbling ? model.currentSeat : (roll?.seat ?? model.currentSeat))
+        let isCurrentRoll = model.die != nil && roll?.seat == model.currentSeat
+        let face = isTumbling ? LudoMotion.flickerFace(final: roll?.value ?? 1, tick: flickerTick) : (roll?.value ?? 6)
+        return Button { withGameAnimation { model.roll() } } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
+                    .fill(Color(hex: LudoBoardStyle.wash(seat)))
+                RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
+                    .strokeBorder(model.canRoll ? Theme.teal : Color(hex: LudoBoardStyle.color(seat)),
+                                  lineWidth: model.canRoll ? 3.5 : 2.5)
+                tumblingDie(face: face)
+                    .frame(width: 40, height: 40)
+                    .opacity(roll == nil ? 0.3 : (isCurrentRoll || isTumbling ? 1 : 0.6))
+            }
+            .frame(width: 62, height: 62)
+        }
+        .buttonStyle(.pop)
+        .disabled(!model.canRoll)
+        .accessibilityLabel(model.canRoll ? tr("振る")
+                            : (model.die.map { tr("%1$@の目 %2$lld", model.currentSeat.name, $0) } ?? tr("サイコロはまだ振っていません")))
+        .accessibilityHint(model.canRoll ? tr("サイコロを振ります") : tr("いまは振れません"))
+    }
+
+    /// 転がる演出つきのサイコロ。Reduce Motion のときは跳ねも回転もしない（目は止まった目だけ）。
+    @ViewBuilder
+    private func tumblingDie(face: Int) -> some View {
+        if reduceMotion {
+            LudoDieFace(value: face)
+        } else {
+            LudoDieFace(value: face)
+                .keyframeAnimator(initialValue: LudoDieTumble(), trigger: rollSerial) { content, frame in
+                    content
+                        .rotationEffect(.degrees(frame.angle))
+                        .offset(y: frame.lift)
+                } keyframes: { _ in
+                    KeyframeTrack(\.lift) {
+                        for s in LudoMotion.tumbleSegments { CubicKeyframe(s.lift, duration: s.duration) }
+                    }
+                    KeyframeTrack(\.angle) {
+                        for s in LudoMotion.tumbleSegments { CubicKeyframe(s.angle, duration: s.duration) }
+                    }
+                }
+        }
+    }
+
+    // MARK: - 演出の進行
+
+    /// サイコロが転がる間、目を切り替える。終わったら止まった目を見せる。
+    private func runTumble() async {
+        guard rollSerial > 0, isTumbling else { return }
+        let ticks = Int((LudoMotion.rollDuration / LudoMotion.flickerStep).rounded())
+        for _ in 0..<ticks {
+            try? await Task.sleep(for: .seconds(LudoMotion.flickerStep))
+            if Task.isCancelled { return }
+            flickerTick += 1
+        }
+        isTumbling = false
+    }
+
+    /// 駒を 1 マスずつ進め、着地したら取った・ゴールの印と猫の反応を出す。Reduce Motion では反応だけ。
+    private func runWalk(_ key: LudoWalkKey?) async {
+        guard let key, key != finishedWalk else { return }
+        if !reduceMotion {
+            let path = LudoMotion.walkPath(key.move)
+            for step in path.indices {
+                try? await Task.sleep(for: .seconds(LudoMotion.stepDuration))
+                if Task.isCancelled { return }
+                let landing = step == path.count - 1
+                let duration = landing && !key.move.captures.isEmpty ? LudoMotion.returnDuration : LudoMotion.stepDuration * 0.9
+                withGameAnimation(.easeOut(duration: duration)) { walk = LudoWalkState(key: key, step: step) }
+            }
+        }
+        finishedWalk = key
+        walk = nil
+        let move = key.move
+        if !reduceMotion, !move.captures.isEmpty || move.reachesGoal {
+            burstSerial += 1
+            burst = LudoBurst(id: burstSerial,
+                              center: LudoGeometry.center(seat: move.seat, piece: move.piece, progress: move.to),
+                              seat: move.seat)
+        }
+        if let reaction = LudoCatMood.reaction(to: move, human: model.humanSeat) {
+            catReaction = reaction
+            reactionSerial += 1
         }
     }
 
@@ -286,251 +493,31 @@ public struct LudoView: View {
     }
 }
 
-// MARK: - 盤の色
+// MARK: - 演出の状態
 
-/// 盤・駒の色。`Color` は成分を取り出せないので数値で持つ（`Theme.Hex` と同じ理由）。
-public enum LudoBoardStyle {
-    public static let paper: UInt32 = 0xFBF6EC
-    public static let line: UInt32 = 0xC9BBA3
-    public static let star: UInt32 = 0x9A8C78
-    public static let red: UInt32 = 0xE0533F
-    public static let green: UInt32 = 0x3E9F62
-    public static let yellow: UInt32 = 0xE9A91E
-    public static let blue: UInt32 = 0x3A78CF
-
-    public static func color(_ seat: LudoSeat) -> UInt32 {
-        switch seat {
-        case .red:    return red
-        case .green:  return green
-        case .yellow: return yellow
-        case .blue:   return blue
-        }
-    }
+/// 駒が進む演出の対象（対局の通し番号 + 手）。
+struct LudoWalkKey: Hashable {
+    let serial: Int
+    let move: LudoMove
 }
 
-// MARK: - 駒の並べ方
-
-/// 駒の描く位置（マス単位）。同じマスに複数の駒がいるときは、小さくして 2 × 2 に並べる。
-public enum LudoPieceLayout {
-    public struct Placed: Sendable {
-        public let ref: LudoPieceRef
-        public let center: CGPoint
-        /// マスに対する駒の直径の割合。
-        public let scale: CGFloat
-    }
-
-    public static let singleScale: CGFloat = 0.78
-    public static let stackedScale: CGFloat = 0.5
-
-    public static func place(board: LudoBoard) -> [Placed] {
-        var groups: [String: [(LudoPieceRef, CGPoint)]] = [:]
-        var order: [String] = []
-        var result: [Placed] = []
-        for seat in LudoSeat.allCases {
-            for piece in 0..<LudoBoard.piecesPerSeat {
-                let progress = board.position(seat, piece)
-                let center = LudoGeometry.center(seat: seat, piece: piece, progress: progress)
-                let ref = LudoPieceRef(seat: seat, piece: piece)
-                if progress == LudoBoard.yard {
-                    result.append(Placed(ref: ref, center: center, scale: singleScale))
-                } else if progress == LudoBoard.goal {
-                    result.append(Placed(ref: ref, center: center, scale: 0.42))
-                } else {
-                    let key = "\(Int(center.x * 2))-\(Int(center.y * 2))"
-                    if groups[key] == nil { order.append(key) }
-                    groups[key, default: []].append((ref, center))
-                }
-            }
-        }
-        for key in order {
-            let members = groups[key]!
-            if members.count == 1 {
-                result.append(Placed(ref: members[0].0, center: members[0].1, scale: singleScale))
-                continue
-            }
-            for (i, (ref, center)) in members.enumerated() {
-                let slot = i % 4
-                let dx: CGFloat = slot % 2 == 0 ? -0.22 : 0.22
-                let dy: CGFloat = slot < 2 ? -0.22 : 0.22
-                result.append(Placed(ref: ref, center: CGPoint(x: center.x + dx, y: center.y + dy), scale: stackedScale))
-            }
-        }
-        return result
-    }
+/// 駒が進む演出の今の位置（`LudoMotion.walkPath` の何番目まで進んだか）。
+struct LudoWalkState: Equatable {
+    let key: LudoWalkKey
+    let step: Int
 }
 
-// MARK: - 盤の描画
-
-/// 盤（陣地・外周・★・ゴールの直線・中央のゴール）。駒は上に別の View で重ねる（位置をアニメーションさせるため）。
-struct LudoBoardCanvas: View {
-    let cell: CGFloat
-
-    var body: some View {
-        Canvas { ctx, _ in
-            let n = CGFloat(LudoGeometry.gridSize)
-            ctx.fill(Path(CGRect(x: 0, y: 0, width: n * cell, height: n * cell)),
-                     with: .color(Color(hex: LudoBoardStyle.paper)))
-
-            func rect(_ c: LudoGeometry.Cell) -> CGRect {
-                CGRect(x: CGFloat(c.col) * cell, y: CGFloat(c.row) * cell, width: cell, height: cell)
-            }
-            let lineColor = Color(hex: LudoBoardStyle.line)
-
-            // 陣地（6 × 6 の色の区画 + 白い庭 + 駒の置き場）。
-            for seat in LudoSeat.allCases {
-                let o = LudoGeometry.yardOrigin(seat)
-                let color = Color(hex: LudoBoardStyle.color(seat))
-                ctx.fill(Path(CGRect(x: CGFloat(o.col) * cell, y: CGFloat(o.row) * cell, width: cell * 6, height: cell * 6)),
-                         with: .color(color))
-                let inner = CGRect(x: (CGFloat(o.col) + 1) * cell, y: (CGFloat(o.row) + 1) * cell, width: cell * 4, height: cell * 4)
-                ctx.fill(Path(roundedRect: inner, cornerRadius: cell * 0.5), with: .color(.white))
-                for piece in 0..<LudoBoard.piecesPerSeat {
-                    let p = LudoGeometry.yardSpot(seat, piece: piece)
-                    let r = cell * 0.55
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x * cell - r, y: p.y * cell - r, width: r * 2, height: r * 2)),
-                             with: .color(color.opacity(0.22)))
-                }
-            }
-
-            // 外周。スタートマスはその色で塗る。
-            let startColors = Dictionary(uniqueKeysWithValues: LudoSeat.allCases.map { ($0.startTrackIndex, $0) })
-            for (index, c) in LudoGeometry.track.enumerated() {
-                let r = rect(c)
-                if let seat = startColors[index] {
-                    ctx.fill(Path(r), with: .color(Color(hex: LudoBoardStyle.color(seat))))
-                } else {
-                    ctx.fill(Path(r), with: .color(.white))
-                }
-                ctx.stroke(Path(r), with: .color(lineColor), lineWidth: 0.75)
-                if LudoGeometry.starTrackIndices.contains(index) {
-                    ctx.fill(Self.starPath(in: r.insetBy(dx: cell * 0.14, dy: cell * 0.14)),
-                             with: .color(Color(hex: LudoBoardStyle.star)))
-                }
-                if startColors[index] != nil {
-                    // スタートマスにも安全の印（白い★）。
-                    ctx.fill(Self.starPath(in: r.insetBy(dx: cell * 0.2, dy: cell * 0.2)), with: .color(.white.opacity(0.85)))
-                }
-            }
-
-            // ゴール手前の直線。
-            for seat in LudoSeat.allCases {
-                for c in LudoGeometry.homeColumn(seat) {
-                    let r = rect(c)
-                    ctx.fill(Path(r), with: .color(Color(hex: LudoBoardStyle.color(seat))))
-                    ctx.stroke(Path(r), with: .color(lineColor), lineWidth: 0.75)
-                }
-            }
-
-            // 中央のゴール（4 色の三角）。
-            let lo = 6 * cell, hi = 9 * cell, mid = 7.5 * cell
-            let triangles: [(LudoSeat, [CGPoint])] = [
-                (.green, [CGPoint(x: lo, y: lo), CGPoint(x: lo, y: hi)]),
-                (.yellow, [CGPoint(x: lo, y: lo), CGPoint(x: hi, y: lo)]),
-                (.blue, [CGPoint(x: hi, y: lo), CGPoint(x: hi, y: hi)]),
-                (.red, [CGPoint(x: lo, y: hi), CGPoint(x: hi, y: hi)]),
-            ]
-            for (seat, pts) in triangles {
-                var path = Path()
-                path.move(to: pts[0])
-                path.addLine(to: pts[1])
-                path.addLine(to: CGPoint(x: mid, y: mid))
-                path.closeSubpath()
-                ctx.fill(path, with: .color(Color(hex: LudoBoardStyle.color(seat))))
-                ctx.stroke(path, with: .color(.white.opacity(0.6)), lineWidth: 1)
-            }
-        }
-        .frame(width: cell * CGFloat(LudoGeometry.gridSize), height: cell * CGFloat(LudoGeometry.gridSize))
-        .accessibilityHidden(true)
-    }
-
-    /// 五芒星。
-    static func starPath(in rect: CGRect) -> Path {
-        var path = Path()
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let outer = min(rect.width, rect.height) / 2
-        let inner = outer * 0.45
-        for i in 0..<10 {
-            let r = i % 2 == 0 ? outer : inner
-            let a = -Double.pi / 2 + Double(i) * Double.pi / 5
-            let p = CGPoint(x: c.x + r * CGFloat(cos(a)), y: c.y + r * CGFloat(sin(a)))
-            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-        }
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// 駒 1 つ。動かせる駒は青緑の太い輪、直前に動いた駒は黄の輪（どちらも静止の印。Reduce Motion でも同じ見た目）。
-struct LudoPieceView: View {
+/// 置き場に残す止まった目（振った席と目）。
+struct LudoShownRoll: Equatable {
     let seat: LudoSeat
-    let diameter: CGFloat
-    let isMovable: Bool
-    let isLastMoved: Bool
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.black.opacity(0.22))
-                .offset(y: diameter * 0.06)
-            Circle()
-                .fill(Color(hex: LudoBoardStyle.color(seat)))
-            Circle()
-                .strokeBorder(Color.white, lineWidth: max(1.5, diameter * 0.1))
-            Circle()
-                .fill(Color.white.opacity(0.35))
-                .frame(width: diameter * 0.34, height: diameter * 0.34)
-            if isLastMoved {
-                Circle()
-                    .strokeBorder(Theme.yellow, lineWidth: 2.5)
-                    .padding(-3)
-            }
-            if isMovable {
-                Circle()
-                    .strokeBorder(Theme.teal, lineWidth: 3.5)
-                    .padding(-5)
-            }
-        }
-        .frame(width: diameter, height: diameter)
-    }
+    let value: Int
 }
 
-/// サイコロ 1 個（目 1〜6）。
-struct LudoDieFace: View {
-    let value: Int
-
-    var body: some View {
-        GeometryReader { geo in
-            let s = geo.size.width
-            ZStack {
-                RoundedRectangle(cornerRadius: s * 0.22, style: .continuous)
-                    .fill(Color.white)
-                    .overlay(RoundedRectangle(cornerRadius: s * 0.22, style: .continuous)
-                        .stroke(Color.black.opacity(0.3), lineWidth: 1))
-                ForEach(Array(LudoDieFace.pips(value).enumerated()), id: \.offset) { _, p in
-                    Circle()
-                        .fill(Color(hex: 0x2B2624))
-                        .frame(width: s * 0.18, height: s * 0.18)
-                        .position(x: p.x * s, y: p.y * s)
-                }
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
-    }
-
-    /// 目 1〜6 の点の位置（0〜1 の座標）。
-    static func pips(_ value: Int) -> [CGPoint] {
-        let l: CGFloat = 0.25, c: CGFloat = 0.5, r: CGFloat = 0.75
-        switch value {
-        case 1: return [CGPoint(x: c, y: c)]
-        case 2: return [CGPoint(x: l, y: l), CGPoint(x: r, y: r)]
-        case 3: return [CGPoint(x: l, y: l), CGPoint(x: c, y: c), CGPoint(x: r, y: r)]
-        case 4: return [CGPoint(x: l, y: l), CGPoint(x: r, y: l), CGPoint(x: l, y: r), CGPoint(x: r, y: r)]
-        case 5: return [CGPoint(x: l, y: l), CGPoint(x: r, y: l), CGPoint(x: c, y: c), CGPoint(x: l, y: r), CGPoint(x: r, y: r)]
-        case 6: return [CGPoint(x: l, y: l), CGPoint(x: r, y: l), CGPoint(x: l, y: c), CGPoint(x: r, y: c), CGPoint(x: l, y: r), CGPoint(x: r, y: r)]
-        default: return []
-        }
-    }
+/// 取った・ゴールしたマスの印（マス単位の中心）。
+struct LudoBurst: Equatable {
+    let id: Int
+    let center: CGPoint
+    let seat: LudoSeat
 }
 
 // MARK: - New Game Sheet

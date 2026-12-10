@@ -95,6 +95,9 @@ GAMES = {
     "speed": ("スピード", TEAL),
     "oldmaid": ("ババ抜き", PURPLE),
     "hearts": ("ハーツ", CORAL),
+    # 企画倉庫から v1.1.18 でハブに出す 1 本（#3376）。モックに絵が無いので、作り直したゲーム内の盤（木の縁・彩度を
+    # 落とした 4 色・立体の駒・白いサイコロ）と同じ見た目で `art_html` に描く。深緑の下地に映えるからしの下線。
+    "ludo": ("ルドー", YELLOW),
 }
 # 英語のゲーム名（#2181）。各ゲームの String Catalog（`Resources/Localization/Localizable.xcstrings`）の訳と同じ
 # （#2166〜#2169）。食い違いは `check_english_names` が書き出しの前に止める。2048 は訳さない（タイトルを直書き）、
@@ -132,6 +135,7 @@ GAMES_EN = {
     "speed": "Speed",
     "oldmaid": "Old Maid",
     "hearts": "Hearts",
+    "ludo": "Ludo",
 }
 # String Catalog を引かずに上の表で持つゲーム（理由は上）。
 EN_NOT_IN_CATALOG = {"2048", "daifugo"}
@@ -167,7 +171,8 @@ def asset_name(base, lang):
 
 # モックの絵を使わず描き直すゲーム（上の docstring 参照）。倉庫から出した 3 本（#2384）はモックに絵が無いので、
 # ゲーム内の部品（いろリレーの札・盆栽の絵と縁側のおじさん・サイコロ）を同じ方式で組む。
-REDRAWN = {"ojisanpuzzle", "anzan", "hanafuda", "colorrelay", "fruits", "dicecombo", "catpuzzle", "speed", "oldmaid", "hearts"}
+REDRAWN = {"ojisanpuzzle", "anzan", "hanafuda", "colorrelay", "fruits", "dicecombo", "catpuzzle", "speed", "oldmaid", "hearts",
+           "ludo"}
 FRUITS_RES = os.path.join(ROOT, "Packages/GameKit/Sources/GameFruits/Resources")
 
 # モックの HTML からカジノチップを外して描くゲーム（#2552）。モックの PNG ではなく、隣の `<id>.html` を描く。
@@ -387,6 +392,107 @@ def cat_art_body():
     return board + face + paw("paw", cx - gap / 2 - pw) + paw("paw-r", cx + gap / 2)
 
 
+# ---- ルドー（#3376）の絵: ゲーム内の盤（`LudoBoardArt.swift`）と同じ色・同じ 15 × 15 のマス目を、木の縁ごと斜めに置く ----
+# 色は `LudoBoardStyle`（彩度を落とした煉瓦・深緑・からし・藍と、生成りの紙・木の縁）と同じ値。
+LUDO_SEATS = {"red": "#CC5546", "green": "#3E9065", "yellow": "#DDA63B", "blue": "#3E70B5"}
+LUDO_DEEP = {"red": "#9E4337", "green": "#33704F", "yellow": "#A87F31", "blue": "#33588C"}
+LUDO_LIGHT = {"red": "#E2988E", "green": "#8FBCA3", "yellow": "#EBC888", "blue": "#8FAAD2"}
+LUDO_PAPER, LUDO_LINE, LUDO_STAR = "#FAF3E3", "#D9CBB0", "#A8987F"
+LUDO_YARD = {"green": (0, 0), "yellow": (0, 9), "blue": (9, 9), "red": (9, 0)}
+LUDO_HOME = {"green": [(7, c) for c in range(1, 6)], "yellow": [(r, 7) for r in range(1, 6)],
+             "blue": [(7, 14 - c) for c in range(1, 6)], "red": [(14 - r, 7) for r in range(1, 6)]}
+LUDO_START = {"green": (6, 1), "yellow": (1, 8), "blue": (8, 13), "red": (13, 6)}
+LUDO_STARS = [(8, 2), (2, 6), (6, 12), (12, 8)]
+STAR_SVG = ('<svg viewBox="0 0 10 10" style="position:absolute;inset:{i}px"><path fill="{c}" '
+            'd="M5 0.3 6.2 3.7 9.8 3.8 6.9 6 8 9.5 5 7.4 2 9.5 3.1 6 0.2 3.8 3.8 3.7Z"/></svg>')
+
+
+def ludo_piece(seat, x, y, d):
+    """ゲーム内の駒（`LudoPieceView`）: 影・厚み・左上から光の当たる天面・白い縁・つまみ。"""
+    c, deep, light = LUDO_SEATS[seat], LUDO_DEEP[seat], LUDO_LIGHT[seat]
+    return (f'<div style="position:absolute;left:{x - d/2:.1f}px;top:{y - d/2:.1f}px;width:{d}px;height:{d}px">'
+            f'<div style="position:absolute;left:{d*0.06:.1f}px;top:{d*0.42:.1f}px;width:{d*0.96:.1f}px;height:{d*0.62:.1f}px;'
+            f'border-radius:50%;background:rgba(0,0,0,.32);filter:blur({d*0.06:.1f}px)"></div>'
+            f'<div style="position:absolute;inset:0;top:{d*0.08:.1f}px;border-radius:50%;background:{deep}"></div>'
+            f'<div style="position:absolute;inset:0;border-radius:50%;border:{max(1, d*0.07):.1f}px solid rgba(255,255,255,.92);'
+            f'background:radial-gradient(circle at 34% 30%,{light} 0,{c} 45%,{deep} 100%)"></div>'
+            f'<div style="position:absolute;left:{d*0.28:.1f}px;top:{d*0.28:.1f}px;width:{d*0.44:.1f}px;height:{d*0.44:.1f}px;'
+            f'border-radius:50%;background:radial-gradient(circle at 35% 30%,{light},{c});box-shadow:0 {d*0.04:.1f}px {d*0.04:.1f}px {deep}"></div>'
+            f'<div style="position:absolute;left:{d*0.22:.1f}px;top:{d*0.2:.1f}px;width:{d*0.22:.1f}px;height:{d*0.12:.1f}px;'
+            f'border-radius:50%;background:rgba(255,255,255,.65);transform:rotate(-30deg)"></div></div>')
+
+
+def ludo_die(x, y, s, rot, value):
+    """ゲーム内のサイコロ（`LudoDieFace`）: 白い角丸に下の厚み、墨の目（1 だけ珊瑚色）。"""
+    pips = {5: [(.27, .27), (.73, .27), (.5, .5), (.27, .73), (.73, .73)],
+            6: [(.27, .27), (.73, .27), (.27, .5), (.73, .5), (.27, .73), (.73, .73)]}[value]
+    dots = "".join(f'<i style="position:absolute;left:{px*s - s*0.085:.1f}px;top:{py*s - s*0.085:.1f}px;width:{s*0.17:.1f}px;'
+                   f'height:{s*0.17:.1f}px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2B2624,#4A3B33)"></i>'
+                   for px, py in pips)
+    return (f'<div style="position:absolute;left:{x}px;top:{y}px;width:{s}px;height:{s}px;transform:rotate({rot}deg);'
+            f'filter:drop-shadow(0 6px 6px rgba(0,0,0,.32))">'
+            f'<div style="position:absolute;inset:0;top:{s*0.07:.1f}px;border-radius:{s*0.22:.1f}px;background:#D9CFC0"></div>'
+            f'<div style="position:absolute;inset:0;border-radius:{s*0.22:.1f}px;background:linear-gradient(135deg,#fff,#F1EBE1);'
+            f'box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)">{dots}</div></div>')
+
+
+def ludo_board(x, y, n, rot, pieces):
+    """15 × 15 の盤（一辺 n px）を木の縁ごと。pieces は (色, 行, 列) のマスの中心に置く駒。"""
+    c = n / 15
+    cells = ""
+    for seat, (r0, c0) in LUDO_YARD.items():
+        cells += (f'<div style="position:absolute;left:{c0*c:.2f}px;top:{r0*c:.2f}px;width:{6*c:.2f}px;height:{6*c:.2f}px;'
+                  f'background:linear-gradient(135deg,{LUDO_LIGHT[seat]} -40%,{LUDO_SEATS[seat]} 50%,{LUDO_DEEP[seat]} 140%)">'
+                  f'<div style="position:absolute;inset:{c*0.72:.2f}px;border-radius:{c*0.7:.2f}px;background:#FFFBF2;'
+                  f'box-shadow:inset 0 {c*0.12:.2f}px {c*0.18:.2f}px rgba(0,0,0,.22)"></div></div>')
+        for dr, dc in ((2, 2), (2, 4), (4, 2), (4, 4)):
+            cells += (f'<div style="position:absolute;left:{(c0+dc)*c - c*0.62:.2f}px;top:{(r0+dr)*c - c*0.62:.2f}px;'
+                      f'width:{c*1.24:.2f}px;height:{c*1.24:.2f}px;border-radius:50%;'
+                      f'background:linear-gradient(180deg,{LUDO_LIGHT[seat]},#F6EBDA);box-shadow:inset 0 {c*0.1:.2f}px {c*0.12:.2f}px rgba(0,0,0,.18)"></div>')
+    track = set()
+    for r in range(15):
+        for col in range(15):
+            if (6 <= r <= 8) != (6 <= col <= 8):
+                track.add((r, col))
+    homes = {cell: seat for seat, cs in LUDO_HOME.items() for cell in cs}
+    starts = {cell: seat for seat, cell in LUDO_START.items()}
+    for (r, col) in sorted(track):
+        bg = LUDO_SEATS[homes[(r, col)]] if (r, col) in homes else LUDO_SEATS[starts[(r, col)]] if (r, col) in starts else LUDO_PAPER
+        star = ""
+        if (r, col) in starts:
+            star = STAR_SVG.format(i=f"{c*0.2:.2f}", c="rgba(255,255,255,.92)")
+        elif (r, col) in LUDO_STARS:
+            star = STAR_SVG.format(i=f"{c*0.17:.2f}", c=LUDO_STAR)
+        cells += (f'<div style="position:absolute;left:{col*c:.2f}px;top:{r*c:.2f}px;width:{c:.2f}px;height:{c:.2f}px;background:{bg};'
+                  f'box-shadow:inset 0 0 0 0.5px {LUDO_LINE}">{star}</div>')
+    lo, hi, mid = 6 * c, 9 * c, 7.5 * c
+    tri = lambda pts, seat: (f'<polygon points="{" ".join(f"{a:.2f},{b:.2f}" for a, b in pts)}" fill="url(#g{seat})"/>')
+    grads = "".join(f'<linearGradient id="g{s}" gradientUnits="userSpaceOnUse" x1="{x1:.2f}" y1="{y1:.2f}" x2="{mid:.2f}" y2="{mid:.2f}">'
+                    f'<stop offset="0" stop-color="{LUDO_SEATS[s]}"/><stop offset="1" stop-color="{LUDO_DEEP[s]}"/></linearGradient>'
+                    for s, (x1, y1) in {"green": (lo, mid), "yellow": (mid, lo), "blue": (hi, mid), "red": (mid, hi)}.items())
+    center = (f'<svg style="position:absolute;left:0;top:0" width="{n}" height="{n}"><defs>{grads}</defs>'
+              + tri([(lo, lo), (lo, hi), (mid, mid)], "green") + tri([(lo, lo), (hi, lo), (mid, mid)], "yellow")
+              + tri([(hi, lo), (hi, hi), (mid, mid)], "blue") + tri([(lo, hi), (hi, hi), (mid, mid)], "red")
+              + f'<path d="M{lo} {lo}L{hi} {hi}M{hi} {lo}L{lo} {hi}" stroke="{LUDO_PAPER}" stroke-width="{c*0.08:.2f}" opacity=".85"/>'
+              + f'<circle cx="{mid}" cy="{mid}" r="{c*0.42:.2f}" fill="#FFFBF2"/></svg>')
+    men = "".join(ludo_piece(seat, (col + 0.5) * c, (r + 0.5) * c, c * 1.05) for seat, r, col in pieces)
+    rim = n * 0.045
+    return (f'<div style="position:absolute;left:{x - rim:.1f}px;top:{y - rim:.1f}px;width:{n + rim*2:.1f}px;height:{n + rim*2:.1f}px;'
+            f'transform:rotate({rot}deg);border-radius:9px;background:linear-gradient(180deg,#A87650,#744A2E);'
+            f'box-shadow:0 4px 0 #573822,0 10px 14px rgba(0,0,0,.35)">'
+            f'<div style="position:absolute;left:{rim:.1f}px;top:{rim:.1f}px;width:{n}px;height:{n}px;overflow:hidden;border-radius:3px;'
+            f'background:{LUDO_PAPER};box-shadow:0 0 0 1px rgba(0,0,0,.28)">{cells}{center}</div>'
+            f'<div style="position:absolute;left:{rim:.1f}px;top:{rim:.1f}px;width:{n}px;height:{n}px">{men}</div></div>')
+
+
+def ludo_art_body():
+    """盤を少し傾けて真ん中に置き、外周に各色の駒、陣地に赤の駒。右下の手前に 6 の目のサイコロ（名前・NEW と重ならない位置）。"""
+    # 外周の駒はマスの (行, 列)。陣地の駒は置き場（マスの角）に来るよう 0.5 ずらして渡す。
+    board = ludo_board(30, 24, 116, -7, [("red", 13, 6), ("green", 6, 3), ("yellow", 2, 8), ("blue", 8, 11),
+                                         ("red", 9, 6), ("red", 10.5, 1.5), ("green", 1.5, 1.5), ("yellow", 3.5, 12.5)])
+    return board + ludo_die(118, 96, 42, 14, 6)
+
+
 def art_html(gid):
     if gid == "ojisanpuzzle":
         # モックの ojisanpuzzle と同じ配置で、荷物を現行の 5 種・おじさんを現行の顔に差し替える。
@@ -493,6 +599,10 @@ def art_html(gid):
                 + pcard("Q", "♠", 60, 92, -5, 1.12)
                 + '<div class="glyph" style="left:118px;top:10px;font-size:30px;transform:rotate(14deg)">♥</div>'
                 + '<div class="glyph" style="left:146px;top:28px;font-size:20px;transform:rotate(22deg)">♥</div>')
+    elif gid == "ludo":
+        # 盤の 4 色と木の縁が映える深緑の下地（トランプの緑の卓より青み寄りで、隣のハーツの葡萄酒色とも分かれる）。
+        bg = "linear-gradient(160deg,#8CCBB0 0%,#3F8C6E 55%,#2A6650 100%)"
+        body = ludo_art_body()
     else:
         raise KeyError(gid)
     # モックと同じく、名前を上に重ねるぶん物を 24pt 下げる。

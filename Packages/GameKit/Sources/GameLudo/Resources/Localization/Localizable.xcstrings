@@ -649,6 +649,39 @@
           }
         }
       }
+    },
+    "ねこも大よろこび！" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat is overjoyed!"
+          }
+        }
+      }
+    },
+    "ねこはふて寝中…次こそ！" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat is sulking… next time!"
+          }
+        }
+      }
+    },
+    "サイコロを振っています…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolling the die…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
