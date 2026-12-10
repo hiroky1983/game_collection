@@ -57,6 +57,8 @@ let package = Package(
         .library(name: "GameHanoi",        targets: ["GameHanoi"]),
         // 四目並べ（#1738・企画倉庫）。
         .library(name: "GameYonmoku",      targets: ["GameYonmoku"]),
+        // ルドー（#3376・企画倉庫）。
+        .library(name: "GameLudo",         targets: ["GameLudo"]),
         .library(name: "GameCatPuzzle",    targets: ["GameCatPuzzle"]),
         .library(name: "MahjongTiles",     targets: ["MahjongTiles"]),
     ],
@@ -254,6 +256,10 @@ let package = Package(
         // 弱い段の外しの乱数に CoreEngine の `SplitMix64` を使う。CPU の手番は五目並べと同じ `AITurnGuarded` の定石。
         .target(name: "GameYonmoku",        dependencies: ["Core", "CoreEngine", "CoreMiniBoard"],
                 resources: [.copy("Resources/Localization")]),
+        // ルドー（#3376・企画倉庫）。盤の座標・移動・取り・ゴール・合法手と CPU の駒選びは純粋ロジックで、
+        // サイコロの乱数に CoreEngine の `SplitMix64` を使う。CPU の手番はバックギャモンと同じ `AITurnGuarded` の定石。
+        .target(name: "GameLudo",           dependencies: ["Core", "CoreEngine"],
+                resources: [.copy("Resources/Localization")]),
         // おじさんちのねこさがし（#2250・v1.1.14 でハブに公開）。問題の生成（解が 1 つに絞れたものだけ採る）・解の数え上げ・
         // 矛盾の判定は純粋ロジックで、生成の乱数に CoreEngine の `SplitMix64` を使う。
         .target(name: "GameCatPuzzle",      dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
@@ -349,6 +355,7 @@ let package = Package(
         .testTarget(name: "GameTsunagiTests",        dependencies: ["GameTsunagi", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameHanoiTests",          dependencies: ["GameHanoi", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameYonmokuTests",        dependencies: ["GameYonmoku", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameLudoTests",           dependencies: ["GameLudo", "GameKitTestSupport", "CoreTestSupport", "CoreEngine"]),
         .testTarget(name: "GameCatPuzzleTests",      dependencies: ["GameCatPuzzle", "GameKitTestSupport", "CoreTestSupport", "CoreEngine"]),
         .testTarget(name: "GameMahjongSolitaireTests", dependencies: ["GameMahjongSolitaire", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameMahjongTests",           dependencies: ["GameMahjong", "GameKitTestSupport", "CoreTestSupport"]),
@@ -392,7 +399,7 @@ let package = Package(
             "GameHearts",
             "GameTsunagi", "GameAkariKeshi",
             "GameDiceCombo", "GameHanoi",
-            "GameYonmoku", "GameCatPuzzle",
+            "GameYonmoku", "GameCatPuzzle", "GameLudo",
             "GameKitTestSupport",
         ]),
         // 解析イベント（#158）も全ゲーム横断（1プレイ 1 組の発火を全 Model で検証する）。
@@ -403,7 +410,7 @@ let package = Package(
             "GameChess", "GameBlocks", "GameFreeCell", "GameRunner", "GameRunnerTestSupport",
             "GameHanafuda", "GameSpider", "GameShiritori", "GameFifteen", "GameFruits", "GameColorRelay",
             "GameAnzan", "GameBackgammon", "GameMancala", "GameSpeed", "GameHomerun", "GameOjisanPuzzle", "GameKitTestSupport", "CoreTestSupport",
-            "GameTsunagi", "GameAkariKeshi", "GameYonmoku",
+            "GameTsunagi", "GameAkariKeshi", "GameYonmoku", "GameLudo",
         ]),
         // Game Center（#289）も全ゲーム横断（どのゲームがどのリーダーボードへ送るかを全 Model で検証する）。
         .testTarget(name: "GameCenterTests", dependencies: [
@@ -413,7 +420,7 @@ let package = Package(
             "GameChess", "GameBlocks", "GameFreeCell", "GameRunner", "GameRunnerTestSupport",
             "GameHanafuda", "GameSpider", "GameShiritori", "GameFifteen", "GameFruits", "GameColorRelay",
             "GameAnzan", "GameBackgammon", "GameMancala", "GameSpeed", "GameHomerun", "GameOjisanPuzzle", "GameKitTestSupport", "CoreTestSupport",
-            "GameTsunagi", "GameAkariKeshi", "GameYonmoku",
+            "GameTsunagi", "GameAkariKeshi", "GameYonmoku", "GameLudo",
         ]),
         // VoiceOver の読み上げ文（#188）も盤面を持つゲーム横断。
         // 読み上げ文の生成は純関数に切り出してあるので、View を組まずに検証できる。
