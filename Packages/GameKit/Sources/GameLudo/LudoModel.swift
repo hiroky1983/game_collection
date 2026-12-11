@@ -398,6 +398,10 @@ public final class LudoModel: AITurnGuarded {
                 [56, 56, 50, 10],
                 [44, 30, -1, -1],
             ]), die: 3)
+        case "won":
+            // 結果の撮影用: 終盤の局面から、赤の最後の駒をちょうど 3 でゴールさせて勝ちで終える。
+            applyDebugScenario("endgame")
+            tap(piece: 3)
         default:
             break
         }

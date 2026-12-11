@@ -372,10 +372,6 @@ enum AppEnvironment {
         CatIceModule(),
         CatWalkModule(),
         CatSnakeModule(),
-        // ルドー（企画倉庫・#3376）。倉庫の他のゲームと同じ扱いで、出荷する版が決まるまでハブには並べない。
-        // 出荷を決める Issue でこの行のコメントアウトを外し、`web/app/lib/games.ts` にも同じ順で足す。
-        // カテゴリーのチップ（`"ludo": .board`）は倉庫に入れた時点で先に入れてある（#2385 の方針）。
-        LudoModule(),
         // スピード（#1323）・ババ抜き（#1577）・ハーツ（#1884）。企画倉庫から v1.1.14 でハブに公開（会長決裁 2026-10-22）。
         // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定される。新着の中の並びは登録順なので、
         // ねこさがしは先頭へ移したので、ここは「スピード → ババ抜き → ハーツ」の順。
@@ -384,6 +380,11 @@ enum AppEnvironment {
         SpeedModule(),
         OldMaidModule(),
         HeartsModule(),
+        // ルドー（#3376）。企画倉庫から v1.1.18 でハブに公開。
+        // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定されるので、登録順は上の公開済みの後ろのまま。
+        // 倉庫へ戻す判断が出たら、この 1 行をコメントアウトし、`web/app/lib/games.ts` とレコメンドの候補表
+        // （`RecommendationPolicy.candidateTable` の `ludo` の行と、サイコロ役づくりの第3候補）も戻すこと。
+        LudoModule(),
     ], categories: [
         // ハブのカテゴリーのチップ（#1831）。新ゲームを足したらここにも 1 行。載せ忘れは「パズル・その他」に入る。
         // 企画倉庫のゲーム（上の登録がコメントアウト中のものも含む）も、出荷前からここに行を用意しておく

@@ -2,23 +2,23 @@ import CoreGraphics
 import ImageIO
 import SwiftUI
 
-/// 会長の猫（グレーと白のハチワレ・赤い首輪に金の鈴）の絵を、猫が主役のゲームで共有する（ねこ第二弾のデモ）。
+/// 会長の猫（グレーと白のハチワレ・赤い首輪に金の鈴）の絵（#2250）。
+/// 素材は会長が ChatGPT で作成した表情・ポーズのシートからの切り抜きで、出所と利用条件は
+/// `docs/design/cat-puzzle-2250/README.md`「猫の絵の出所」（アプリアイコン #2189 と同じ扱い）。
+/// ここでは長辺 192px に縮めて同梱している（1 マス 45pt の 3 倍で足りる）。
 ///
-/// 絵は「おじさんちのねこさがし」（#2250）と同じ 9 枚の複製（出所と利用条件は
-/// `docs/design/cat-puzzle-2250/README.md`「猫の絵の出所」）。長辺 192px。
-/// GameCatPuzzle はまだ自分の `CatPuzzleArt` を使っている（出荷済みのゲームはこのデモでは触らない）。
+/// おじさんちのねこさがしとルドー（#3376）が使うので、おじさんのドット絵（`CoreOjisanPixel`・#2953）と同じく
+/// ゲームの外のモジュールに置く。絵を直しても他のゲームのテストを走らせない。
 public enum CatArt {
     public enum Pose: String, CaseIterable, Sendable {
-        /// 正面の顔。
+        /// 正面の顔（ねこさがしの盤に置いた猫・ルドーの案内役のふだんの顔）。
         case faceNormal = "face_normal"
-        /// びっくり顔。
-        case faceWow = "face_wow"
-        /// 寝ている・お腹を見せる・飛びかかる・伸び。
+        /// くつろぐ姿（ねこさがしのクリア・ルドーの喜び）。
         case sleep, belly, pounce, stretch
-        /// 立ち上がる・横向きに座る・正面に座る。
         case sitUp = "sit_up"
         case sitSide = "sit_side"
         case sitFront = "sit_front"
+        case faceWow = "face_wow"
     }
 
     /// GameKit は macOS でもビルドされる（`swift test`）ので UIImage は使わず ImageIO で読む。
@@ -34,13 +34,23 @@ public enum CatArt {
         return out
     }()
 
-    /// `Canvas` に描くときの絵。読めなければ nil（呼び出し側が記号に退避する）。
+    /// 盤の描画（`Canvas`）に渡す絵。読めなければ nil（呼び出し側が記号に退避する）。
     public static func cgImage(_ pose: Pose) -> CGImage? { images[pose] }
 
     /// 絵の縦横比（幅 ÷ 高さ）。読めなければ 1。
     public static func aspect(_ pose: Pose) -> CGFloat {
         guard let cg = images[pose], cg.height > 0 else { return 1 }
         return CGFloat(cg.width) / CGFloat(cg.height)
+    }
+
+    /// `rect` に収まる最大の大きさで中央に置いた矩形（縦横比を保つ）。
+    public static func fitted(_ pose: Pose, in rect: CGRect) -> CGRect {
+        let aspect = aspect(pose)
+        var size = CGSize(width: rect.width, height: rect.width / aspect)
+        if size.height > rect.height {
+            size = CGSize(width: rect.height * aspect, height: rect.height)
+        }
+        return CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height)
     }
 
     /// 装飾なので VoiceOver は読まない。読み込めなかったときは SF Symbol に退避する。

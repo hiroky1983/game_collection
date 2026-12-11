@@ -103,6 +103,11 @@ let package = Package(
                             .copy("Resources/OjisanFace_smile.png"),
                             .copy("Resources/OjisanFace_cheer.png"),
                             .copy("Resources/OjisanFace_frown.png")]),
+        // 会長の猫（ハチワレ・赤い首輪に金の鈴）の絵 9 枚（#2250。出所は docs/design/cat-puzzle-2250/README.md）。
+        // おじさんちのねこさがしとルドー（#3376）だけが使うので、おじさんのドット絵（上）と同じく Core の外の専用モジュールに置く。
+        .target(name: "CoreCatArt",         dependencies: ["Core"],
+                resources: [.copy("Resources/Localization"),
+                            .copy("Resources/Cats")]),
         // 共通キャラクター「おじさん」のベクター版の図案（#700）。柵越えおじさん・盆栽縁側だけが使うので
         // Core から切り出し、図案を直しても他のゲームのテストを走らせない（#2953）。
         .target(name: "CoreOjisan",         dependencies: ["Core"],
@@ -263,25 +268,16 @@ let package = Package(
         // 弱い段の外しの乱数に CoreEngine の `SplitMix64` を使う。CPU の手番は五目並べと同じ `AITurnGuarded` の定石。
         .target(name: "GameYonmoku",        dependencies: ["Core", "CoreEngine", "CoreMiniBoard"],
                 resources: [.copy("Resources/Localization")]),
-        // ルドー（#3376・企画倉庫）。盤の座標・移動・取り・ゴール・合法手と CPU の駒選びは純粋ロジックで、
+        // ルドー（#3376・v1.1.18 でハブに公開）。盤の座標・移動・取り・ゴール・合法手と CPU の駒選びは純粋ロジックで、
         // サイコロの乱数に CoreEngine の `SplitMix64` を使う。CPU の手番はバックギャモンと同じ `AITurnGuarded` の定石。
-        .target(name: "GameLudo",           dependencies: ["Core", "CoreEngine"],
+        // 案内役の猫の絵は `CoreCatArt`（ねこさがしと共有）。
+        .target(name: "GameLudo",           dependencies: ["Core", "CoreEngine", "CoreCatArt"],
                 resources: [.copy("Resources/Localization")]),
-        // おじさんちのねこさがし（#2250・v1.1.14 でハブに公開）。問題の生成（解が 1 つに絞れたものだけ採る）・解の数え上げ・
-        // 矛盾の判定は純粋ロジックで、生成の乱数に CoreEngine の `SplitMix64` を使う。
-        .target(name: "GameCatPuzzle",      dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
-                // 会長の猫（ハチワレ・赤い首輪に金の鈴）の絵 9 枚（出所は docs/design/cat-puzzle-2250/README.md）。
-                resources: [.copy("Resources/Localization"),
-                            .copy("Resources/Cats")]),
         // ねこの仕分けパズルのモック 4 案（#3569・企画倉庫）。器・柄つきの猫・上だけ動かす・取り消しの共通エンジンに、
         // 遊び方ごとの差分（注ぐ量・行列が消える・母猫・こたつの固定）を持たせる。問題は SplitMix64 で配り、
         // ソルバーで解けると確かめたものだけを出す。猫・器はコード描画だけ（画像を持たない）。
         .target(name: "GameCatSort",        dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
-        // 会長の猫の絵（GameCatPuzzle と同じ 9 枚の複製）。ねこ第二弾のデモ 4 本で共有する。
-        .target(name: "CoreCatArt",         dependencies: ["Core"],
-                resources: [.copy("Resources/Localization"),
-                            .copy("Resources/Cats")]),
         // ねこ第二弾のデモ（企画倉庫）: スライド脱出・氷すべり・一筆書き・スネークを会長の猫で。
         .target(name: "GameCatSlide",       dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
@@ -290,6 +286,10 @@ let package = Package(
         .target(name: "GameCatWalk",        dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
         .target(name: "GameCatSnake",       dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization")]),
+        // おじさんちのねこさがし（#2250・v1.1.14 でハブに公開）。問題の生成（解が 1 つに絞れたものだけ採る）・解の数え上げ・
+        // 矛盾の判定は純粋ロジックで、生成の乱数に CoreEngine の `SplitMix64` を使う。
+        .target(name: "GameCatPuzzle",      dependencies: ["Core", "CoreEngine", "CoreOjisanPixel", "CoreCatArt"],
                 resources: [.copy("Resources/Localization")]),
         // 牌の絵柄と描画。麻雀ソリティアと四人打ち麻雀(#106)で共有するのでゲームの外に置く。
         .target(name: "MahjongTiles",       dependencies: ["Core"],
@@ -406,7 +406,7 @@ let package = Package(
             "GameChess", "GameBlocks", "GameFreeCell", "GameRunner",
             "GameHanafuda", "GameSpider", "GameShiritori", "GameFifteen", "GameHomerun", "GameOjisanPuzzle", "GameAnzan",
             "GameColorRelay", "GameFruits", "GameDiceCombo", "GameCatPuzzle", "GameSpeed", "GameOldMaid", "GameHearts",
-            "GameKitTestSupport", "CoreTestSupport",
+            "GameLudo", "GameKitTestSupport", "CoreTestSupport",
         ]),
         // プレイ記録（#115）も全ゲーム横断（どのゲームがどの指標を記録するかを全 Model で検証する）。
         .testTarget(name: "PlayRecordTests", dependencies: [
