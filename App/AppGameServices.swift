@@ -39,6 +39,7 @@ import GameDiceCombo
 import GameHanoi
 import GameYonmoku
 import GameCatPuzzle
+import GameLudo
 
 /// アプリ本体が組み立てる GameServices の実体。
 /// MVP: 永続化 = FileSnapshotStore、広告 = NoopAdService（M5 で AdMob に差し替え）。
@@ -366,6 +367,11 @@ enum AppEnvironment {
         SpeedModule(),
         OldMaidModule(),
         HeartsModule(),
+        // ルドー（#3376）。企画倉庫から v1.1.18 でハブに公開。
+        // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定されるので、登録順は上の公開済みの後ろのまま。
+        // 倉庫へ戻す判断が出たら、この 1 行をコメントアウトし、`web/app/lib/games.ts` とレコメンドの候補表
+        // （`RecommendationPolicy.candidateTable` の `ludo` の行と、サイコロ役づくりの第3候補）も戻すこと。
+        LudoModule(),
     ], categories: [
         // ハブのカテゴリーのチップ（#1831）。新ゲームを足したらここにも 1 行。載せ忘れは「パズル・その他」に入る。
         // 企画倉庫のゲーム（上の登録がコメントアウト中のものも含む）も、出荷前からここに行を用意しておく
@@ -373,7 +379,7 @@ enum AppEnvironment {
         // `HubCategoryTests` が、ここに載っている ID とゲームモジュール全部（登録・倉庫問わず）の対応を確かめる。
         "homerun": .ojisan, "ojisanpuzzle": .ojisan, "runner": .ojisan, "fruits": .ojisan, "catpuzzle": .ojisan,
         "shogi": .board, "chess": .board, "othello": .board, "gomoku": .board, "go": .board,
-        "yonmoku": .board, "backgammon": .board, "mancala": .board,
+        "yonmoku": .board, "backgammon": .board, "mancala": .board, "ludo": .board,
         "poker": .cards, "solitaire": .cards, "daifugo": .cards, "spider": .cards,
         "blackjack": .cards, "concentration": .cards, "freecell": .cards,
         "speed": .cards, "oldmaid": .cards, "hearts": .cards, "colorrelay": .cards,
