@@ -485,6 +485,17 @@
         }
       }
     },
+    "投了しました" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You resigned"
+          }
+        }
+      }
+    },
     "あなたのゴール %lld/4" : {
       "extractionState" : "manual",
       "localizations" : {

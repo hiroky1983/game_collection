@@ -74,6 +74,8 @@ public final class LudoModel: AITurnGuarded {
     private var startedAt: Date
     /// 人間がこの局で 1 回でも駒を動かしたか。動かすまでは保存しない（開いて振っただけの局は「続き」ではない）。
     private var humanHasMoved: Bool
+    /// 投了で終わった局か（結果カードで「4 つゴールした」と言わないため）。
+    public private(set) var didResign = false
     /// 思考タスクの待ち合わせ点（テスト専用）。
     @ObservationIgnored var thinkingGate: (@MainActor () async -> Void)?
     #if DEBUG
@@ -181,7 +183,7 @@ public final class LudoModel: AITurnGuarded {
         var best: (piece: Int, distance: CGFloat)?
         for piece in pieces.sorted() {
             let c = LudoGeometry.center(seat: seat, piece: piece, progress: board.position(seat, piece))
-            let d = hypot(c.x - point.x, c.y - point.y)
+            let d: CGFloat = hypot(c.x - point.x, c.y - point.y)
             // 陣地の置き場は 2 マス間隔なので、1 マス弱の半径で拾う。
             guard d <= 0.95 else { continue }
             if best == nil || d < best!.distance { best = (piece, d) }
@@ -191,6 +193,7 @@ public final class LudoModel: AITurnGuarded {
 
     public func resign() {
         guard !gameOver else { return }
+        didResign = true
         finish(winner: humanSeat.next)
     }
 
@@ -242,6 +245,7 @@ public final class LudoModel: AITurnGuarded {
         die = nil
         sixesInRow = 0
         winner = nil
+        didResign = false
         lastEvent = nil
         lastCPUMoveKey = nil
         recordResult = nil
@@ -330,6 +334,10 @@ public final class LudoModel: AITurnGuarded {
         winner = seat
         phase = .roll
         services?.feedback.notify(seat == humanSeat ? .success : .error)
+        #if DEBUG
+        // 撮影用の勝ちは実際の成績・保存対局に触れない（PR #3572 の指摘）。
+        if isPreviewCapture { return }
+        #endif
         recordResult = services?.gameDidFinish(gameID: gameID, outcome: reviewOutcome, score: GameScore(metric: .winLoss))
         persist()
     }
@@ -363,6 +371,7 @@ public final class LudoModel: AITurnGuarded {
         self.board = board
         currentSeat = seat
         winner = nil
+        didResign = false
         lastEvent = nil
         lastCPUMoveKey = nil
         recordResult = nil
@@ -401,6 +410,8 @@ public final class LudoModel: AITurnGuarded {
         case "won":
             // 結果の撮影用: 終盤の局面から、赤の最後の駒をちょうど 3 でゴールさせて勝ちで終える。
             applyDebugScenario("endgame")
+            isPreviewCapture = true
+            defer { isPreviewCapture = false }
             tap(piece: 3)
         default:
             break

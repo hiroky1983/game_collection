@@ -193,6 +193,11 @@ public struct LudoView: View {
         return LudoMotion.displayedBoard(final: model.board, move: key.move, step: step)
     }
 
+    /// 駒の移動演出が終わるまでは振らせない（追加ロールで演出が途中で打ち切られるため）。
+    private var canRollNow: Bool {
+        model.canRoll && !(pendingWalk != nil && pendingWalk != finishedWalk)
+    }
+
     /// 直前に動いた手（演出のきっかけ）。
     private var pendingWalk: LudoWalkKey? {
         guard case let .moved(move) = model.lastEvent else { return nil }
@@ -358,8 +363,8 @@ public struct LudoView: View {
                 RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
                     .fill(Color(hex: LudoBoardStyle.wash(seat)))
                 RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
-                    .strokeBorder(model.canRoll ? Theme.teal : Color(hex: LudoBoardStyle.color(seat)),
-                                  lineWidth: model.canRoll ? 3.5 : 2.5)
+                    .strokeBorder(canRollNow ? Theme.teal : Color(hex: LudoBoardStyle.color(seat)),
+                                  lineWidth: canRollNow ? 3.5 : 2.5)
                 tumblingDie(face: face)
                     .frame(width: 40, height: 40)
                     .opacity(roll == nil ? 0.3 : (isCurrentRoll || isTumbling ? 1 : 0.6))
@@ -367,10 +372,10 @@ public struct LudoView: View {
             .frame(width: 62, height: 62)
         }
         .buttonStyle(.pop)
-        .disabled(!model.canRoll)
-        .accessibilityLabel(model.canRoll ? tr("振る")
+        .disabled(!canRollNow)
+        .accessibilityLabel(canRollNow ? tr("振る")
                             : (model.die.map { tr("%1$@の目 %2$lld", model.currentSeat.name, $0) } ?? tr("サイコロはまだ振っていません")))
-        .accessibilityHint(model.canRoll ? tr("サイコロを振ります") : tr("いまは振れません"))
+        .accessibilityHint(canRollNow ? tr("サイコロを振ります") : tr("いまは振れません"))
     }
 
     /// 転がる演出つきのサイコロ。Reduce Motion のときは跳ねも回転もしない（目は止まった目だけ）。
@@ -449,8 +454,8 @@ public struct LudoView: View {
             actions: [
                 GameActionItem(
                     id: "roll", title: tr("振る"), systemImage: "dice.fill", role: .primary,
-                    isEnabled: model.canRoll,
-                    accessibilityHint: model.canRoll ? tr("サイコロを振ります") : tr("いまは振れません")
+                    isEnabled: canRollNow,
+                    accessibilityHint: canRollNow ? tr("サイコロを振ります") : tr("いまは振れません")
                 ) { withGameAnimation { model.roll() } },
             ]
         )
@@ -463,7 +468,7 @@ public struct LudoView: View {
                 verdict: winner == model.humanSeat ? .win : .loss,
                 reason: winner == model.humanSeat
                     ? tr("4 つの駒をすべてゴールに入れました")
-                    : tr("%@（CPU）が先に 4 つゴールしました", winner.name),
+                    : (model.didResign ? tr("投了しました") : tr("%@（CPU）が先に 4 つゴールしました", winner.name)),
                 details: [tr("あなたのゴール %lld/4", model.board.goalCount(model.humanSeat))],
                 record: model.recordResult
             ) { resultCardClosed = true }
