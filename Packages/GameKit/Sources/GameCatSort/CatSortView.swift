@@ -1,34 +1,58 @@
 import SwiftUI
 import Core
+import CoreCatArt
 
 /// ねこの仕分けパズル（#3569・モック）の画面（遊び方は「ねこは液体」。4 案から残した 1 つ）。
 ///
-/// 器をタップで選び（一番上の猫が持ち上がる）、移動先をタップで動かす。できない手は器を軽く揺らして断る。
+/// 器をタップで選び（一番上の猫が上へ伸びる）、移動先をタップで注ぐ。できない手は器を軽く揺らして断る。
+/// 盤は部屋（障子の窓・棚・畳）に器が並んだ 1 枚の絵（`CatSortBoardPainter`）。案内役は会長の猫（`CoreCatArt`）。
 /// 盤の下に「元に戻す」「やり直し」とステージの切り替え、クリアしたら「次のステージ」。ライフ制・広告・解析・保存は無い。
 struct CatSortView: View {
     private let services: GameServices
     private let rule: CatSortRule
     @State private var model: CatSortModel
-    @Namespace private var catSpace
-    /// 器ごとの「揺れ」の回数（増やすと 1 回揺れる）。
-    @State private var shakes: [Int: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// 演出の起点の時刻（盤の絵は時刻から 1 コマずつ作る）。
+    @State private var selectedAt = Date.distantPast
+    @State private var pourAt = Date.distantPast
+    @State private var rejectAt = Date.distantPast
+    /// 演出の間だけ時計を動かす（終わったら止めて描き直しをやめる）。
+    @State private var animating = false
+    @State private var animationToken = 0
+    /// 案内役の猫の一時的な反応（そろった・断った）。
+    @State private var reaction: CatSortGuideMood?
+    @State private var reactionToken = 0
+    /// クリアのカードは、そろって眠る猫と会長の猫を少し見せてから出す。
+    @State private var showsClearCard = false
 
     init(rule: CatSortRule, services: GameServices) {
         self.rule = rule
         self.services = services
-        _model = State(initialValue: CatSortModel(rule: rule))
+        _model = State(initialValue: CatSortModel(rule: rule, stage: Self.launchStage))
+    }
+
+    /// 動作確認用: 起動引数 `-catSortStage 12` でそのステージから始める（DEBUG のときだけ）。
+    private static var launchStage: Int {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-catSortStage"), i + 1 < args.count, let stage = Int(args[i + 1]) {
+            return stage
+        }
+        #endif
+        return 1
     }
 
     var body: some View {
         VStack(spacing: 10) {
             header
+            guideRow
             board
-                .gameClearCard(isPresented: model.isSolved, title: tr("クリア！"),
+                .gameClearCard(isPresented: showsClearCard && model.isSolved, title: tr("クリア！"),
                                details: [tr("ステージ %lld", model.stage), tr("手数 %lld", model.moves)],
                                primaryAction: nextStageAction)
                 .layoutPriority(1)
-            messageLine
             controls
             RecommendationArea(services: services, isFinished: model.isSolved, showsPlayStreak: false)
         }
@@ -38,34 +62,55 @@ struct CatSortView: View {
                         withGameAnimation { model.restart() }
                     },
                     hidesHowToPlay: true)
+        #if DEBUG
+        .task { await debugAutoplay() }
+        #endif
+        .onChange(of: model.selected) { _, selected in
+            if selected != nil { selectedAt = .now }
+        }
+        .onChange(of: model.isSolved) { _, solved in
+            guard solved else { showsClearCard = false; return }
+            let delay = reduceMotion ? 0.3 : CatSortMotion.pourDuration + CatSortMotion.clearCardDelay
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                if model.isSolved { withGameAnimation { showsClearCard = true } }
+            }
+        }
+        .onChange(of: model.moveCount) { _, _ in
+            pourAt = .now
+            runAnimation(for: CatSortMotion.pourDuration + CatSortMotion.settleDuration + CatSortMotion.sparkleDuration)
+            if model.completedStack != nil, !model.isSolved { react(.cheer) }
+        }
         .onChange(of: model.rejectionCount) { _, _ in
-            guard let index = model.rejectedStack else { return }
-            withGameAnimation(.linear(duration: 0.36)) { shakes[index, default: 0] += 1 }
+            rejectAt = .now
+            runAnimation(for: CatSortMotion.shakeDuration)
+            react(.surprised)
             if let reason = model.rejection {
                 AccessibilityNotification.Announcement(reason.message(rule: rule)).post()
             }
         }
     }
 
-    // MARK: - 上の段（案の名前・1 行の遊び方・ステージ）
+    // MARK: - 上の段（名前・手数・ステージ）
 
     private var header: some View {
         VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 8) {
+                CatArt.image(.sleep)
+                    .frame(width: 46, height: 30)
+                    .accessibilityHidden(true)
                 Text(rule.title)
                     .scaledFont(22, weight: .heavy, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.ink)
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
                 Text(tr("手数 %lld", model.moves))
                     .scaledFont(14, weight: .bold, design: .rounded)
                     .foregroundStyle(Theme.inkSubText)
                     .monospacedDigit()
+                    .lineLimit(1)
             }
-            Text(rule.howTo)
-                .scaledFont(14, weight: .semibold, design: .rounded)
-                .foregroundStyle(Theme.inkSubText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
             stagePicker
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -83,11 +128,21 @@ struct CatSortView: View {
             .buttonStyle(.game(.skip))
             .disabled(model.stage <= 1)
             .accessibilityLabel(tr("前のステージ"))
-            Text(tr("ステージ %1$lld / %2$lld", model.stage, CatSortGenerator.stageCount))
-                .scaledFont(16, weight: .heavy, design: .rounded)
-                .foregroundStyle(Theme.ink)
-                .monospacedDigit()
-                .frame(maxWidth: .infinity)
+            HStack(spacing: 6) {
+                Text(tr("ステージ %1$lld / %2$lld", model.stage, CatSortGenerator.stageCount))
+                    .scaledFont(16, weight: .heavy, design: .rounded)
+                    .foregroundStyle(Theme.ink)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                ForEach(gimmickBadges, id: \.self) { symbol in
+                    Image(systemName: symbol)
+                        .scaledFont(13, weight: .bold)
+                        .foregroundStyle(Theme.inkSubText)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity)
             Button {
                 withGameAnimation { model.startStage(model.stage + 1) }
             } label: {
@@ -100,94 +155,181 @@ struct CatSortView: View {
         }
     }
 
+    /// ステージにある仕掛けの印（毛糸玉・箱）。
+    private var gimmickBadges: [String] {
+        let gimmicks = CatSortGenerator.spec(rule: rule, stage: model.stage).gimmicks
+        return CatSortGimmick.allCases.filter(gimmicks.contains).map(\.symbol)
+    }
+
+    // MARK: - 案内（会長の猫と吹き出し）
+
+    private var mood: CatSortGuideMood {
+        if model.isSolved { return .won }
+        if let reaction { return reaction }
+        return model.selected == nil ? .calm : .ready
+    }
+
+    private var guideRow: some View {
+        HStack(spacing: 8) {
+            CatArt.image(mood.pose)
+                .frame(width: 54, height: 46)
+                .accessibilityHidden(true)
+                .id(mood)
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
+            Text(guideMessage)
+                .scaledFont(14, weight: .semibold, design: .rounded, maxScale: 1.4)
+                .foregroundStyle(model.rejection != nil && !model.isSolved ? Theme.coralText : Theme.ink)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous).fill(Theme.surface))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
+                    .strokeBorder(Theme.cardBorder, lineWidth: 1))
+                .shadow(color: Theme.cardShadow, radius: 4, y: 2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .gameAnimation(.spring(response: 0.3, dampingFraction: 0.7), value: mood)
+    }
+
+    /// 吹き出しの文。クリア → 断った理由 → 新しい仕掛けの説明（最初の 1 手まで）→ 遊び方 → 次にすること。
+    private var guideMessage: String {
+        if model.isSolved { return tr("クリア！ 次のステージへ進もう") }
+        if let reason = model.rejection { return reason.message(rule: rule) }
+        if model.selected == nil, model.moves == 0 {
+            return model.introducedGimmick?.introduction ?? rule.howTo
+        }
+        return model.selected == nil ? tr("動かしたい%@をタップ", rule.containerName)
+                                     : tr("置きたい%@をタップ", rule.containerName)
+    }
+
     // MARK: - 盤
 
     private var board: some View {
         GeometryReader { geo in
-            columnBoard(size: geo.size)
-                .frame(width: geo.size.width, height: geo.size.height)
-                .gameAnimation(.easeOut(duration: 0.12), value: model.selected)
+            let layout = CatSortLayout(size: geo.size, count: model.board.stacks.count, capacity: model.board.capacity)
+            TimelineView(AnimationTimelineSchedule(minimumInterval: nil, paused: !clockRunning)) { timeline in
+                Canvas { context, _ in
+                    CatSortBoardPainter.draw(frame(at: timeline.date), layout: layout, context: &context)
+                }
+            }
+            .overlay {
+                ForEach(model.board.stacks.indices, id: \.self) { index in
+                    let hit = layout.hitRect(index)
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .frame(width: hit.width, height: hit.height)
+                        .position(x: hit.midX, y: hit.midY)
+                        .onTapGesture { tap(index) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(accessibilityLabel(index))
+                        .accessibilityAddTraits(model.selected == index ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { tap(index) }
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if model.isSolved {
+                    // クリア: 会長の猫が畳でごろん。
+                    CatArt.image(.belly)
+                        .frame(width: min(110, geo.size.width * 0.3), height: min(80, geo.size.height * 0.22))
+                        .padding(8)
+                        .accessibilityHidden(true)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
         }
-        .padding(10)
-        .background(CatSortBackdrop())
         .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+            .strokeBorder(Theme.cardBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.12), radius: 8, y: 5)
-        .frame(minHeight: 220)
+        .frame(minHeight: 240)
     }
 
-    /// 縦に積む器。器が 6 つ以上なら 2 段に分ける。
-    private func columnBoard(size: CGSize) -> some View {
-        let count = model.board.stacks.count
-        let rows = count > 5 ? 2 : 1
-        let perRow = Int((Double(count) / Double(rows)).rounded(.up))
-        let columnWidth = size.width / CGFloat(perRow)
-        let rowHeight = size.height / CGFloat(rows)
-        // 器の中の段数（持ち上げのぶんを足す）。
-        let extra: CGFloat = 1.2
-        // 器の幅は猫の 1.2 倍なので、列の幅に収まる大きさにする。
-        let widthRatio: CGFloat = 0.74
-        let catSize = max(14, min(columnWidth * widthRatio, (rowHeight - 16) / (CGFloat(model.board.capacity) + extra)))
-        return VStack(spacing: 0) {
-            ForEach(0..<rows, id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(Array(stride(from: row * perRow, to: min(count, (row + 1) * perRow), by: 1)), id: \.self) { index in
-                        column(index, catSize: catSize)
-                            .frame(width: columnWidth, height: rowHeight)
-                    }
-                }
+    private var clockRunning: Bool {
+        !reduceMotion && (animating || model.selected != nil)
+    }
+
+    /// 時刻 `date` に見せる盤の 1 コマ。
+    private func frame(at date: Date) -> CatSortFrame {
+        var frame = CatSortFrame(board: model.board, selected: model.selected, dark: colorScheme == .dark)
+        if model.selected != nil {
+            if reduceMotion {
+                frame.lift = 1
+            } else {
+                let t = date.timeIntervalSince(selectedAt)
+                frame.lift = CatSortMotion.easeOut(CatSortMotion.clamp(t / CatSortMotion.liftDuration))
+                frame.liftWobble = CGFloat(sin(t * 7))
             }
+        }
+        if !reduceMotion, let move = model.lastMove {
+            let elapsed = date.timeIntervalSince(pourAt)
+            if elapsed < CatSortMotion.pourDuration {
+                frame.pour = move
+                frame.pourProgress = CGFloat(elapsed / CatSortMotion.pourDuration)
+                frame.settle = 0
+            } else if elapsed < CatSortMotion.pourDuration + CatSortMotion.settleDuration {
+                frame.pour = move
+                frame.pourProgress = 1
+                frame.settle = CGFloat((elapsed - CatSortMotion.pourDuration) / CatSortMotion.settleDuration)
+            }
+            let afterPour = elapsed - CatSortMotion.pourDuration
+            if let completed = model.completedStack, afterPour >= 0, afterPour < CatSortMotion.sparkleDuration {
+                frame.sparkleIndex = completed
+                frame.sparkle = CGFloat(afterPour / CatSortMotion.sparkleDuration)
+            }
+        }
+        if let index = model.rejectedStack {
+            let elapsed = date.timeIntervalSince(rejectAt)
+            if elapsed < CatSortMotion.shakeDuration {
+                frame.shakeIndex = index
+                frame.shakeOffset = CatSortMotion.shake(CGFloat(elapsed / CatSortMotion.shakeDuration))
+            }
+        }
+        return frame
+    }
+
+    #if DEBUG
+    /// 動作確認用: 起動引数 `-catSortAutoplay 3` で、ソルバーの手順を 2 手すぐ指し、1.5 秒後に 3 手目を演出つきで指す
+    /// （注いでいる途中・クリアの画面をシミュレータで撮るため）。`-catSortSelect` なら最後の手は選ぶところで止める。
+    private func debugAutoplay() async {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-catSortAutoplay"), i + 1 < args.count, let count = Int(args[i + 1]),
+              count > 0 else { return }
+        let steps = Array(CatSortGenerator.puzzle(rule: rule, stage: model.stage).solution.prefix(count))
+        for step in steps.dropLast() {
+            model.tap(step.from)
+            model.tap(step.to)
+        }
+        guard let last = steps.last else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        tap(last.from)
+        guard !args.contains("-catSortSelect") else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        tap(last.to)
+    }
+    #endif
+
+    private func runAnimation(for duration: TimeInterval) {
+        guard !reduceMotion else { return }
+        animationToken += 1
+        let token = animationToken
+        animating = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duration))
+            if token == animationToken { animating = false }
         }
     }
 
-    private func column(_ index: Int, catSize: CGFloat) -> some View {
-        let cats = model.cats[index]
-        let isSelected = model.selected == index
-        let lifted = liftedCount(index)
-        let complete = model.board.isComplete(index)
-        return CatSortContainer(capacity: model.board.capacity, catSize: catSize,
-                                isSelected: isSelected, isComplete: complete) {
-            VStack(spacing: catSize * 0.04) {
-                ForEach(Array(cats.enumerated().reversed()), id: \.element.id) { position, cat in
-                    catView(cat, size: catSize)
-                        .offset(y: isSelected && position >= cats.count - lifted ? -catSize * 0.4 : 0)
-                }
-            }
+    private func react(_ mood: CatSortGuideMood) {
+        reactionToken += 1
+        let token = reactionToken
+        withGameAnimation { reaction = mood }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.6))
+            if token == reactionToken { withGameAnimation { reaction = nil } }
         }
-        .modifier(CatSortShake(animatableData: CGFloat(shakes[index] ?? 0)))
-        .contentShape(Rectangle())
-        .onTapGesture { tap(index) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel(index))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { tap(index) }
-    }
-
-    /// 猫 1 匹。器をまたいで同じ猫として動かす（`matchedGeometryEffect`）。注いだ猫がとろっと伸び縮みする。
-    private func catView(_ cat: CatSortCat, size: CGFloat) -> some View {
-        let pouring = !reduceMotion && model.lastMovedIDs.contains(cat.id)
-        return CatSortCatFace(coat: cat.coat)
-            .frame(width: size, height: size)
-            .keyframeAnimator(initialValue: CatSortStretch(), trigger: model.moveCount) { content, value in
-                content.scaleEffect(x: pouring ? value.x : 1, y: pouring ? value.y : 1, anchor: .bottom)
-            } keyframes: { _ in
-                KeyframeTrack(\.y) {
-                    CubicKeyframe(1.9, duration: 0.16)
-                    CubicKeyframe(0.7, duration: 0.16)
-                    SpringKeyframe(1.0, duration: 0.35, spring: .bouncy)
-                }
-                KeyframeTrack(\.x) {
-                    CubicKeyframe(0.55, duration: 0.16)
-                    CubicKeyframe(1.25, duration: 0.16)
-                    SpringKeyframe(1.0, duration: 0.35, spring: .bouncy)
-                }
-            }
-            .matchedGeometryEffect(id: cat.id, in: catSpace)
-    }
-
-    /// 選んだ器で持ち上げて見せる猫の数（上の同じ柄の連続）。
-    private func liftedCount(_ index: Int) -> Int {
-        guard model.selected == index else { return 0 }
-        return model.board.topRunLength(index)
     }
 
     private func tap(_ index: Int) {
@@ -195,29 +337,6 @@ struct CatSortView: View {
     }
 
     // MARK: - 盤の下
-
-    /// 断った理由か、次にすること。高さは常に確保して盤が跳ねないようにする。
-    private var messageLine: some View {
-        ZStack {
-            if model.isSolved {
-                Text(tr("クリア！ 次のステージへ進もう"))
-                    .scaledFont(15, weight: .bold, design: .rounded)
-                    .foregroundStyle(Theme.tealText)
-            } else if let reason = model.rejection {
-                Label(reason.message(rule: rule), systemImage: "exclamationmark.triangle.fill")
-                    .scaledFont(14, weight: .bold, design: .rounded)
-                    .foregroundStyle(Theme.coralText)
-                    .multilineTextAlignment(.center)
-                    .accessibilityHidden(true)
-            } else {
-                Text(model.selected == nil ? tr("動かしたい%@をタップ", rule.containerName)
-                                           : tr("置きたい%@をタップ", rule.containerName))
-                    .scaledFont(14, weight: .semibold, design: .rounded)
-                    .foregroundStyle(Theme.inkSubText)
-            }
-        }
-        .frame(minHeight: 32)
-    }
 
     private var controls: some View {
         HStack(spacing: 10) {
@@ -265,25 +384,65 @@ struct CatSortView: View {
     // MARK: - 読み上げ
 
     private func accessibilityLabel(_ index: Int) -> String {
-        let cats = model.board.stacks[index]
+        let board = model.board
+        let items = board.stacks[index]
         var parts: [String] = []
-        parts.append(cats.isEmpty ? tr("空") : cats.map(\.name).joined(separator: ", "))
-        if model.board.isComplete(index) { parts.append(tr("そろった")) }
-        return tr("%1$@ %2$lld、%3$@", rule.containerName, index + 1, parts.joined(separator: ", "))
+        parts.append(items.isEmpty ? tr("空") : items.map(\.spokenName).joined(separator: ", "))
+        if board.isComplete(index) { parts.append(tr("そろった")) }
+        let name = CatSortVesselStyle.style(for: index, board: board).name
+        return tr("%1$@ %2$lld、%3$@", name, index + 1, parts.joined(separator: ", "))
     }
 }
 
-/// 注いだ猫の伸び縮み（横・縦の倍率）。
-struct CatSortStretch {
-    var x: CGFloat = 1
-    var y: CGFloat = 1
+/// 案内役の猫（会長の猫）の様子。
+enum CatSortGuideMood: Hashable {
+    /// ふだん（器を選ぶ前）。
+    case calm
+    /// 器を選んで、置き場所を待っている。
+    case ready
+    /// 器がそろった。
+    case cheer
+    /// できない手で断った。
+    case surprised
+    /// クリア。
+    case won
+
+    var pose: CatArt.Pose {
+        switch self {
+        case .calm: .sitFront
+        case .ready: .pounce
+        case .cheer: .sitUp
+        case .surprised: .faceWow
+        case .won: .stretch
+        }
+    }
 }
 
-/// 断ったときの横揺れ（`animatableData` を 1 増やすと 1 往復半揺れる）。
-struct CatSortShake: GeometryEffect {
-    var animatableData: CGFloat
+extension CatSortGimmick {
+    /// 初登場のステージで出す 1 行の説明。
+    var introduction: String {
+        switch self {
+        case .yarn: tr("毛糸玉は 1 個ずつ動く。空の器か毛糸玉の上に置けて、最後は全部かごへ")
+        case .boxed: tr("箱入り猫は注げず 1 匹ずつ動く。柄が同じならふつうの猫とそろう")
+        }
+    }
 
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: 7 * sin(animatableData * .pi * 3), y: 0))
+    /// ステージの横に出す印。
+    var symbol: String {
+        switch self {
+        case .yarn: "basket.fill"
+        case .boxed: "shippingbox.fill"
+        }
+    }
+}
+
+extension CatSortItem {
+    /// 読み上げの名前。
+    var spokenName: String {
+        switch self {
+        case .cat(let coat): coat.name
+        case .boxed(let coat): tr("箱入りの%@", coat.name)
+        case .yarn: tr("毛糸玉")
+        }
     }
 }

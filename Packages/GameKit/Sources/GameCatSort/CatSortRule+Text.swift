@@ -45,6 +45,8 @@ extension CatSortRejection {
         case .emptySource: tr("そこには猫がいない")
         case .full: tr("いっぱいで入らない")
         case .mismatch: tr("一番上が同じ柄か、空のところにだけ置ける")
+        case .yarnMismatch: tr("毛糸玉は空の器か毛糸玉の上、かごにだけ置ける")
+        case .basketOnlyYarn: tr("かごには毛糸玉だけ入る")
         }
     }
 }

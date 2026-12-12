@@ -13,7 +13,7 @@ struct CatSortModelTests {
     func moveAndUndo(rule: CatSortRule) {
         let model = CatSortModel(rule: rule)
         let start = model.board
-        let startCats = model.cats
+        let startPieces = model.pieces
         let step = firstStep(model)
         model.tap(step.from)
         #expect(model.selected == step.from)
@@ -21,11 +21,11 @@ struct CatSortModelTests {
         #expect(model.selected == nil)
         #expect(model.moves == 1)
         #expect(model.board != start)
-        #expect(model.cats.map { $0.map(\.coat) } == model.board.stacks, "猫の番号つきの並びが盤とずれている")
+        #expect(model.pieces.map { $0.map(\.item) } == model.board.stacks, "猫の番号つきの並びが盤とずれている")
         #expect(model.canUndo)
         model.undo()
         #expect(model.board == start)
-        #expect(model.cats == startCats)
+        #expect(model.pieces == startPieces)
         #expect(model.moves == 0)
         #expect(!model.canUndo)
     }
@@ -33,7 +33,7 @@ struct CatSortModelTests {
     @Test("できない手は盤を変えず、断った器と理由を出す（揺らす合図が増える）")
     func rejectsIllegalMove() {
         // 器 4 つ: [三毛, ハチワレ] / [黒] / 空 / 同じ柄で満杯。
-        let board = CatSortBoard(stacks: [[.mike, .hachiware], [.kuro], [], [.shiro, .shiro, .shiro]], capacity: 3)
+        let board = CatSortBoard(coats: [[.mike, .hachiware], [.kuro], [], [.shiro, .shiro, .shiro]], capacity: 3)
         let model = CatSortModel(rule: .liquid, board: board)
         // 空の器を選ぶと、その場で断る。
         model.tap(2)

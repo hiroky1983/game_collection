@@ -41,22 +41,31 @@ public enum CatSortSolver {
     }
 
     /// 試す価値のある手（明らかに無駄な手を落とし、同じ柄の上に置く手を先に試す）。
+    ///
+    /// 毛糸玉をかごへ入れる手は、指せるならそれだけを試す（かごには毛糸玉しか入らず、かごは全部の毛糸玉が入る大きさ
+    /// なので、入れて損をすることがない）。同じ理由で、かごから出す手は試さない。
     static func candidateMoves(_ board: CatSortBoard, rule: CatSortRule) -> [Step] {
         var onto: [Step] = []
         var intoEmpty: [Step] = []
-        for from in board.stacks.indices {
+        for from in board.stacks.indices where !board.isBasket(from) {
             let source = board.stacks[from]
             guard let top = source.last, !board.isComplete(from) else { continue }
-            let isUniform = source.allSatisfy { $0 == top }
+            if top == .yarn, let basket = board.stacks.indices.first(where: {
+                board.isBasket($0) && board.stacks[$0].count < board.capacity
+            }) {
+                return [Step(from: from, to: basket)]
+            }
+            // 同じ物だけの器（箱入りも同じ柄なら同じ物とみなす）を空の器へ移すのは無駄。
+            let isUniform = source.allSatisfy { $0.stacks(on: top) && top.stacks(on: $0) }
             var triedEmptyVessel = false
-            for to in board.stacks.indices where to != from {
+            for to in board.stacks.indices where to != from && !board.isBasket(to) {
                 let target = board.stacks[to]
                 guard target.count < board.capacity else { continue }
                 if let targetTop = target.last {
-                    if targetTop == top { onto.append(Step(from: from, to: to)) }
+                    if top.stacks(on: targetTop) { onto.append(Step(from: from, to: to)) }
                     continue
                 }
-                // 空の器（入れ替え可能）: 1 つ試せば十分。同じ柄だけの器を空の器へ移すのは無駄。
+                // 空の器（入れ替え可能）: 1 つ試せば十分。
                 if triedEmptyVessel { continue }
                 triedEmptyVessel = true
                 if isUniform { continue }
@@ -66,13 +75,22 @@ public enum CatSortSolver {
         return onto + intoEmpty
     }
 
-    /// 訪問済みの判定に使う鍵。器は中身で並べ替えて、並びの違いを同じ局面とみなす。
+    /// 訪問済みの判定に使う鍵。ふつうの器は中身で並べ替えて並びの違いを同じ局面とみなし、かごは後ろに並べる。
     static func key(_ board: CatSortBoard, rule: CatSortRule) -> [UInt8] {
-        func encode(_ stack: [CatCoat]) -> [UInt8] { stack.map { UInt8($0.rawValue) } }
+        func code(_ item: CatSortItem) -> UInt8 {
+            switch item {
+            case .cat(let coat): UInt8(coat.rawValue)
+            case .boxed(let coat): 16 + UInt8(coat.rawValue)
+            case .yarn: 32
+            }
+        }
         let separator: UInt8 = 255
-        let stacks = board.stacks.map(encode).sorted { $0.lexicographicallyPrecedes($1) }
+        let pots = board.stacks.indices.filter { !board.isBasket($0) }
+            .map { board.stacks[$0].map(code) }
+            .sorted { $0.lexicographicallyPrecedes($1) }
+        let baskets = board.stacks.indices.filter { board.isBasket($0) }.map { board.stacks[$0].map(code) }
         var out: [UInt8] = []
-        for stack in [[]] + stacks {
+        for stack in pots + [[254]] + baskets {
             out.append(contentsOf: stack)
             out.append(separator)
         }

@@ -1,6 +1,127 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "土鍋" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clay pot"
+          }
+        }
+      }
+    },
+    "毛糸玉" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarn"
+          }
+        }
+      }
+    },
+    "洗濯かご" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laundry basket"
+          }
+        }
+      }
+    },
+    "猫の器" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat bowl"
+          }
+        }
+      }
+    },
+    "猫ベッド" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cat bed"
+          }
+        }
+      }
+    },
+    "かごには毛糸玉だけ入る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only yarn goes in the basket"
+          }
+        }
+      }
+    },
+    "毛糸のかご" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarn basket"
+          }
+        }
+      }
+    },
+    "毛糸玉は空の器か毛糸玉の上、かごにだけ置ける" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarn goes only in an empty pot, on yarn, or in the basket"
+          }
+        }
+      }
+    },
+    "箱入り猫は注げず 1 匹ずつ動く。柄が同じならふつうの猫とそろう" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boxed cats can't be poured and move one at a time. They still match cats of the same coat"
+          }
+        }
+      }
+    },
+    "毛糸玉は 1 個ずつ動く。空の器か毛糸玉の上に置けて、最後は全部かごへ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarn moves one ball at a time onto an empty pot or other yarn. Put it all in the basket"
+          }
+        }
+      }
+    },
+    "箱入りの%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boxed %@"
+          }
+        }
+      }
+    },
     "%1$@ %2$lld、%3$@" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -269,8 +269,8 @@ let package = Package(
                             .copy("Resources/Cats")]),
         // ねこの仕分けパズルのモック 4 案（#3569・企画倉庫）。器・柄つきの猫・上だけ動かす・取り消しの共通エンジンに、
         // 遊び方ごとの差分（注ぐ量・行列が消える・母猫・こたつの固定）を持たせる。問題は SplitMix64 で配り、
-        // ソルバーで解けると確かめたものだけを出す。猫・器はコード描画だけ（画像を持たない）。
-        .target(name: "GameCatSort",        dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
+        // ソルバーで解けると確かめたものだけを出す。器の中の猫・器はコード描画、案内役は会長の猫の絵（CoreCatArt）。
+        .target(name: "GameCatSort",        dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
         // 会長の猫の絵（GameCatPuzzle と同じ 9 枚の複製）。ねこ第二弾のデモ 4 本で共有する。
         .target(name: "CoreCatArt",         dependencies: ["Core"],

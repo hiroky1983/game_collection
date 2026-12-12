@@ -1,10 +1,19 @@
 import Foundation
 import Observation
 
-/// 盤の上の猫 1 匹（見た目の動きを追うための番号つき）。ルールの判定は柄だけを見る（`CatSortBoard`）。
-struct CatSortCat: Identifiable, Hashable, Sendable {
+/// 盤の上の物 1 つ（見た目の動きを追うための番号つき）。ルールの判定は中身だけを見る（`CatSortBoard`）。
+struct CatSortPiece: Identifiable, Hashable, Sendable {
     let id: Int
-    let coat: CatCoat
+    let item: CatSortItem
+}
+
+/// 直前の 1 手（注ぐ・跳ねる演出に使う）。
+struct CatSortLastMove: Equatable, Sendable {
+    let from: Int
+    let to: Int
+    /// 動いた数。
+    let count: Int
+    let item: CatSortItem
 }
 
 /// ねこの仕分けパズル（#3569・モック）の進行（遊び方は「ねこは液体」。4 案から残した 1 つ）。
@@ -17,40 +26,43 @@ final class CatSortModel {
     let rule: CatSortRule
     private(set) var stage: Int
     private(set) var board: CatSortBoard
-    /// 器ごとの猫（下から上）。`board.stacks` と常に同じ柄の並び。
-    private(set) var cats: [[CatSortCat]]
+    /// 器ごとの物（下から上）。`board.stacks` と常に同じ並び。
+    private(set) var pieces: [[CatSortPiece]]
     private(set) var selected: Int?
     private(set) var moves = 0
     /// 断った器と理由。`rejectionCount` が変わるたびに揺らす（同じ器が続けて断られても揺れるように）。
     private(set) var rejectedStack: Int?
     private(set) var rejection: CatSortRejection?
     private(set) var rejectionCount = 0
-    /// 直前の手で動いた猫（ねこは液体の「伸びて流れる」演出用）。
-    private(set) var lastMovedIDs: Set<Int> = []
+    /// 直前の手（ねこは液体の「伸びて流れる」演出用）。取り消し・やり直しで消える。
+    private(set) var lastMove: CatSortLastMove?
     private(set) var moveCount = 0
     /// 直前の手でそろった器（演出用）。
     private(set) var completedStack: Int?
 
     private var initialBoard: CatSortBoard
-    private var initialCats: [[CatSortCat]]
-    private var history: [(board: CatSortBoard, cats: [[CatSortCat]])] = []
+    private var initialPieces: [[CatSortPiece]]
+    private var history: [(board: CatSortBoard, pieces: [[CatSortPiece]])] = []
 
     /// `board` はテストで決まった盤から始めるときだけ渡す（ふだんはステージの生成器の盤）。
     init(rule: CatSortRule, stage: Int = 1, board: CatSortBoard? = nil) {
         self.rule = rule
+        let stage = max(1, min(CatSortGenerator.stageCount, stage))
         self.stage = stage
         let board = board ?? CatSortGenerator.puzzle(rule: rule, stage: stage).board
-        let cats = Self.numbered(board)
+        let pieces = Self.numbered(board)
         self.board = board
-        self.cats = cats
+        self.pieces = pieces
         self.initialBoard = board
-        self.initialCats = cats
+        self.initialPieces = pieces
     }
 
     var isSolved: Bool { CatSortRules.isSolved(board, rule: rule) }
     var canUndo: Bool { !history.isEmpty && !isSolved }
     var hasProgressToLose: Bool { moves > 0 && !isSolved }
     var hasNextStage: Bool { stage < CatSortGenerator.stageCount }
+    /// このステージで初めて出る仕掛け（1 行の説明を出す）。
+    var introducedGimmick: CatSortGimmick? { CatSortGenerator.introducedGimmick(rule: rule, stage: stage) }
 
     // MARK: - 操作
 
@@ -75,7 +87,7 @@ final class CatSortModel {
             selected = nil
             reject(index, reason)
         case .success(let result):
-            history.append((board, cats))
+            history.append((board, pieces))
             apply(result, from: from, to: index)
         }
     }
@@ -83,18 +95,18 @@ final class CatSortModel {
     func undo() {
         guard canUndo, let last = history.popLast() else { return }
         board = last.board
-        cats = last.cats
+        pieces = last.pieces
         moves -= 1
         selected = nil
         rejection = nil
-        lastMovedIDs = []
+        lastMove = nil
         completedStack = nil
     }
 
     /// このステージを最初から。
     func restart() {
         board = initialBoard
-        cats = initialCats
+        pieces = initialPieces
         resetProgress()
     }
 
@@ -103,23 +115,23 @@ final class CatSortModel {
         stage = clamped
         let next = CatSortGenerator.puzzle(rule: rule, stage: clamped).board
         initialBoard = next
-        initialCats = Self.numbered(next)
+        initialPieces = Self.numbered(next)
         restart()
     }
 
     // MARK: - 内部
 
     private func apply(_ result: CatSortMoveResult, from: Int, to: Int) {
-        var nextCats = cats
-        let movedCats = Array(nextCats[from].suffix(result.count))
-        nextCats[from].removeLast(result.count)
-        nextCats[to].append(contentsOf: movedCats)
+        var next = pieces
+        let moved = Array(next[from].suffix(result.count))
+        next[from].removeLast(result.count)
+        next[to].append(contentsOf: moved)
         board = result.board
-        cats = nextCats
+        pieces = next
         moves += 1
         selected = nil
         rejection = nil
-        lastMovedIDs = Set(movedCats.map(\.id))
+        lastMove = CatSortLastMove(from: from, to: to, count: result.count, item: moved[0].item)
         moveCount += 1
         completedStack = result.completedStack
     }
@@ -136,16 +148,16 @@ final class CatSortModel {
         selected = nil
         rejection = nil
         rejectedStack = nil
-        lastMovedIDs = []
+        lastMove = nil
         completedStack = nil
     }
 
-    private static func numbered(_ board: CatSortBoard) -> [[CatSortCat]] {
+    private static func numbered(_ board: CatSortBoard) -> [[CatSortPiece]] {
         var next = 0
         return board.stacks.map { stack in
-            stack.map { coat in
+            stack.map { item in
                 defer { next += 1 }
-                return CatSortCat(id: next, coat: coat)
+                return CatSortPiece(id: next, item: item)
             }
         }
     }
