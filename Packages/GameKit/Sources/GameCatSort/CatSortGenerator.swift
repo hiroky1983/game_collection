@@ -9,9 +9,9 @@ public enum CatSortGimmick: CaseIterable, Hashable, Sendable {
     case boxed
 }
 
-/// ステージの大きさ（柄の数・器の定員・空きの器の数・仕掛けの数）。
+/// ステージの大きさ（毛色の数・器の定員・空きの器の数・仕掛けの数）。
 public struct CatSortStageSpec: Equatable, Sendable {
-    /// 柄の数（= 最後にそろう器の数）。
+    /// 毛色の数（= 最後にそろう器の数）。
     public let coats: Int
     /// 1 つの器に入る数。
     public let capacity: Int
@@ -19,7 +19,7 @@ public struct CatSortStageSpec: Equatable, Sendable {
     public var empties: Int
     /// 毛糸玉の数（1 個以上ならかごを 1 つ置く。定員以下）。
     public var yarn: Int = 0
-    /// 箱入り猫の数（柄ごとの猫のうち何匹を箱に入れるか。全体の数）。
+    /// 箱入り猫の数（毛色ごとの猫のうち何匹を箱に入れるか。全体の数）。
     public var boxed: Int = 0
 
     /// 最初に物が入っている器の数（毛糸玉のぶん、猫の器より 1 つ多いことがある）。
@@ -116,7 +116,7 @@ public enum CatSortGenerator {
         }
     }
 
-    /// 配る。各柄ちょうど定員ぶんの猫（うち `boxed` 匹を箱入りに）と毛糸玉を混ぜ、先頭の器から定員まで詰める
+    /// 配る。各毛色ちょうど定員ぶんの猫（うち `boxed` 匹を箱入りに）と毛糸玉を混ぜ、先頭の器から定員まで詰める
     /// （最後の器は満杯でないことがある）。そのあとに空きの器、毛糸玉があれば最後にかご。
     static func deal(rule: CatSortRule, spec: CatSortStageSpec, rng: inout SplitMix64) -> CatSortBoard {
         let coats = Array(CatCoat.allCases.prefix(spec.coats))

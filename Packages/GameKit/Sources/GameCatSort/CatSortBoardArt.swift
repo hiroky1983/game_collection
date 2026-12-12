@@ -140,14 +140,12 @@ enum CatSortVesselStyle: CaseIterable {
 struct CatSortFrame {
     var board: CatSortBoard
     var selected: Int?
-    /// 選んだ器の持ち上げ（0〜1）と、持ち上げた層のぷるぷる（-1〜1）。
+    /// 選んだ器の持ち上げ（0〜1）と、持ち上げた猫のぷるぷる（-1〜1）。
     var lift: CGFloat = 0
     var liftWobble: CGFloat = 0
-    /// 注いでいる手と進み具合（0〜1）。nil なら注いでいない。
+    /// 注いでいる手と、注ぎ始めてからの秒数。nil なら注いでいない（収まった・Reduce Motion）。
     var pour: CatSortLastMove?
-    var pourProgress: CGFloat = 1
-    /// 注ぎ終わってからの揺れ（0〜1。1 で収まる）。
-    var settle: CGFloat = 1
+    var pourElapsed: TimeInterval = 0
     /// 揺らして断っている器と横のずれ（pt）。
     var shakeIndex: Int?
     var shakeOffset: CGFloat = 0
@@ -155,9 +153,15 @@ struct CatSortFrame {
     var sparkleIndex: Int?
     var sparkle: CGFloat = 1
     var dark = false
+
+    /// 注いでいる `index` 番目（移動元の一番上が 0）の段階。
+    func pourPhase(_ index: Int) -> CatSortPourPhase {
+        pour == nil ? .settled : CatSortMotion.phase(index: index, elapsed: pourElapsed)
+    }
 }
 
-/// 盤の絵（部屋・器・中身・注ぐ流れ）を 1 枚の `Canvas` に描く。猫そのものは `CatSortCatArt` が描く。
+/// 盤の絵（部屋・器・中身・注ぐ途中の猫）を 1 枚の `Canvas` に描く。猫は会長の猫の色違いの絵（`CatSortCatArt`）で、
+/// 器の中では 1 匹ずつ寝て丸くなり、器の形に合わせて体を少しつぶして収まる（猫は液体）。
 enum CatSortBoardPainter {
     static func draw(_ frame: CatSortFrame, layout: CatSortLayout, context: inout GraphicsContext) {
         drawRoom(layout: layout, dark: frame.dark, context: &context)
@@ -166,8 +170,13 @@ enum CatSortBoardPainter {
             if frame.shakeIndex == index { vessel.translateBy(x: frame.shakeOffset, y: 0) }
             drawVessel(index, frame: frame, layout: layout, context: &vessel)
         }
-        if let pour = frame.pour, frame.pourProgress < 1 {
-            drawPourStream(pour, frame: frame, layout: layout, context: &context)
+        if let pour = frame.pour {
+            // 器の外を伸びていく猫は、器より手前に描く。
+            for order in 0..<pour.count {
+                if case .arc(let t) = frame.pourPhase(order) {
+                    drawFlying(pour, t: t, layout: layout, context: &context)
+                }
+            }
         }
         if let index = frame.sparkleIndex, frame.sparkle < 1 {
             drawSparkles(around: layout.inner(index), unit: layout.unit, progress: frame.sparkle, context: &context)
@@ -529,106 +538,110 @@ enum CatSortBoardPainter {
 
     // MARK: 中身
 
-    /// 器の中の物のまとまり（液体の猫は同じ柄の連続を 1 つ、固体は 1 つずつ）。
-    struct Group {
+    /// 器の中に描く物 1 つ（`position` は下から何番目か。動いている途中は小数）。
+    struct Placed {
         let item: CatSortItem
-        let start: Int
-        var count: Int
+        var position: CGFloat
+        /// 正なら横に広がって低く、負なら縦に伸びて細く（底を支点に）。
+        var squash: CGFloat = 0
+        var flipped = false
+        var dx: CGFloat = 0
     }
 
-    static func groups(_ stack: [CatSortItem]) -> [Group] {
-        var out: [Group] = []
-        for (position, item) in stack.enumerated() {
-            if item.isLiquid, let last = out.last, last.item == item {
-                out[out.count - 1].count += 1
-            } else {
-                out.append(Group(item: item, start: position, count: 1))
-            }
-        }
-        return out
-    }
+    /// 器の口の少し上（器の中を上がりきった・滑り込み始める所）の段。
+    static func rimPosition(capacity: Int) -> CGFloat { CGFloat(capacity) + 0.3 }
 
     private static func drawContents(_ index: Int, frame: CatSortFrame, inner: CGRect, unit u: CGFloat,
                                      context: inout GraphicsContext) {
-        let stack = frame.board.stacks[index]
-        guard !stack.isEmpty else { return }
-        if frame.board.isComplete(index), let coat = stack[0].coat, !(frame.pour?.to == index && frame.pourProgress < 1) {
-            // そろった器は一体化して眠る。そろった直後は少しふくらんでから収まる。
-            let pop = frame.sparkleIndex == index && frame.sparkle < 1 ? sin(frame.sparkle * .pi) * 0.08 : 0
-            var blob = context
-            blob.translateBy(x: inner.midX, y: inner.maxY)
-            blob.scaleBy(x: 1 + pop, y: 1 + pop)
-            blob.translateBy(x: -inner.midX, y: -inner.maxY)
-            CatSortCatArt.drawSleepingBlob(coat: coat, count: stack.count, in: inner, unit: u, breath: 0, context: &blob)
-            drawZzz(above: inner, unit: u, context: &context)
-            return
-        }
-
-        // 注いでいる最中の移動先: 届いていないぶんを上から削る（液体）／着地まで隠す（固体）。
-        var missing: CGFloat = 0
-        var hiddenTop = 0
-        var landing: CGFloat = 0
-        if let pour = frame.pour, pour.to == index, frame.pourProgress < 1 {
-            if pour.item.isLiquid {
-                let arrived = CatSortMotion.fillFraction(frame.pourProgress)
-                missing = (1 - arrived) * CGFloat(pour.count) * u
-            } else {
-                hiddenTop = frame.pourProgress < CatSortMotion.solidLanding ? pour.count : 0
-            }
-        }
-        if let pour = frame.pour, pour.to == index, !pour.item.isLiquid, frame.pourProgress >= CatSortMotion.solidLanding {
-            landing = 1 - (frame.pourProgress - CatSortMotion.solidLanding) / (1 - CatSortMotion.solidLanding)
-        }
-        let visible = Array(stack.dropLast(hiddenTop))
-        let parts = groups(visible)
-        let liftTop = frame.selected == index ? frame.lift : 0
-        // 1 回目に体を下から順に、2 回目に液体の猫の顔を描く（下の層の顔が上の層の体に隠れないように）。
-        var faces: [(coat: CatCoat, rect: CGRect, emerging: Bool, wobble: CGFloat, context: GraphicsContext)] = []
-        for (order, group) in parts.enumerated() {
-            let isTop = order == parts.count - 1
-            var rect = CGRect(x: inner.minX, y: inner.maxY - CGFloat(group.start + group.count) * u,
-                              width: inner.width, height: CGFloat(group.count) * u)
-            if isTop && missing > 0 {
-                rect.origin.y += missing
-                rect.size.height -= missing
-                if rect.height < u * 0.08 { continue }
-            }
-            var wobble: CGFloat = 0
-            if isTop, let pour = frame.pour, pour.to == index, pour.item.isLiquid, frame.settle < 1 {
-                wobble = CatSortMotion.settleWobble(frame.settle)
-            }
-            var layer = context
-            if isTop && liftTop > 0 {
-                if group.item.isLiquid {
-                    // 液体は上へ伸びる（下は器に残ったまま）。
-                    rect.origin.y -= u * 0.38 * liftTop
-                    rect.size.height += u * 0.38 * liftTop
-                    wobble = frame.liftWobble * 0.6
-                } else {
-                    layer.translateBy(x: 0, y: -u * 0.4 * liftTop)
+        let board = frame.board
+        let stack = board.stacks[index]
+        let rim = rimPosition(capacity: board.capacity)
+        var placed: [Placed] = []
+        var allSettled = true
+        let receiving = frame.pour.map { $0.to == index } ?? false
+        let pourBase = stack.count - (frame.pour?.count ?? 0)
+        for (position, item) in stack.enumerated() {
+            var entry = Placed(item: item, position: CGFloat(position), flipped: position % 2 == 1)
+            if receiving, position >= pourBase {
+                // 注がれている猫: 着いた順に上から滑り込み、着地でむにっと縮む。
+                let phase = frame.pourPhase(position - pourBase)
+                if phase != .settled { allSettled = false }
+                switch phase {
+                case .waiting, .rise, .arc:
+                    continue
+                case .drop(let t):
+                    entry.position = rim + (CGFloat(position) - rim) * CatSortMotion.easeIn(t)
+                    entry.squash = -0.3 * (1 - t)
+                case .landing(let s):
+                    entry.squash = CatSortMotion.landingSquash(s)
+                case .settled:
+                    break
                 }
             }
-            if isTop && landing > 0 {
-                // 固体が着地したときのつぶれ（底を支点に）。
-                let squash = sin(landing * .pi) * 0.14
-                layer.translateBy(x: rect.midX, y: rect.maxY)
-                layer.scaleBy(x: 1 + squash, y: 1 - squash)
-                layer.translateBy(x: -rect.midX, y: -rect.maxY)
-            }
-            switch group.item {
-            case .cat(let coat):
-                CatSortCatArt.drawLiquid(coat: coat, count: group.count, in: rect, unit: u, wobble: wobble,
-                                         isBottom: group.start == 0, context: &layer)
-                faces.append((coat, rect, isTop, wobble, layer))
-            case .boxed(let coat):
-                CatSortCatArt.drawBoxed(coat: coat, in: rect, unit: u, context: &layer)
-            case .yarn:
-                drawYarn(in: rect, unit: u, rotation: 0, context: &layer)
+            placed.append(entry)
+        }
+        if let pour = frame.pour, pour.from == index {
+            // 移動元: まだ出ていない猫は元の場所で待ち、出る猫は体を縦に伸ばしながら口まで上がる。
+            for order in 0..<pour.count {
+                let position = CGFloat(stack.count + pour.count - 1 - order)
+                let flipped = Int(position) % 2 == 1
+                switch frame.pourPhase(order) {
+                case .waiting:
+                    placed.append(Placed(item: pour.item, position: position, flipped: flipped))
+                case .rise(let t):
+                    placed.append(Placed(item: pour.item, position: position + (rim - position) * CatSortMotion.easeIn(t),
+                                         squash: -0.3 * t, flipped: flipped))
+                default:
+                    break
+                }
             }
         }
-        for var face in faces {
-            CatSortCatArt.drawLiquidFace(coat: face.coat, in: face.rect, unit: u, emerging: face.emerging,
-                                         wobble: face.wobble, context: &face.context)
+        // 選んだ器: 一番上の同じ毛色のまとまりが、ぷるんと上へ伸びる。
+        if frame.selected == index, frame.lift > 0 {
+            let run = board.topRunLength(index)
+            for i in placed.indices where Int(placed[i].position) >= stack.count - run {
+                placed[i].position += 0.4 * frame.lift
+                placed[i].squash = -0.1 * frame.lift + 0.04 * frame.liftWobble
+            }
+        }
+        // そろった器: 同じ毛色の猫が同じ向きに寄り添って眠る。そろった直後は少しふくらんでから収まる。
+        let cuddling = board.isComplete(index) && (!receiving || allSettled)
+        if cuddling {
+            let pop = frame.sparkleIndex == index && frame.sparkle < 1 ? sin(frame.sparkle * .pi) * 0.1 : 0
+            for i in placed.indices {
+                placed[i].flipped = false
+                placed[i].dx = (Int(placed[i].position) % 2 == 0 ? -0.07 : 0.07) * u
+                placed[i].squash = 0.04 + pop
+            }
+        }
+        for entry in placed.sorted(by: { $0.position < $1.position }) {
+            drawPlaced(entry, inner: inner, unit: u, context: &context)
+        }
+        if cuddling { drawZzz(above: inner, unit: u, context: &context) }
+    }
+
+    /// 器の中の物 1 つ。猫は寝て丸くなった絵を、器の幅に合わせて少し押し込んで描く（体がとなりと少し重なる）。
+    static func drawPlaced(_ entry: Placed, inner: CGRect, unit u: CGFloat, context: inout GraphicsContext) {
+        let bottom = inner.maxY - entry.position * u
+        let q = entry.squash
+        switch entry.item {
+        case .cat(let coat):
+            let width = inner.width * 1.02 * (1 + q)
+            let height = u * 1.14 * (1 - q)
+            let rect = CGRect(x: inner.midX + entry.dx - width / 2, y: bottom + u * 0.08 - height, width: width, height: height)
+            CatSortCatArt.draw(coat, .sleep, in: rect, flipped: entry.flipped,
+                               charm: CatSortCatArt.charmDiameter(unit: u), context: &context)
+        case .boxed, .yarn:
+            var layer = context
+            layer.translateBy(x: inner.midX, y: bottom)
+            layer.scaleBy(x: 1 + q, y: 1 - q)
+            layer.translateBy(x: -inner.midX, y: -bottom)
+            let slot = CGRect(x: inner.minX + entry.dx, y: bottom - u, width: inner.width, height: u)
+            if case .boxed(let coat) = entry.item {
+                CatSortCatArt.drawBoxed(coat: coat, in: slot, unit: u, context: &layer)
+            } else {
+                drawYarn(in: slot, unit: u, rotation: 0, context: &layer)
+            }
         }
     }
 
@@ -686,19 +699,19 @@ enum CatSortBoardPainter {
         }
     }
 
-    // MARK: 注ぐ流れ
+    // MARK: 注ぐ途中（器の外）
 
-    /// 流れが通る道（移動元の口から上へ弧を描いて移動先の口へ）。
-    static func pourCurve(_ pour: CatSortLastMove, frame: CatSortFrame, layout: CatSortLayout)
-        -> (start: CGPoint, control: CGPoint, end: CGPoint) {
+    /// 器の外の道（移動元の口の上から弧を描いて移動先の口の上へ）。両端は器の中を上がりきった・滑り込み始める所。
+    static func pourCurve(_ pour: CatSortLastMove, layout: CatSortLayout) -> (start: CGPoint, control: CGPoint, end: CGPoint) {
         let u = layout.unit
         let from = layout.inner(pour.from)
         let to = layout.inner(pour.to)
-        let fromCount = CGFloat(frame.board.stacks[pour.from].count)
-        let toCount = CGFloat(frame.board.stacks[pour.to].count - pour.count)
-        let start = CGPoint(x: from.midX, y: from.maxY - fromCount * u - u * 0.2)
-        let end = CGPoint(x: to.midX, y: to.maxY - toCount * u - u * 0.4)
-        let control = CGPoint(x: (start.x + end.x) / 2, y: min(start.y, end.y, from.minY, to.minY) - u * 1.3)
+        // 口の上の段（`rimPosition`）に寝ている猫の、体の真ん中の高さ。
+        let above = (rimPosition(capacity: layout.capacity) - CGFloat(layout.capacity) + 0.5) * u
+        let start = CGPoint(x: from.midX, y: from.minY - above)
+        let end = CGPoint(x: to.midX, y: to.minY - above)
+        // 上の段どうしでも盤の上にはみ出しすぎないよう、弧の頂点は盤の上端から少し下で止める。
+        let control = CGPoint(x: (start.x + end.x) / 2, y: max(u * 0.4, min(start.y, end.y) - u * 1.2))
         return (start, control, end)
     }
 
@@ -710,42 +723,36 @@ enum CatSortBoardPainter {
                        y: a * curve.start.y + b * curve.control.y + c * curve.end.y)
     }
 
-    private static func drawPourStream(_ pour: CatSortLastMove, frame: CatSortFrame, layout: CatSortLayout,
-                                       context: inout GraphicsContext) {
+    /// 器の外を移っていく 1 匹（1 個）。猫は伸びの絵で、餅のように縦に伸びながら弧を描く。毛糸玉・箱入り猫は跳ぶ。
+    private static func drawFlying(_ pour: CatSortLastMove, t: CGFloat, layout: CatSortLayout, context: inout GraphicsContext) {
         let u = layout.unit
-        let curve = pourCurve(pour, frame: frame, layout: layout)
-        let p = frame.pourProgress
-        if case .cat(let coat) = pour.item {
-            // 液体の猫: 体が伸びて流れ、先頭に顔。後ろから細くなって移動先へ吸い込まれる。
-            let head = CatSortMotion.streamHead(p)
-            let tail = CatSortMotion.streamTail(p)
-            guard head > tail else { return }
-            var stream = Path()
-            let steps = 18
-            for i in 0...steps {
-                let t = tail + (head - tail) * CGFloat(i) / CGFloat(steps)
-                let point = bezier(curve, t)
-                if i == 0 { stream.move(to: point) } else { stream.addLine(to: point) }
-            }
-            let thickness = u * (0.30 + 0.16 * CGFloat(min(pour.count, 3))) * (1 - 0.35 * tail)
-            CatSortCatArt.drawStream(coat: coat, along: stream, thickness: thickness, context: &context)
-            if head < 0.98 {
-                CatSortCatArt.drawStreamHead(coat: coat, at: bezier(curve, head), size: u * 0.7, context: &context)
-            }
-        } else if p < CatSortMotion.solidLanding {
-            // 固体（毛糸玉・箱入り猫）: 弧を描いて跳ぶ。毛糸玉は転がる。
-            let t = CatSortMotion.hop(p)
-            let point = bezier(curve, t)
-            let rect = CGRect(x: point.x - layout.inner(pour.to).width / 2, y: point.y - u * 0.5,
-                              width: layout.inner(pour.to).width, height: u)
-            switch pour.item {
-            case .yarn:
-                drawYarn(in: rect, unit: u, rotation: Double(t) * 4 * .pi, context: &context)
-            case .boxed(let coat):
-                CatSortCatArt.drawBoxed(coat: coat, in: rect, unit: u, context: &context)
-            case .cat:
-                break
-            }
+        let curve = pourCurve(pour, layout: layout)
+        let eased = CatSortMotion.easeInOut(t)
+        let point = bezier(curve, eased)
+        let ahead = bezier(curve, min(1, eased + 0.02))
+        let behind = bezier(curve, max(0, eased - 0.02))
+        let leftward = curve.end.x < curve.start.x
+        switch pour.item {
+        case .cat(let coat):
+            let stretch = CatSortMotion.arcStretch(t)
+            let width = u * 1.4 * (1 + 0.2 * stretch)
+            let height = width / CatSortCatArt.aspect(.stretch) * (1 + stretch)
+            // 進む向きに少し傾ける（顔が先頭）。
+            var angle = atan2(ahead.y - behind.y, ahead.x - behind.x)
+            if leftward { angle -= .pi }
+            var layer = context
+            // 盤の上端で切れないよう、頭の上まで盤の中に収める（上の段どうしは天井沿いに滑っていく）。
+            layer.translateBy(x: point.x, y: max(point.y, height * 0.5 + u * 0.05))
+            layer.rotate(by: .radians(Double(angle) * 0.45))
+            let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
+            CatSortCatArt.draw(coat, .stretch, in: rect, flipped: leftward,
+                               charm: CatSortCatArt.charmDiameter(unit: u), context: &layer)
+        case .yarn:
+            let rect = CGRect(x: point.x - u * 0.875, y: point.y - u * 0.5, width: u * 1.75, height: u)
+            drawYarn(in: rect, unit: u, rotation: Double(t) * 4 * .pi * (leftward ? -1 : 1), context: &context)
+        case .boxed(let coat):
+            let rect = CGRect(x: point.x - u * 0.875, y: point.y - u * 0.5, width: u * 1.75, height: u)
+            CatSortCatArt.drawBoxed(coat: coat, in: rect, unit: u, context: &context)
         }
     }
 

@@ -70,7 +70,8 @@ struct CatSortView: View {
         }
         .onChange(of: model.isSolved) { _, solved in
             guard solved else { showsClearCard = false; return }
-            let delay = reduceMotion ? 0.3 : CatSortMotion.pourDuration + CatSortMotion.clearCardDelay
+            let pour = CatSortMotion.totalDuration(count: model.lastMove?.count ?? 1)
+            let delay = reduceMotion ? 0.3 : pour + CatSortMotion.clearCardDelay
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(delay))
                 if model.isSolved { withGameAnimation { showsClearCard = true } }
@@ -78,8 +79,16 @@ struct CatSortView: View {
         }
         .onChange(of: model.moveCount) { _, _ in
             pourAt = .now
-            runAnimation(for: CatSortMotion.pourDuration + CatSortMotion.settleDuration + CatSortMotion.sparkleDuration)
-            if model.completedStack != nil, !model.isSolved { react(.cheer) }
+            runAnimation(for: CatSortMotion.totalDuration(count: model.lastMove?.count ?? 1) + CatSortMotion.sparkleDuration)
+            if model.completedStack != nil, !model.isSolved {
+                // そろった猫が器に収まって寄り添ってから、案内役の会長の猫が喜ぶ。
+                let move = model.moveCount
+                let delay = reduceMotion ? 0 : CatSortMotion.totalDuration(count: model.lastMove?.count ?? 1)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(delay))
+                    if move == model.moveCount { react(.cheer) }
+                }
+            }
         }
         .onChange(of: model.rejectionCount) { _, _ in
             rejectAt = .now
@@ -194,10 +203,11 @@ struct CatSortView: View {
         .gameAnimation(.spring(response: 0.3, dampingFraction: 0.7), value: mood)
     }
 
-    /// 吹き出しの文。クリア → 断った理由 → 新しい仕掛けの説明（最初の 1 手まで）→ 遊び方 → 次にすること。
+    /// 吹き出しの文。クリア → 断った理由 → そろった → 新しい仕掛けの説明（最初の 1 手まで）→ 遊び方 → 次にすること。
     private var guideMessage: String {
         if model.isSolved { return tr("クリア！ 次のステージへ進もう") }
         if let reason = model.rejection { return reason.message(rule: rule) }
+        if reaction == .cheer { return tr("そろった！ 寄り添ってお昼寝中") }
         if model.selected == nil, model.moves == 0 {
             return model.introducedGimmick?.introduction ?? rule.howTo
         }
@@ -265,16 +275,12 @@ struct CatSortView: View {
         }
         if !reduceMotion, let move = model.lastMove {
             let elapsed = date.timeIntervalSince(pourAt)
-            if elapsed < CatSortMotion.pourDuration {
+            let total = CatSortMotion.totalDuration(count: move.count)
+            if elapsed < total {
                 frame.pour = move
-                frame.pourProgress = CGFloat(elapsed / CatSortMotion.pourDuration)
-                frame.settle = 0
-            } else if elapsed < CatSortMotion.pourDuration + CatSortMotion.settleDuration {
-                frame.pour = move
-                frame.pourProgress = 1
-                frame.settle = CGFloat((elapsed - CatSortMotion.pourDuration) / CatSortMotion.settleDuration)
+                frame.pourElapsed = elapsed
             }
-            let afterPour = elapsed - CatSortMotion.pourDuration
+            let afterPour = elapsed - total
             if let completed = model.completedStack, afterPour >= 0, afterPour < CatSortMotion.sparkleDuration {
                 frame.sparkleIndex = completed
                 frame.sparkle = CGFloat(afterPour / CatSortMotion.sparkleDuration)
@@ -423,7 +429,7 @@ extension CatSortGimmick {
     var introduction: String {
         switch self {
         case .yarn: tr("毛糸玉は 1 個ずつ動く。空の器か毛糸玉の上に置けて、最後は全部かごへ")
-        case .boxed: tr("箱入り猫は注げず 1 匹ずつ動く。柄が同じならふつうの猫とそろう")
+        case .boxed: tr("箱入り猫は注げず 1 匹ずつ動く。毛色が同じならふつうの猫とそろう")
         }
     }
 

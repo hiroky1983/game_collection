@@ -7,6 +7,10 @@ import SwiftUI
 /// 絵は「おじさんちのねこさがし」（#2250）と同じ 9 枚の複製（出所と利用条件は
 /// `docs/design/cat-puzzle-2250/README.md`「猫の絵の出所」）。長辺 192px。
 /// GameCatPuzzle はまだ自分の `CatPuzzleArt` を使っている（出荷済みのゲームはこのデモでは触らない）。
+///
+/// 色違い: 「ねこは液体」（GameCatSort・#3569）は、この絵からグレーの毛と首輪の色だけを塗り替えた色違い
+/// （6 毛色 × 寝る・伸び・顔）を `Scripts/generate-catsort-coats.py` で作って自分のリソースに同梱している。
+/// 出所と利用条件はこの絵と同じ扱い。ここの 9 枚は塗り替えない（元の絵のまま）。
 public enum CatArt {
     public enum Pose: String, CaseIterable, Sendable {
         /// 正面の顔。

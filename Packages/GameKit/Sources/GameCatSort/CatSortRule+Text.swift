@@ -14,14 +14,14 @@ extension CatSortRule {
     /// 画面上部に出す 1 行の遊び方。
     var howTo: String {
         switch self {
-        case .liquid: tr("上の同じ柄をまとめて注ごう。同じ柄か空の器にだけ入る")
+        case .liquid: tr("上の同じ毛色をまとめて注ごう。同じ毛色か空の器にだけ入る")
         }
     }
 
     /// ハブのカードの一言説明。
     var hubDescription: String {
         switch self {
-        case .liquid: tr("とろっと注いで、同じ柄の猫を器にそろえよう")
+        case .liquid: tr("とろっと注いで、同じ毛色の猫を器にそろえよう")
         }
     }
 
@@ -44,7 +44,7 @@ extension CatSortRejection {
         switch self {
         case .emptySource: tr("そこには猫がいない")
         case .full: tr("いっぱいで入らない")
-        case .mismatch: tr("一番上が同じ柄か、空のところにだけ置ける")
+        case .mismatch: tr("一番上が同じ毛色か、空のところにだけ置ける")
         case .yarnMismatch: tr("毛糸玉は空の器か毛糸玉の上、かごにだけ置ける")
         case .basketOnlyYarn: tr("かごには毛糸玉だけ入る")
         }

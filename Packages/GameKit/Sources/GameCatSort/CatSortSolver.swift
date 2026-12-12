@@ -40,7 +40,7 @@ public enum CatSortSolver {
         return nil
     }
 
-    /// 試す価値のある手（明らかに無駄な手を落とし、同じ柄の上に置く手を先に試す）。
+    /// 試す価値のある手（明らかに無駄な手を落とし、同じ毛色の上に置く手を先に試す）。
     ///
     /// 毛糸玉をかごへ入れる手は、指せるならそれだけを試す（かごには毛糸玉しか入らず、かごは全部の毛糸玉が入る大きさ
     /// なので、入れて損をすることがない）。同じ理由で、かごから出す手は試さない。
@@ -55,7 +55,7 @@ public enum CatSortSolver {
             }) {
                 return [Step(from: from, to: basket)]
             }
-            // 同じ物だけの器（箱入りも同じ柄なら同じ物とみなす）を空の器へ移すのは無駄。
+            // 同じ物だけの器（箱入りも同じ毛色なら同じ物とみなす）を空の器へ移すのは無駄。
             let isUniform = source.allSatisfy { $0.stacks(on: top) && top.stacks(on: $0) }
             var triedEmptyVessel = false
             for to in board.stacks.indices where to != from && !board.isBasket(to) {

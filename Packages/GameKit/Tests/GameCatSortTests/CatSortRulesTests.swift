@@ -1,8 +1,8 @@
 import Testing
 @testable import GameCatSort
 
-private let H = CatSortItem.cat(.hachiware)
-private let M = CatSortItem.cat(.mike)
+private let H = CatSortItem.cat(.gray)
+private let M = CatSortItem.cat(.cream)
 private let K = CatSortItem.cat(.kuro)
 private let C = CatSortItem.cat(.chatora)
 
@@ -148,7 +148,7 @@ struct CatSortGeneratorSpecTests {
 @Suite("液体ではない物（毛糸玉・かご・箱入り猫）")
 struct CatSortSolidTests {
     private let Y = CatSortItem.yarn
-    private let bH = CatSortItem.boxed(.hachiware)
+    private let bH = CatSortItem.boxed(.gray)
 
     @Test("箱入り猫は 1 匹ずつしか動かず、同じ柄の猫と重ねられる")
     func boxedMovesOneAtATime() throws {

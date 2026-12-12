@@ -32,8 +32,8 @@ struct CatSortModelTests {
 
     @Test("できない手は盤を変えず、断った器と理由を出す（揺らす合図が増える）")
     func rejectsIllegalMove() {
-        // 器 4 つ: [三毛, ハチワレ] / [黒] / 空 / 同じ柄で満杯。
-        let board = CatSortBoard(coats: [[.mike, .hachiware], [.kuro], [], [.shiro, .shiro, .shiro]], capacity: 3)
+        // 器 4 つ: [クリーム, グレー] / [黒] / 空 / 同じ毛色で満杯。
+        let board = CatSortBoard(coats: [[.cream, .gray], [.kuro], [], [.blue, .blue, .blue]], capacity: 3)
         let model = CatSortModel(rule: .liquid, board: board)
         // 空の器を選ぶと、その場で断る。
         model.tap(2)
