@@ -155,13 +155,13 @@
         }
       }
     },
-    "グレー" : {
+    "サバ白" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gray"
+            "value" : "Tabby & white"
           }
         }
       }
@@ -276,6 +276,17 @@
         }
       }
     },
+    "器の大きさはいろいろ。その器ちょうどに満杯でそろう" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Containers come in different sizes. A set counts only when its container is exactly full"
+          }
+        }
+      }
+    },
     "土鍋" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -305,6 +316,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next Stage"
+          }
+        }
+      }
+    },
+    "段ボール箱" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardboard box"
           }
         }
       }
@@ -364,28 +386,6 @@
         }
       }
     },
-    "猫の器" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cat bowl"
-          }
-        }
-      }
-    },
-    "猫ベッド" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cat bed"
-          }
-        }
-      }
-    },
     "空" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -419,6 +419,17 @@
         }
       }
     },
+    "紙袋" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper bag"
+          }
+        }
+      }
+    },
     "置きたい%@をタップ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -437,6 +448,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orange tabby"
+          }
+        }
+      }
+    },
+    "茶碗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rice bowl"
           }
         }
       }

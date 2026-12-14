@@ -30,7 +30,11 @@ struct CatSortView: View {
     init(rule: CatSortRule, services: GameServices) {
         self.rule = rule
         self.services = services
+        #if DEBUG
+        _model = State(initialValue: CatSortModel(rule: rule, stage: Self.launchStage, board: CatSortDebugProbe.board))
+        #else
         _model = State(initialValue: CatSortModel(rule: rule, stage: Self.launchStage))
+        #endif
     }
 
     /// 動作確認用: 起動引数 `-catSortStage 12` でそのステージから始める（DEBUG のときだけ）。
@@ -219,7 +223,10 @@ struct CatSortView: View {
 
     private var board: some View {
         GeometryReader { geo in
-            let layout = CatSortLayout(size: geo.size, count: model.board.stacks.count, capacity: model.board.capacity)
+            let layout = CatSortLayout(size: geo.size, capacities: model.board.capacities)
+            #if DEBUG
+            let _ = CatSortDebugProbe.log(layout)
+            #endif
             TimelineView(AnimationTimelineSchedule(minimumInterval: nil, paused: !clockRunning)) { timeline in
                 Canvas { context, _ in
                     CatSortBoardPainter.draw(frame(at: timeline.date), layout: layout, context: &context)
@@ -428,6 +435,7 @@ extension CatSortGimmick {
     /// 初登場のステージで出す 1 行の説明。
     var introduction: String {
         switch self {
+        case .sizes: tr("器の大きさはいろいろ。その器ちょうどに満杯でそろう")
         case .yarn: tr("毛糸玉は 1 個ずつ動く。空の器か毛糸玉の上に置けて、最後は全部かごへ")
         case .boxed: tr("箱入り猫は注げず 1 匹ずつ動く。毛色が同じならふつうの猫とそろう")
         }
@@ -436,6 +444,7 @@ extension CatSortGimmick {
     /// ステージの横に出す印。
     var symbol: String {
         switch self {
+        case .sizes: "ruler.fill"
         case .yarn: "basket.fill"
         case .boxed: "shippingbox.fill"
         }

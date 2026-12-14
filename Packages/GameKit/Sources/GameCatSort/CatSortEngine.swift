@@ -8,20 +8,21 @@ import Foundation
 
 /// 猫の毛色。絵は会長の猫（CoreCatArt）の色違い（`CatSortCatArt`）。毛色の数だけ首輪の色と
 /// 首輪のチャームの形も変えて、**色だけでなく形でも**見分けられるようにする。
-/// 並び順は序盤のステージに出る順（少ない毛色のステージでも見分けやすい組み合わせになるよう、明暗の違う順に並べる）。
+/// 並び順は序盤のステージに出る順。前半 4 色（サバ白・黒・クリーム・チョコ）は明暗で見分けられる組み合わせで、
+/// 5 色目からは首輪の目印（チャームの形）も出す。
 public enum CatCoat: Int, CaseIterable, Hashable, Sendable {
-    /// グレー（会長の猫そのままの毛色）。
+    /// サバ白（会長の猫そのままの毛色）。
     case gray
-    /// 茶トラ。
-    case chatora
     /// 黒。
     case kuro
     /// クリーム。
     case cream
-    /// ブルー（ロシアンブルー風の青みがかった灰色）。
-    case blue
     /// チョコ。
     case choco
+    /// 茶トラ（5 色目。ここから首輪の目印を出す）。
+    case chatora
+    /// ブルー（6 色目。ロシアンブルー風の青みがかった灰色）。
+    case blue
 }
 
 /// 器に入っている物 1 つ。
@@ -74,17 +75,23 @@ public enum CatSortRule: String, CaseIterable, Hashable, Sendable {
 /// 盤面。`stacks[i]` は下から上（最後尾）の順。
 public struct CatSortBoard: Hashable, Sendable {
     public var stacks: [[CatSortItem]]
-    /// 1 つの器に入る数（かごも同じ）。
-    public let capacity: Int
+    /// 器ごとに入る数（`stacks` と同じ長さ。かごも同じ）。器の大きさが違う盤では、同じ毛色でも満杯でなければそろっていない。
+    public let capacities: [Int]
     /// 器ごとの種類（`stacks` と同じ長さ）。
     public let vessels: [CatSortVessel]
 
-    /// `vessels` を省くと全部ふつうの器。
-    public init(stacks: [[CatSortItem]], capacity: Int, vessels: [CatSortVessel]? = nil) {
+    /// 器ごとの大きさを指定する。`vessels` を省くと全部ふつうの器。
+    public init(stacks: [[CatSortItem]], capacities: [Int], vessels: [CatSortVessel]? = nil) {
         self.stacks = stacks
-        self.capacity = capacity
+        self.capacities = capacities
         self.vessels = vessels ?? Array(repeating: .pot, count: stacks.count)
         precondition(self.vessels.count == stacks.count, "器の種類の数が器の数と違う")
+        precondition(capacities.count == stacks.count, "器の大きさの数が器の数と違う")
+    }
+
+    /// 全部の器が同じ大きさの盤。
+    public init(stacks: [[CatSortItem]], capacity: Int, vessels: [CatSortVessel]? = nil) {
+        self.init(stacks: stacks, capacities: Array(repeating: capacity, count: stacks.count), vessels: vessels)
     }
 
     /// 液体の猫だけの盤（テスト・序盤のステージ用）。
@@ -94,11 +101,14 @@ public struct CatSortBoard: Hashable, Sendable {
 
     public func isBasket(_ index: Int) -> Bool { vessels[index] == .basket }
 
+    /// その器に入る数。
+    public func capacity(_ index: Int) -> Int { capacities[index] }
+
     /// ふつうの器が、同じ毛色の猫（箱入りを含む）で満杯か。
     public func isComplete(_ index: Int) -> Bool {
         guard !isBasket(index) else { return false }
         let stack = stacks[index]
-        guard stack.count == capacity, let coat = stack.first?.coat else { return false }
+        guard stack.count == capacities[index], let coat = stack.first?.coat else { return false }
         return stack.allSatisfy { $0.coat == coat }
     }
 
@@ -147,19 +157,20 @@ public enum CatSortRules {
         guard let top = board.stacks[from].last else { return .failure(.emptySource) }
         if board.isBasket(to), top != .yarn { return .failure(.basketOnlyYarn) }
         let target = board.stacks[to]
-        guard target.count < board.capacity else { return .failure(.full) }
+        let capacity = board.capacity(to)
+        guard target.count < capacity else { return .failure(.full) }
         if let targetTop = target.last, !top.stacks(on: targetTop) {
             return .failure(top == .yarn ? .yarnMismatch : .mismatch)
         }
 
-        let count = min(board.topRunLength(from), board.capacity - target.count)
+        let count = min(board.topRunLength(from), capacity - target.count)
         var next = board
         next.stacks[from].removeLast(count)
         next.stacks[to].append(contentsOf: Array(repeating: top, count: count))
         return .success(CatSortMoveResult(board: next, count: count, completedStack: next.isComplete(to) ? to : nil))
     }
 
-    /// クリアしたか（ふつうの器は空か同じ毛色で満杯。毛糸玉はかごにしか入れないので、器に残っていればクリアではない）。
+    /// クリアしたか（ふつうの器は空か、同じ毛色でその器の大きさちょうどに満杯。毛糸玉はかごにしか入れないので、器に残っていればクリアではない）。
     public static func isSolved(_ board: CatSortBoard, rule: CatSortRule) -> Bool {
         board.stacks.indices.allSatisfy { index in
             board.isBasket(index) || board.stacks[index].isEmpty || board.isComplete(index)

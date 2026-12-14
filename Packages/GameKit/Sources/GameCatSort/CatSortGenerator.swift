@@ -1,33 +1,81 @@
 import Foundation
 import CoreEngine
 
-/// 液体ではない仕掛け（ステージが進むと 1 種ずつ増える）。
+/// ステージにある仕掛け（ステージが進むと 1 種ずつ増える。初登場のステージで 1 行の説明を出す）。
 public enum CatSortGimmick: CaseIterable, Hashable, Sendable {
+    /// 大きさの違う器（型 B・型 C）。
+    case sizes
     /// 毛糸玉（とそれだけが入るかご）。
     case yarn
     /// 箱入り猫。
     case boxed
 }
 
-/// ステージの大きさ（毛色の数・器の定員・空きの器の数・仕掛けの数）。
+/// 器の大きさの組み方。
+public enum CatSortStageKind: Equatable, Sendable {
+    /// 全部 4 匹の器。
+    case standard
+    /// 型 C: 空きの器のうち 1 つだけ大きさが違う（洗濯かご 5 なら切り札、土鍋 3 なら狭い逃げ場）。
+    case odd(Int)
+    /// 型 B: 毛色ごとに匹数が違い、その数ちょうどの器がある（匹数の多い順。空きの器は 4）。
+    case mixed([Int])
+}
+
+/// ステージの大きさ（毛色の数・器の組み方・空きの器の数・仕掛けの数）。
 public struct CatSortStageSpec: Equatable, Sendable {
-    /// 毛色の数（= 最後にそろう器の数）。
+    /// ふつうの器の大きさ。
+    public static let baseCapacity = 4
+    /// 1 枚の盤に置く器の上限（棚 2 段 × 4。実機サイズで猫 1 匹の幅 40pt 以上を保つ上限）。
+    public static let maxStacks = 8
+
+    /// 毛色の数（型 B では `kind` の匹数の数）。
     public let coats: Int
-    /// 1 つの器に入る数。
-    public let capacity: Int
     /// 最初から空いている器の数。
     public var empties: Int
-    /// 毛糸玉の数（1 個以上ならかごを 1 つ置く。定員以下）。
+    /// 毛糸玉の数（1 個以上ならかごを 1 つ置く。4 個まで）。
     public var yarn: Int = 0
-    /// 箱入り猫の数（毛色ごとの猫のうち何匹を箱に入れるか。全体の数）。
+    /// 箱入り猫の数（全体の数）。
     public var boxed: Int = 0
+    public var kind: CatSortStageKind = .standard
 
-    /// 最初に物が入っている器の数（毛糸玉のぶん、猫の器より 1 つ多いことがある）。
-    public var filledStacks: Int { (coats * capacity + yarn + capacity - 1) / capacity }
-    public var stackCount: Int { filledStacks + empties + (yarn > 0 ? 1 : 0) }
+    public init(coats: Int, empties: Int, yarn: Int = 0, boxed: Int = 0, kind: CatSortStageKind = .standard) {
+        if case .mixed(let counts) = kind { self.coats = counts.count } else { self.coats = coats }
+        self.empties = empties
+        self.yarn = yarn
+        self.boxed = boxed
+        self.kind = kind
+    }
+
+    /// 型 B の盤（毛色ごとの匹数）。
+    public static func mixed(_ counts: [Int], empties: Int) -> CatSortStageSpec {
+        CatSortStageSpec(coats: counts.count, empties: empties, kind: .mixed(counts))
+    }
+
+    /// 毛色ごとの匹数（`CatCoat` の並び順）。
+    public var counts: [Int] {
+        if case .mixed(let counts) = kind { return counts }
+        return Array(repeating: Self.baseCapacity, count: coats)
+    }
+
+    /// 最初に物が入っている器の大きさ（型 B は毛色の匹数と同じ大きさの器。毛糸玉のぶん、器が 1 つ多いことがある）。
+    public var filledCapacities: [Int] {
+        if case .mixed(let counts) = kind { return counts }
+        let items = coats * Self.baseCapacity + yarn
+        return Array(repeating: Self.baseCapacity, count: (items + Self.baseCapacity - 1) / Self.baseCapacity)
+    }
+
+    /// 最初から空いている器の大きさ（型 C は最後の 1 つだけ大きさが違う）。
+    public var emptyCapacities: [Int] {
+        var out = Array(repeating: Self.baseCapacity, count: empties)
+        if case .odd(let capacity) = kind, !out.isEmpty { out[out.count - 1] = capacity }
+        return out
+    }
+
+    public var stackCount: Int { filledCapacities.count + empties + (yarn > 0 ? 1 : 0) }
 
     public var gimmicks: Set<CatSortGimmick> {
         var out: Set<CatSortGimmick> = []
+        if kind != .standard { out.insert(.sizes) }
         if yarn > 0 { out.insert(.yarn) }
         if boxed > 0 { out.insert(.boxed) }
         return out
@@ -46,26 +94,33 @@ public struct CatSortPuzzle: Equatable, Sendable {
 /// 運の要素のない問題の自動生成（#3569）。猫を種つきの乱数で配り、ソルバーで解けると確かめたものだけを出す。
 /// 同じ遊び方・同じステージなら毎回同じ問題になる（種は遊び方とステージから決まる）。
 public enum CatSortGenerator {
-    /// ステージの表（序盤 5 つは液体だけ。6 で毛糸玉、9 で箱入り猫が初めて出て、13 から両方が混ざる）。
+    /// 山場のステージ（大きい盤・空き 1）と、ひと息つく谷のステージ（毛糸玉）。
+    static let peaks: Set<Int> = [6, 10, 14, 17, 20]
+    static let valleys: Set<Int> = [7, 11, 15, 18]
+
+    /// ステージの表（20 面）。基本は 1 器 4 匹。型 B（毛色ごとに匹数が違う）・型 C（空きの 1 つだけ大きさが違う）を
+    /// 数面ずつ混ぜる。毛糸玉は谷、箱入り猫は空き 1 の山に置く。5 色目（6 面）から首輪の目印が出る。
     static let table: [CatSortStageSpec] = [
-        CatSortStageSpec(coats: 3, capacity: 3, empties: 2),
-        CatSortStageSpec(coats: 3, capacity: 4, empties: 2),
-        CatSortStageSpec(coats: 4, capacity: 3, empties: 2),
-        CatSortStageSpec(coats: 4, capacity: 4, empties: 2),
-        CatSortStageSpec(coats: 4, capacity: 4, empties: 2),
-        CatSortStageSpec(coats: 4, capacity: 4, empties: 2, yarn: 2),
-        CatSortStageSpec(coats: 4, capacity: 4, empties: 2, yarn: 3),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, yarn: 3),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, boxed: 2),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, boxed: 3),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, boxed: 4),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, yarn: 2, boxed: 2),
-        CatSortStageSpec(coats: 5, capacity: 4, empties: 2, yarn: 3, boxed: 3),
-        CatSortStageSpec(coats: 6, capacity: 4, empties: 2),
-        CatSortStageSpec(coats: 6, capacity: 4, empties: 2, yarn: 3),
-        CatSortStageSpec(coats: 6, capacity: 4, empties: 2, boxed: 4),
-        CatSortStageSpec(coats: 6, capacity: 4, empties: 2, yarn: 3, boxed: 3),
-        CatSortStageSpec(coats: 6, capacity: 4, empties: 2, yarn: 4, boxed: 4),
+        CatSortStageSpec(coats: 3, empties: 2),                         // 1
+        CatSortStageSpec(coats: 4, empties: 2),                         // 2
+        CatSortStageSpec(coats: 4, empties: 2),                         // 3
+        .mixed([5, 4, 3], empties: 2),                                  // 4 型 B（大きさの違う器が初登場）
+        CatSortStageSpec(coats: 4, empties: 2, kind: .odd(5)),          // 5 型 C（切り札の洗濯かご）
+        CatSortStageSpec(coats: 5, empties: 2),                         // 6 山
+        CatSortStageSpec(coats: 3, empties: 2, yarn: 2),                // 7 谷（毛糸玉が初登場）
+        .mixed([6, 5, 4, 3], empties: 2),                               // 8 型 B（紙袋）
+        CatSortStageSpec(coats: 5, empties: 2, kind: .odd(5)),          // 9 型 C
+        CatSortStageSpec(coats: 5, empties: 1, boxed: 2),               // 10 山（箱入り猫が初登場・空き 1）
+        CatSortStageSpec(coats: 4, empties: 2, yarn: 2),                // 11 谷
+        .mixed([6, 5, 4, 3, 2], empties: 2),                            // 12 型 B（茶碗）
+        CatSortStageSpec(coats: 5, empties: 2),                         // 13
+        .mixed([6, 5, 4, 4, 3, 2], empties: 2),                         // 14 山 型 B
+        CatSortStageSpec(coats: 4, empties: 2, yarn: 3),                // 15 谷
+        CatSortStageSpec(coats: 6, empties: 2, kind: .odd(3)),          // 16 型 C（狭い土鍋）
+        CatSortStageSpec(coats: 6, empties: 1, boxed: 3),               // 17 山（空き 1）
+        CatSortStageSpec(coats: 4, empties: 2, yarn: 4),                // 18 谷
+        .mixed([5, 5, 4, 4, 3, 3], empties: 2),                         // 19 型 B
+        CatSortStageSpec(coats: 6, empties: 1, boxed: 3, kind: .odd(5)), // 20 山（空きは切り札の洗濯かご 1 つ）
     ]
 
     public static var stageCount: Int { table.count }
@@ -116,27 +171,35 @@ public enum CatSortGenerator {
         }
     }
 
-    /// 配る。各毛色ちょうど定員ぶんの猫（うち `boxed` 匹を箱入りに）と毛糸玉を混ぜ、先頭の器から定員まで詰める
-    /// （最後の器は満杯でないことがある）。そのあとに空きの器、毛糸玉があれば最後にかご。
+    /// 配る。毛色ごとに表の匹数の猫（うち `boxed` 匹を箱入りに）と毛糸玉を混ぜ、物の入る器へ先頭から大きさまで詰める
+    /// （毛糸玉のある盤では最後の器が満杯でないことがある）。そのあとに空きの器、毛糸玉があれば最後にかご（4 個入る）。
+    /// 型 B の器は匹数の多い順に並べ、背の高い器を上の段にまとめる（段の高さが低い器に引きずられないように）。
     static func deal(rule: CatSortRule, spec: CatSortStageSpec, rng: inout SplitMix64) -> CatSortBoard {
         let coats = Array(CatCoat.allCases.prefix(spec.coats))
-        var cats = coats.flatMap { Array(repeating: $0, count: spec.capacity) }
+        var cats = zip(coats, spec.counts).flatMap { coat, count in Array(repeating: coat, count: count) }
         cats.shuffle(using: &rng)
         var items = cats.enumerated().map { index, coat in
             index < spec.boxed ? CatSortItem.boxed(coat) : .cat(coat)
         }
         items += Array(repeating: .yarn, count: spec.yarn)
         items.shuffle(using: &rng)
-        var stacks: [[CatSortItem]] = stride(from: 0, to: items.count, by: spec.capacity).map { start in
-            Array(items[start..<min(items.count, start + spec.capacity)])
+        var stacks: [[CatSortItem]] = []
+        var capacities: [Int] = []
+        var start = 0
+        for capacity in spec.filledCapacities {
+            stacks.append(Array(items[start..<min(items.count, start + capacity)]))
+            capacities.append(capacity)
+            start += capacity
         }
         stacks += Array(repeating: [], count: spec.empties)
+        capacities += spec.emptyCapacities
         var vessels = Array(repeating: CatSortVessel.pot, count: stacks.count)
         if spec.yarn > 0 {
             stacks.append([])
+            capacities.append(CatSortStageSpec.baseCapacity)
             vessels.append(.basket)
         }
-        return CatSortBoard(stacks: stacks, capacity: spec.capacity, vessels: vessels)
+        return CatSortBoard(stacks: stacks, capacities: capacities, vessels: vessels)
     }
 
     /// 最初からそろっている器が無いこと（遊ぶ前に片付いてしまわないように）。
@@ -144,7 +207,7 @@ public enum CatSortGenerator {
         guard !CatSortRules.isSolved(board, rule: rule) else { return false }
         return board.stacks.indices.allSatisfy { index in
             guard !board.stacks[index].isEmpty else { return true }
-            return !board.isComplete(index) && board.topRunLength(index) < board.capacity
+            return !board.isComplete(index) && board.topRunLength(index) < board.capacity(index)
         }
     }
 

@@ -66,14 +66,50 @@ struct CatSortGeneratorTests {
         }
     }
 
-    @Test("ステージが進むほど器・柄の数が増える（減らない）", arguments: CatSortRule.allCases)
-    func growsWithStage(rule: CatSortRule) {
-        let specs = (1...CatSortGenerator.stageCount).map { CatSortGenerator.spec(rule: rule, stage: $0) }
-        for (a, b) in zip(specs, specs.dropFirst()) {
-            #expect(b.coats >= a.coats)
-            #expect(b.coats * b.capacity >= a.coats * a.capacity)
+    @Test("20 面で、毛糸玉は谷・箱入り猫は空き 1 の山にだけ出て、器は 8 個まで")
+    func peaksAndValleys() {
+        #expect(CatSortGenerator.stageCount == 20)
+        for stage in 1...CatSortGenerator.stageCount {
+            let spec = CatSortGenerator.spec(rule: .liquid, stage: stage)
+            #expect(spec.stackCount <= CatSortStageSpec.maxStacks, "\(stage)")
+            #expect(spec.coats <= CatCoat.allCases.count, "\(stage)")
+            if spec.yarn > 0 { #expect(CatSortGenerator.valleys.contains(stage), "\(stage): 毛糸玉が谷でない") }
+            if spec.boxed > 0 {
+                #expect(CatSortGenerator.peaks.contains(stage) && spec.empties == 1, "\(stage): 箱入り猫が空き 1 の山でない")
+            }
+            #expect(spec.yarn <= CatSortStageSpec.baseCapacity, "\(stage): 毛糸玉がかごに入りきらない")
         }
-        #expect(specs.last!.coats > specs.first!.coats)
+        // 山は前の面より物が多いか空きが少ない（ひと山ごとに手ごたえが上がる）。
+        for peak in CatSortGenerator.peaks {
+            let now = CatSortGenerator.spec(rule: .liquid, stage: peak)
+            let before = CatSortGenerator.spec(rule: .liquid, stage: peak - 1)
+            #expect(now.counts.reduce(0, +) > before.counts.reduce(0, +) || now.empties < before.empties, "\(peak)")
+        }
+        // 型 B・型 C が数面ずつある。
+        let kinds = (1...CatSortGenerator.stageCount).map { CatSortGenerator.spec(rule: .liquid, stage: $0).kind }
+        #expect(kinds.filter { if case .mixed = $0 { true } else { false } }.count >= 3)
+        #expect(kinds.filter { if case .odd = $0 { true } else { false } }.count >= 3)
+    }
+
+    @Test("型 B の面は、毛色ごとの匹数ちょうどの器があり、各毛色がその器で満杯になれる")
+    func mixedStagesHaveExactVessels() {
+        for stage in 1...CatSortGenerator.stageCount {
+            let spec = CatSortGenerator.spec(rule: .liquid, stage: stage)
+            guard case .mixed(let counts) = spec.kind else { continue }
+            let board = CatSortGenerator.puzzle(rule: .liquid, stage: stage).board
+            let all = board.stacks.flatMap { $0 }
+            for (coat, count) in zip(CatCoat.allCases, counts) {
+                #expect(all.filter { $0.coat == coat }.count == count, "\(stage) \(coat)")
+            }
+            var sizes = board.capacities
+            for count in counts {
+                guard let i = sizes.firstIndex(of: count) else {
+                    Issue.record("\(stage): \(count) 匹ちょうどの器がない")
+                    continue
+                }
+                sizes.remove(at: i)
+            }
+        }
     }
 
     @Test("同じ遊び方・同じステージなら同じ問題（種で再現できる）")
@@ -88,8 +124,8 @@ struct CatSortGeneratorTests {
         for stage in 1...CatSortGenerator.stageCount {
             let spec = CatSortGenerator.spec(rule: rule, stage: stage)
             let all = CatSortGenerator.puzzle(rule: rule, stage: stage).board.stacks.flatMap { $0 }
-            for coat in Set(all.compactMap(\.coat)) {
-                #expect(all.filter { $0.coat == coat }.count == spec.capacity, "\(stage) \(coat)")
+            for (coat, count) in zip(CatCoat.allCases, spec.counts) {
+                #expect(all.filter { $0.coat == coat }.count == count, "\(stage) \(coat)")
             }
             #expect(Set(all.compactMap(\.coat)).count == spec.coats, "\(stage)")
             #expect(all.filter { $0 == .yarn }.count == spec.yarn, "\(stage)")
@@ -106,22 +142,22 @@ struct CatSortGeneratorSpecTests {
             let spec = CatSortGenerator.spec(rule: rule, stage: stage)
             let board = CatSortGenerator.puzzle(rule: rule, stage: stage).board
             #expect(board.stacks.count == spec.stackCount, "\(rule) \(stage)")
-            #expect(board.capacity == spec.capacity)
+            let basket = spec.yarn > 0 ? [CatSortStageSpec.baseCapacity] : []
+            #expect(board.capacities == spec.filledCapacities + spec.emptyCapacities + basket, "\(rule) \(stage)")
             #expect(board.vessels.filter { $0 == .basket }.count == (spec.yarn > 0 ? 1 : 0), "\(rule) \(stage)")
         }
     }
 
-    @Test("ステージは 15〜20。序盤 5 つは液体だけで、仕掛けは 1 種ずつ初登場する")
+    @Test("序盤 3 つは 4 匹の器と液体だけで、仕掛けは 1 種ずつ初登場する")
     func gimmicksArriveOneByOne() {
-        #expect((15...20).contains(CatSortGenerator.stageCount))
-        for stage in 1...5 {
+        for stage in 1...3 {
             #expect(CatSortGenerator.spec(rule: .liquid, stage: stage).gimmicks.isEmpty, "\(stage)")
         }
         let intros = (1...CatSortGenerator.stageCount).compactMap { stage in
             CatSortGenerator.introducedGimmick(rule: .liquid, stage: stage).map { (stage, $0) }
         }
-        #expect(intros.map(\.1) == [.yarn, .boxed], "仕掛けはそれぞれ 1 回だけ初登場する")
-        #expect(intros.map(\.0) == [6, 9])
+        #expect(intros.map(\.1) == [.sizes, .yarn, .boxed], "仕掛けはそれぞれ 1 回だけ初登場する")
+        #expect(intros.map(\.0) == [4, 7, 10])
         // 初登場のステージでは、その仕掛けだけが出る（2 種を同時に覚えさせない）。
         for (stage, gimmick) in intros {
             #expect(CatSortGenerator.spec(rule: .liquid, stage: stage).gimmicks == [gimmick])
@@ -209,6 +245,65 @@ struct CatSortSolidTests {
             let all = CatSortGenerator.puzzle(rule: .liquid, stage: stage).board.stacks.flatMap { $0 }
             #expect(all.contains(.yarn) == spec.gimmicks.contains(.yarn), "\(stage)")
             #expect(all.contains { if case .boxed = $0 { true } else { false } } == spec.gimmicks.contains(.boxed), "\(stage)")
+        }
+    }
+}
+
+@Suite("大きさの違う器")
+struct CatSortCapacityTests {
+    @Test("注げる数は移動先の器の空きまで（器ごとの大きさで決まる）")
+    func pourLimitedByTargetCapacity() throws {
+        // 器 0 は 4 匹・器 1 は 2 匹（茶碗）・器 2 は 6 匹（紙袋）。
+        let board = CatSortBoard(stacks: [[M, H, H, H], [H], [K]], capacities: [4, 2, 6])
+        let small = try #require(moved(board, 0, 1, .liquid))
+        #expect(small.count == 1, "茶碗の空きは 1 匹ぶん")
+        #expect(small.board.stacks == [[M, H, H], [H, H], [K]])
+        #expect(small.completedStack == 1, "2 匹の茶碗は 2 匹でそろう")
+        #expect(rejection(small.board, 0, 1, .liquid) == .full)
+    }
+
+    @Test("同じ毛色でも、その器の大きさちょうどに満杯でなければそろっていない（クリアにならない）")
+    func sameCoatButNotFullIsNotComplete() throws {
+        // 4 匹のグレーが 5 匹の洗濯かごに入っているだけでは未完成。
+        let board = CatSortBoard(stacks: [[H, H, H, H], [], [K, K, K]], capacities: [5, 4, 3])
+        #expect(!board.isComplete(0))
+        #expect(board.isComplete(2))
+        #expect(!CatSortRules.isSolved(board, rule: .liquid))
+        // 4 匹の器へ移すとそろってクリア。
+        let result = try #require(moved(board, 0, 1, .liquid))
+        #expect(result.count == 4)
+        #expect(result.completedStack == 1)
+        #expect(CatSortRules.isSolved(result.board, rule: .liquid))
+    }
+
+    @Test("ソルバーは、同じ毛色だけの器を大きさの違う空きの器へ移す手も試す")
+    func solverMovesUniformStackToDifferentSize() throws {
+        let board = CatSortBoard(stacks: [[H, H, H], [], [K, K]], capacities: [4, 3, 2])
+        let solution = try #require(CatSortSolver.solve(board, rule: .liquid))
+        #expect(solution == [CatSortSolver.Step(from: 0, to: 1)])
+    }
+
+    @Test("大きさの違う器は入れ替えられない局面として区別する（同じ中身でも大きさが違えば別の局面）")
+    func solverKeyIncludesCapacity() {
+        let a = CatSortBoard(stacks: [[H], []], capacities: [4, 3])
+        let b = CatSortBoard(stacks: [[], [H]], capacities: [4, 3])
+        let c = CatSortBoard(stacks: [[], [H]], capacities: [3, 4])
+        #expect(CatSortSolver.key(a, rule: .liquid) != CatSortSolver.key(b, rule: .liquid))
+        #expect(CatSortSolver.key(a, rule: .liquid) == CatSortSolver.key(c, rule: .liquid))
+    }
+
+    @Test("全 20 面で、ソルバーの手順を再生するとクリアでき、そろった器はどれもその器の大きさちょうど")
+    func everyStageSolvesWithExactFill() throws {
+        for stage in 1...CatSortGenerator.stageCount {
+            let puzzle = CatSortGenerator.puzzle(rule: .liquid, stage: stage)
+            var board = puzzle.board
+            for step in puzzle.solution {
+                board = try #require(moved(board, step.from, step.to, .liquid), "\(stage)").board
+            }
+            #expect(CatSortRules.isSolved(board, rule: .liquid), "\(stage)")
+            for index in board.stacks.indices where !board.isBasket(index) && !board.stacks[index].isEmpty {
+                #expect(board.stacks[index].count == board.capacity(index), "\(stage) 器 \(index)")
+            }
         }
     }
 }

@@ -9,7 +9,7 @@ import Core
 /// （出所と利用条件は CoreCatArt と同じ＝docs/design/cat-puzzle-2250/README.md「猫の絵の出所」）から、グレーの毛だけを
 /// 塗り替え、首輪の色を毛色ごとに変えて書き出す。ポーズは器の中（寝て丸くなる）・注ぐとき（伸び）・箱入り（顔）の 3 つ。
 ///
-/// 色が見分けにくい人のために、毛色ごとに**首輪の色**と**首輪のチャームの形**（●▲■★♥◆）も変える。
+/// 色が見分けにくい人のために、毛色ごとに**首輪の色**と**首輪のチャームの形**（▲■★♥◆●）も変える。チャームは 5 色以上の盤だけに出す。
 /// 寝ている・伸びている絵は首輪があごの下に隠れるので、チャームは描くときにあごの下へ重ねる（形の目印はここで描く）。
 enum CatSortCatArt {
     enum Pose: String, CaseIterable {
@@ -23,7 +23,7 @@ enum CatSortCatArt {
         /// チャームを付ける所（絵の幅・高さに対する割合。絵の向きのまま）。
         var charmAnchor: CGPoint {
             switch self {
-            case .sleep: CGPoint(x: 0.22, y: 0.9)
+            case .sleep: CGPoint(x: 0.22, y: 0.74)
             case .stretch: CGPoint(x: 0.74, y: 0.78)
             case .face: CGPoint(x: 0.69, y: 0.90)
             }
@@ -92,7 +92,7 @@ enum CatSortCatArt {
         context.fill(Path(ellipseIn: tag), with: .color(coat.collarColor))
         context.stroke(Path(ellipseIn: tag.insetBy(dx: -d * 0.08, dy: -d * 0.08)),
                        with: .color(Color(hex: 0x3A2E28).opacity(0.75)), lineWidth: max(0.8, d * 0.07))
-        context.fill(charmPath(coat.charm, in: tag.insetBy(dx: d * 0.2, dy: d * 0.2)), with: .color(.white))
+        context.fill(charmPath(coat.charm, in: tag.insetBy(dx: d * 0.17, dy: d * 0.17)), with: .color(.white))
     }
 
     static func charmPath(_ shape: CharmShape, in r: CGRect) -> Path {
@@ -141,7 +141,8 @@ enum CatSortCatArt {
     // MARK: - 箱入り猫
 
     /// 段ボール箱に入った猫 1 匹。`rect` は 1 匹ぶんの枠。猫は色違いの顔の絵で、首輪が箱のふちの上に見えるように出す。
-    static func drawBoxed(coat: CatCoat, in rect: CGRect, unit u: CGFloat, context: inout GraphicsContext) {
+    /// `charm` は首輪の目印の直径（0 なら出さない）。
+    static func drawBoxed(coat: CatCoat, in rect: CGRect, unit u: CGFloat, charm: CGFloat, context: inout GraphicsContext) {
         let box = CGRect(x: rect.minX + u * 0.04, y: rect.minY + u * 0.40, width: rect.width - u * 0.08,
                          height: rect.height - u * 0.42)
         // 顔（箱より先に描いて、体を箱の前面で隠す）。
@@ -184,12 +185,15 @@ enum CatSortCatArt {
                                                 width: u * 0.06, height: u * 0.06)), with: .color(edge.opacity(0.55)))
         }
         // 首輪のチャームは箱の右肩に掛ける（顔の絵の首輪は箱のふちすれすれで小さいので、形の目印は大きめに出す）。
-        drawCharm(coat, at: CGPoint(x: box.maxX - u * 0.26, y: box.minY + u * 0.22), diameter: charmDiameter(unit: u),
-                  context: &context)
+        guard charm > 0 else { return }
+        drawCharm(coat, at: CGPoint(x: box.maxX - u * 0.26, y: box.minY + u * 0.22), diameter: charm, context: &context)
     }
 
-    /// チャームの直径（猫 1 匹の高さ `u` から）。小さい画面でも形が読める大きさにする。
-    static func charmDiameter(unit u: CGFloat) -> CGFloat { max(9, u * 0.28) }
+    /// チャームの直径（猫 1 匹の基準の高さ `u` から）。小さい画面でも形が読めるよう 11pt を下限にする。
+    static func charmDiameter(unit u: CGFloat) -> CGFloat { max(11, u * 0.36) }
+
+    /// 首輪の目印を出し始める毛色の数（5 色目から）。
+    static let charmCoatThreshold = 5
 }
 
 extension CatCoat {
@@ -208,7 +212,7 @@ extension CatCoat {
     /// 読み上げ・説明に使う毛色の名前。
     var name: String {
         switch self {
-        case .gray: tr("グレー")
+        case .gray: tr("サバ白")
         case .chatora: tr("茶トラ")
         case .kuro: tr("黒")
         case .cream: tr("クリーム")
@@ -232,12 +236,12 @@ extension CatCoat {
     /// 首輪のチャームの形（色を使わない目印）。
     var charm: CatSortCatArt.CharmShape {
         switch self {
-        case .gray: .circle
-        case .chatora: .triangle
+        case .gray: .triangle
         case .kuro: .square
         case .cream: .star
-        case .blue: .heart
-        case .choco: .diamond
+        case .choco: .heart
+        case .chatora: .diamond
+        case .blue: .circle
         }
     }
 }

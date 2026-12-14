@@ -51,31 +51,32 @@ public enum CatSortSolver {
             let source = board.stacks[from]
             guard let top = source.last, !board.isComplete(from) else { continue }
             if top == .yarn, let basket = board.stacks.indices.first(where: {
-                board.isBasket($0) && board.stacks[$0].count < board.capacity
+                board.isBasket($0) && board.stacks[$0].count < board.capacity($0)
             }) {
                 return [Step(from: from, to: basket)]
             }
-            // 同じ物だけの器（箱入りも同じ毛色なら同じ物とみなす）を空の器へ移すのは無駄。
-            let isUniform = source.allSatisfy { $0.stacks(on: top) && top.stacks(on: $0) }
-            var triedEmptyVessel = false
+            // 同じ毛色の液体の猫だけの器か（箱入り・毛糸玉は 1 個ずつしか動かず、器ごと移せないので含めない）。
+            let isUniform = source.allSatisfy { $0 == top } && top.isLiquid
+            var triedEmptyCapacities: Set<Int> = []
             for to in board.stacks.indices where to != from && !board.isBasket(to) {
                 let target = board.stacks[to]
-                guard target.count < board.capacity else { continue }
+                guard target.count < board.capacity(to) else { continue }
                 if let targetTop = target.last {
                     if top.stacks(on: targetTop) { onto.append(Step(from: from, to: to)) }
                     continue
                 }
-                // 空の器（入れ替え可能）: 1 つ試せば十分。
-                if triedEmptyVessel { continue }
-                triedEmptyVessel = true
-                if isUniform { continue }
+                // 空の器（同じ大きさどうしは入れ替え可能）: 大きさごとに 1 つ試せば十分。
+                guard triedEmptyCapacities.insert(board.capacity(to)).inserted else { continue }
+                // 同じ物だけの器を同じ大きさの空の器へ移すのは無駄（大きさが違えば、ちょうど満杯にできることがある）。
+                if isUniform, board.capacity(to) == board.capacity(from) { continue }
                 intoEmpty.append(Step(from: from, to: to))
             }
         }
         return onto + intoEmpty
     }
 
-    /// 訪問済みの判定に使う鍵。ふつうの器は中身で並べ替えて並びの違いを同じ局面とみなし、かごは後ろに並べる。
+    /// 訪問済みの判定に使う鍵。ふつうの器は（大きさ, 中身）で並べ替えて並びの違いを同じ局面とみなし、かごは後ろに並べる
+    /// （大きさの違う器は入れ替えられないので、大きさも鍵に入れる）。
     static func key(_ board: CatSortBoard, rule: CatSortRule) -> [UInt8] {
         func code(_ item: CatSortItem) -> UInt8 {
             switch item {
@@ -86,7 +87,7 @@ public enum CatSortSolver {
         }
         let separator: UInt8 = 255
         let pots = board.stacks.indices.filter { !board.isBasket($0) }
-            .map { board.stacks[$0].map(code) }
+            .map { [200 + UInt8(min(50, board.capacity($0)))] + board.stacks[$0].map(code) }
             .sorted { $0.lexicographicallyPrecedes($1) }
         let baskets = board.stacks.indices.filter { board.isBasket($0) }.map { board.stacks[$0].map(code) }
         var out: [UInt8] = []
