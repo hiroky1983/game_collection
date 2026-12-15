@@ -1,0 +1,396 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "%1$@ %2$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%1$@。ぐっすり寝ていて、あと %2$lld 手で起きる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Fast asleep. Moves until it wakes: %2$lld"
+          }
+        }
+      }
+    },
+    "%1$@のねこ（%2$@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ cat (%2$@)"
+          }
+        }
+      }
+    },
+    "%1$lld 行目・%2$lld 列目から" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from row %1$lld, column %2$lld"
+          }
+        }
+      }
+    },
+    "★ %lld / 3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★ %lld / 3"
+          }
+        }
+      }
+    },
+    "あと %lld 匹。のれんの幅と、ねこの体の幅をそろえよう" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cats left: %lld. Match the cat's width to the curtain's"
+          }
+        }
+      }
+    },
+    "お庭へおでかけした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Went out to the garden"
+          }
+        }
+      }
+    },
+    "ぐっすり寝ていて、まだ動かない" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast asleep. It won't move yet"
+          }
+        }
+      }
+    },
+    "そちらには動かせない" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't move that way"
+          }
+        }
+      }
+    },
+    "ねこのおでかけ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cats Go Out"
+          }
+        }
+      }
+    },
+    "ねこを同じ毛色ののれんへ滑らせて、お庭へおでかけさせよう" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide each cat to the curtain of its own color and let it out to the garden"
+          }
+        }
+      }
+    },
+    "ねこを同じ毛色ののれんへ滑らせよう。のれんの幅と体の幅がぴったりなら、お庭へおでかけ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide each cat to the curtain of its color. If the cat fits the curtain's width, it goes out to the garden"
+          }
+        }
+      }
+    },
+    "ひとつ上のステージを始めます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the next stage"
+          }
+        }
+      }
+    },
+    "ふう、やっと全員お庭へ。ゆっくりひなたぼっこしな" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phew, everyone made it out. Enjoy the sunshine"
+          }
+        }
+      }
+    },
+    "みんなお庭へおでかけした！ クリア" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone went out to the garden! Cleared"
+          }
+        }
+      }
+    },
+    "みんな出られたねえ。もう少し近道もあるよ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone got out. There's an even shorter way, though"
+          }
+        }
+      }
+    },
+    "もう一回" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Again"
+          }
+        }
+      }
+    },
+    "やり直し" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
+    "クリア！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared!"
+          }
+        }
+      }
+    },
+    "クリーム" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cream"
+          }
+        }
+      }
+    },
+    "サバ白" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gray tabby and white"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld / %2$lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "ステージ %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %lld"
+          }
+        }
+      }
+    },
+    "チョコ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chocolate"
+          }
+        }
+      }
+    },
+    "ブルー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "上へ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        }
+      }
+    },
+    "下へ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        }
+      }
+    },
+    "元に戻す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "前のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous stage"
+          }
+        }
+      }
+    },
+    "右へ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "左へ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "手数 %1$lld（最短 %2$lld）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves: %1$lld (best %2$lld)"
+          }
+        }
+      }
+    },
+    "最短でみんなおでかけ！ お庭はぽかぽかだ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone out in the fewest moves! Nice and warm in the garden"
+          }
+        }
+      }
+    },
+    "横向き" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "horizontal"
+          }
+        }
+      }
+    },
+    "次のステージ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Stage"
+          }
+        }
+      }
+    },
+    "縦向き" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vertical"
+          }
+        }
+      }
+    },
+    "茶トラ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange tabby"
+          }
+        }
+      }
+    },
+    "部屋" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room"
+          }
+        }
+      }
+    },
+    "黒" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

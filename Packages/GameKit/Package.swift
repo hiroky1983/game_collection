@@ -62,6 +62,7 @@ let package = Package(
         .library(name: "GameCatSort",      targets: ["GameCatSort"]),
         // 会長の猫が主役の定番パズルのデモ 4 本（ねこ第二弾・企画倉庫）。
         .library(name: "GameCatSlide",     targets: ["GameCatSlide"]),
+        .library(name: "GameCatJam",       targets: ["GameCatJam"]),
         .library(name: "GameCatIce",       targets: ["GameCatIce"]),
         .library(name: "GameCatWalk",      targets: ["GameCatWalk"]),
         .library(name: "GameCatSnake",     targets: ["GameCatSnake"]),
@@ -279,6 +280,11 @@ let package = Package(
         // ねこ第二弾のデモ（企画倉庫）: スライド脱出・氷すべり・一筆書き・スネークを会長の猫で。
         .target(name: "GameCatSlide",       dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
+        // ねこのおでかけ（企画倉庫）: ねこの通り道の色つき版。毛色ちがいの猫を同じ毛色の猫ドアから外へ出す。
+        // 猫の絵は CoreCatArt の寝ている絵の色違い（Resources/Cats）。
+        .target(name: "GameCatJam",         dependencies: ["Core", "CoreEngine", "CoreOjisanPixel"],
+                resources: [.copy("Resources/Localization"),
+                            .copy("Resources/Cats")]),
         .target(name: "GameCatIce",         dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
                 resources: [.copy("Resources/Localization")]),
         .target(name: "GameCatWalk",        dependencies: ["Core", "CoreEngine", "CoreCatArt", "CoreOjisanPixel"],
@@ -377,6 +383,7 @@ let package = Package(
         .testTarget(name: "GameCatPuzzleTests",      dependencies: ["GameCatPuzzle", "GameKitTestSupport", "CoreTestSupport", "CoreEngine"]),
         .testTarget(name: "GameCatSortTests",        dependencies: ["GameCatSort", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatSlideTests",       dependencies: ["GameCatSlide", "GameKitTestSupport", "CoreTestSupport"]),
+        .testTarget(name: "GameCatJamTests",         dependencies: ["GameCatJam", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatIceTests",         dependencies: ["GameCatIce", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatWalkTests",        dependencies: ["GameCatWalk", "GameKitTestSupport", "CoreTestSupport"]),
         .testTarget(name: "GameCatSnakeTests",       dependencies: ["GameCatSnake", "GameKitTestSupport", "CoreTestSupport"]),

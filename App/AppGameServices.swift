@@ -41,6 +41,7 @@ import GameYonmoku
 import GameCatPuzzle
 import GameCatSort
 import GameCatSlide
+import GameCatJam
 import GameCatIce
 import GameCatWalk
 import GameCatSnake
@@ -371,6 +372,9 @@ enum AppEnvironment {
         // CatIceModule(),
         // CatWalkModule(),
         // CatSnakeModule(),
+        // ねこのおでかけ（企画倉庫）。ねこの通り道の色つき版（毛色ちがいの猫を同じ毛色の猫ドアから出す）。
+        // 遊び比べて採用が決まるまでハブには並べない。採用したらコメントアウトを外し、`web/app/lib/games.ts` にも足す。
+        // CatJamModule(),
         // スピード（#1323）・ババ抜き（#1577）・ハーツ（#1884）。企画倉庫から v1.1.14 でハブに公開（会長決裁 2026-10-22）。
         // 新着の間は `NewGames.currentVersionIDs` で表示の先頭に固定される。新着の中の並びは登録順なので、
         // ねこさがしは先頭へ移したので、ここは「スピード → ババ抜き → ハーツ」の順。
@@ -396,6 +400,7 @@ enum AppEnvironment {
         "akarikeshi": .puzzleOther, "tsunagi": .puzzleOther, "hanoi": .puzzleOther, "dicecombo": .puzzleOther,
         "catsortliquid": .puzzleOther,
         "catslide": .puzzleOther, "catice": .puzzleOther, "catwalk": .puzzleOther, "catsnake": .puzzleOther,
+        "catjam": .puzzleOther,
     ])
 
     static let settings = GameSettings(registeredIDs: registry.modules.map(\.id))
