@@ -18,6 +18,7 @@ struct UndoToStartWiringTests {
         "GameCatIce": "企画倉庫のデモ（ねこ第二弾）。解析イベントを繋がない方針なので離脱の印も持たない",
         "GameCatWalk": "企画倉庫のデモ（ねこ第二弾）。解析イベントを繋がない方針なので離脱の印も持たない",
         "GameCatSnake": "企画倉庫のデモ（ねこ第二弾）。解析イベントを繋がない方針なので離脱の印も持たない",
+        "GameCatJam": "企画倉庫のデモ（ねこのおでかけ）。解析イベントを繋がない方針なので離脱の印も持たない",
     ]
 
     private static func modulesWithUndo() throws -> [String] {

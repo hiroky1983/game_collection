@@ -126,6 +126,8 @@ targets:
       - package: GameKit
         product: GameCatSlide
       - package: GameKit
+        product: GameCatJam
+      - package: GameKit
         product: GameCatIce
       - package: GameKit
         product: GameCatWalk
@@ -270,7 +272,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirockysan1983.asobiba
         MARKETING_VERSION: "1.1.18"
-        CURRENT_PROJECT_VERSION: "77"
+        CURRENT_PROJECT_VERSION: "78"
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "6.0"
         # 1 = iPhone / 2 = iPad（#458）。調べた競合 30 本すべてが iPad 対応で、
