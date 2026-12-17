@@ -1000,7 +1000,7 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
     `quality_checked` に入れたモジュール、または Issue に `品質チェック済み: vX.Y.Z @<SHA7>` と書いた時点の新ゲームは外れる。
   - お金が発生しうる変更（外部 SDK の追加・Package.resolved・広告設定・Info.plist・entitlements・課金や通信のコード）→
     会長の手作業。品質チェックの印でも外れない。判定は保守的で、迷う変更（URL の追加など）も止める側に倒す。
-- **提出**（`Scripts/auto-ship/fastlane/Fastfile` の `submit_review`。release ブランチの Fastfile とは別に main 側に置く）: App Manager 権限の別キー `~/.appstoreconnect/asc-key-auto.json` で、
+- **提出**（`Scripts/auto-ship/fastlane/Fastfile` の `submit_review`。release ブランチの Fastfile とは別に main 側に置く）: TestFlight と同じ既存の Admin キー `~/.appstoreconnect/asc-key.json`（専用の `asc-key-auto.json` を置けばそちらを優先）で、
   編集中の版を合わせ、空の「新機能」欄に `Scripts/auto-ship/release-notes.json` の文言を入れ（新ゲームの版では入れず、
   空なら止まる）、審査通過後に自動公開・7日間の段階的リリースにして提出する。提出したら `vX.Y.Z-submitted` タグと
   `lock_branch` で凍結する（ai-duty-prompt.md 3.5 と同じ）。

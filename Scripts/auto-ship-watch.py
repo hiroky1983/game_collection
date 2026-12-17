@@ -15,8 +15,8 @@ ai-duty.sh のスロット1が毎回呼び、実際に見に行くのは 1 時�
      - 段階的リリースが終わった（COMPLETE）か、公開から 8 日たったら見張りを終える
   どれも Issue（auto-ship.sh に渡した ops:chairman の Issue）へコメントで知らせる。
 
-ASC の書き込みは段階的リリースの一時停止（PATCH）だけで、App Manager 権限の自動出荷用キー
-（~/.appstoreconnect/asc-key-auto.json）を使う。課金・広告・契約には触れない。
+ASC の書き込みは段階的リリースの一時停止（PATCH）だけで、自動出荷と同じキー（専用の
+~/.appstoreconnect/asc-key-auto.json、無ければ既存の asc-key.json）を使う。課金・広告・契約には触れない。
 取得に失敗したらその回は何も変えずに終える（ai-duty.sh を止めない。終了コードは常に 0）。
 
   使い方: python3 Scripts/auto-ship-watch.py [--force]
@@ -40,7 +40,10 @@ HOME_DIR = os.environ.get("AUTO_SHIP_HOME", os.path.expanduser("~/.asobiba-duty/
 STATE = os.path.join(HOME_DIR, "state.json")
 STAMP = os.path.join(HOME_DIR, "last-watch")
 CONFIG = os.environ.get("AUTO_SHIP_CONFIG", os.path.join(HERE, "auto-ship", "config.json"))
-AUTO_KEY = os.environ.get("ASOBIBA_ASC_AUTO_KEY_JSON", os.path.expanduser("~/.appstoreconnect/asc-key-auto.json"))
+_DEDICATED_KEY = os.path.expanduser("~/.appstoreconnect/asc-key-auto.json")
+# 専用のキーが無ければ既存の Admin キーを使う（auto-ship.sh と同じ順）
+AUTO_KEY = os.environ.get("ASOBIBA_ASC_AUTO_KEY_JSON") or (
+    _DEDICATED_KEY if os.path.exists(_DEDICATED_KEY) else os.path.expanduser("~/.appstoreconnect/asc-key.json"))
 INTERVAL_SEC = 55 * 60
 WATCH_DAYS = 8
 
@@ -125,7 +128,7 @@ def _aso_module():
     spec = importlib.util.spec_from_file_location("aso_daily", os.path.join(HERE, "aso-daily.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    mod.KEY_JSON = AUTO_KEY  # JWT は自動出荷用キー（App Manager）で作る
+    mod.KEY_JSON = AUTO_KEY  # JWT は自動出荷と同じキーで作る
     return mod
 
 

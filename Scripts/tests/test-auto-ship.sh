@@ -48,6 +48,20 @@ reset; mkdir -p "$AUTO_SHIP_HOME/lock"; echo 999999 >"$AUTO_SHIP_HOME/lock/pid";
 reset; rm -f "$ASOBIBA_ASC_AUTO_KEY_JSON"; check "自動提出用のキーが無ければ 5" 5
 reset; rm -f "$AUTO_SHIP_CONFIG"; check "設定ファイルが無ければ 1" 1
 
+# キーの探し方: 専用のキーが無ければ既存の asc-key.json を使う（会長決裁「キーを移動・コピーしない」）
+keycheck() {  # keycheck <説明> <期待する終了コード> [置くファイル名...]
+  local desc="$1" want="$2" got h="$TMP/fakehome"; shift 2
+  rm -rf "$h"; mkdir -p "$h/.appstoreconnect"
+  for f in "$@"; do echo '{}' >"$h/.appstoreconnect/$f"; done
+  config true; state '{}'; rm -rf "$AUTO_SHIP_HOME/lock"
+  env -u ASOBIBA_ASC_AUTO_KEY_JSON HOME="$h" AUTO_SHIP_HOME="$AUTO_SHIP_HOME" bash "$TARGET" preflight 1.2.3 "$SHA" >/dev/null 2>&1
+  got=$?
+  if [ "$got" = "$want" ]; then ok "$desc"; else ng "${desc}（終了コード ${got}・期待 ${want}）"; fi
+}
+keycheck "専用のキーが無くても既存の asc-key.json があれば走れる" 0 asc-key.json
+keycheck "専用のキーだけでも走れる" 0 asc-key-auto.json
+keycheck "どちらのキーも無ければ 5" 5
+
 # 会長の「提出OK」で確認待ちの版の提出を起動する（confirm-pending）。gh は偽物に差し替え、起動はせず出力だけ見る
 mkdir -p "$TMP/bin"
 cat >"$TMP/bin/gh" <<'GH'

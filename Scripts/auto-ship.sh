@@ -16,8 +16,9 @@
 # 状態は ~/.asobiba-duty/auto-ship/state.json（版ごとの進み・連続却下の回数・止めた理由）。
 # Scripts/auto-ship-watch.py が審査結果とクラッシュを見て、ここを更新する（2回続けて却下で自動出荷を止める）。
 #
-# お金に関わる操作（課金・広告・サーバー・契約）はしない。提出に使う ASC の API キーは App Manager 権限の
-# ~/.appstoreconnect/asc-key-auto.json（会長が作って置く）で、ユーザー・契約・支払いには触れない。
+# お金に関わる操作（課金・広告・サーバー・契約）はしない。提出に使う ASC の API キーは、専用の
+# ~/.appstoreconnect/asc-key-auto.json があればそれ、無ければ TestFlight と同じ既存の ~/.appstoreconnect/asc-key.json。
+# どちらのキーでも、ユーザー・契約・支払いには触れない。
 #
 # 終了コード（start）: 0 = 起動した / 3 = 自動出荷が止めてある / 4 = この版はもう走った・走っている /
 #                     5 = 自動提出用の API キーが無い / 1 = その他の失敗（どれも当番は従来の会長依頼に戻る）
@@ -34,7 +35,17 @@ STATE="$HOME_DIR/state.json"
 LOCK="$HOME_DIR/lock"
 CLONE="$HOME_DIR/repo"   # 出荷する release ブランチを置く専用クローン
 OPS="$HOME_DIR/ops"      # 起動時点の main（自動出荷の仕組み）を置く、同じクローンの作業ツリー
-AUTO_KEY="${ASOBIBA_ASC_AUTO_KEY_JSON:-$HOME/.appstoreconnect/asc-key-auto.json}"
+# 提出に使う ASC の API キー。専用のキー（asc-key-auto.json）が無ければ、TestFlight へ上げるのに使っている
+# 既存の Admin キー（asc-key.json）をそのまま使う（会長決裁 2026-12-17「キーを移動・コピーしない」）。
+# 中身はここでは読まない。fastlane とクラッシュの見張りが同じ順で探す
+if [ -n "${ASOBIBA_ASC_AUTO_KEY_JSON:-}" ]; then
+  AUTO_KEY="$ASOBIBA_ASC_AUTO_KEY_JSON"
+elif [ -f "$HOME/.appstoreconnect/asc-key-auto.json" ]; then
+  AUTO_KEY="$HOME/.appstoreconnect/asc-key-auto.json"
+else
+  AUTO_KEY="$HOME/.appstoreconnect/asc-key.json"
+fi
+export ASOBIBA_ASC_AUTO_KEY_JSON="$AUTO_KEY"  # 呼び出す fastlane に同じキーを渡す
 LOG_DIR="${AUTO_SHIP_LOG_DIR:-$HOME/Library/Logs/asobiba-ship}"
 
 die() { echo "auto-ship: $*" >&2; exit 1; }
@@ -105,7 +116,7 @@ preflight() {  # preflight <V> <SHA>
   if [ -d "$LOCK" ] && kill -0 "$(cat "$LOCK/pid" 2>/dev/null)" 2>/dev/null; then
     echo "別の自動出荷が走っています" >&2; return 4
   fi
-  [ -f "$AUTO_KEY" ] || { echo "自動提出用の API キー（App Manager）がありません: $AUTO_KEY" >&2; return 5; }
+  [ -f "$AUTO_KEY" ] || { echo "自動提出用の API キーがありません: ${AUTO_KEY}" >&2; return 5; }
   return 0
 }
 
