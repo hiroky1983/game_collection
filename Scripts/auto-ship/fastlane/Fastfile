@@ -1,0 +1,147 @@
+# 自動出荷の審査提出だけを持つ Fastfile（会長決裁 2026-12-17・Scripts/auto-ship.sh から呼ぶ）。
+#
+# 本体の fastlane/Fastfile（TestFlight へのアップロード = beta）とは分けてある。自動出荷の仕組みを運用側の
+# ファイル（Scripts/・docs/）だけで main に置き、出荷するアプリの中身（release ブランチ）には手を入れないため。
+# 呼び出しは Scripts/auto-ship.sh が次の形で行う（Gemfile はリポジトリのルートのもの）:
+#   cd Scripts/auto-ship && BUNDLE_GEMFILE=<ルート>/Gemfile bundle exec fastlane ios submit_review \
+#     version:X.Y.Z build:N dry_run:true default_notes:false phased:true notes_file:<絶対パス> plan_out:<絶対パス>
+
+require "json"
+
+default_platform(:ios)
+
+# 自動出荷（会長決裁 2026-12-17・Scripts/auto-ship.sh）の審査提出だけは、Admin ではなく
+# App Manager 権限の別キー ~/.appstoreconnect/asc-key-auto.json（形式は asc-key.json と同じ）を使う。
+# 当番が無人で使うキーなので、ユーザー管理・契約・支払いの権限を持たせない。キーは会長が作って置く。
+APP_STORE_APP_ID = "6781719499"
+ASC_AUTO_KEY_JSON = File.expand_path(ENV["ASOBIBA_ASC_AUTO_KEY_JSON"] || "~/.appstoreconnect/asc-key-auto.json")
+
+def asc_auto_api_key
+  UI.user_error!("自動提出用の API キー（App Manager）がありません: #{ASC_AUTO_KEY_JSON}") unless File.exist?(ASC_AUTO_KEY_JSON)
+  d = JSON.parse(File.read(ASC_AUTO_KEY_JSON))
+  app_store_connect_api_key(key_id: d.fetch("key_id"), issuer_id: d.fetch("issuer_id"),
+                            key_content: d.fetch("key"), in_house: false)
+end
+
+platform :ios do
+  # 自動出荷の審査提出（会長決裁 2026-12-17・docs/ai-devops.md「自動出荷」）。
+  # 説明文・キーワード・スクリーンショットには触らない（入稿は従来どおり会長・社長の作業）。触るのは次だけ:
+  #   - 編集中の版を version に合わせる（無ければ作る）
+  #   - 「新機能」欄が空の言語に Scripts/auto-ship/release-notes.json の文言を入れる（その版の文言 versions があれば
+  #     それを、無ければ default_notes:true のときだけ既定の文言を。新ゲームの版は false で呼ばれるので、
+  #     その版の文言が無く空の欄があれば提出せずに止まる）
+  #   - 審査通過後に自動で公開・7日間の段階的リリースにする
+  #   - build を選んで審査に提出する
+  # dry_run:true（既定）は何も変えず、上の計画を plan_out のファイルと画面に出すだけ。
+  # 注意: 実際の App Store Connect に対してはまだ一度も動かしていない（最初の試しは dry_run で止める）。
+  desc "審査への提出（自動出荷）。dry_run:true（既定）は何も変えずに提出の計画を出す"
+  lane :submit_review do |options|
+    version = options[:version].to_s
+    build = options[:build].to_s
+    dry_run = options[:dry_run].to_s != "false"
+    default_notes = options[:default_notes].to_s == "true"
+    phased = options[:phased].to_s != "false"
+    wait_minutes = (options[:wait_minutes] || 90).to_i
+    UI.user_error!("version の形式が違います: #{version}") unless version.match?(/\A\d+\.\d+\.\d+\z/)
+    UI.user_error!("build の形式が違います: #{build}") unless build.match?(/\A\d+\z/)
+
+    api_key = asc_auto_api_key
+    app = Spaceship::ConnectAPI::App.get(app_id: APP_STORE_APP_ID)
+    ios = Spaceship::ConnectAPI::Platform::IOS
+
+    # TestFlight へ上げた直後のビルドは処理中（PROCESSING）なので、処理が終わるまで待つ
+    deadline = Time.now + wait_minutes * 60
+    loop do
+      b = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: build).first
+      state = b&.processing_state
+      UI.message("ビルド #{version} (#{build}): #{state || "まだ見えない"}")
+      break if state == "VALID"
+      UI.user_error!("ビルドの処理が失敗しました（#{state}）") if %w[FAILED INVALID].include?(state)
+      UI.user_error!("ビルドの処理が #{wait_minutes} 分で終わりませんでした") if Time.now > deadline
+      sleep 60
+    end
+
+    notes_file = options[:notes_file].to_s
+    UI.user_error!("notes_file（新機能欄の文言の JSON）を指定してください") if notes_file.empty?
+    notes = JSON.parse(File.read(notes_file))
+    version_notes = notes.dig("versions", version)
+    plan = ["版 #{version}・ビルド #{build}（処理済み）を審査に出す"]
+    edit = app.get_edit_app_store_version(platform: ios)
+    if edit.nil?
+      plan << "編集中の版がないので #{version} を新しく作る"
+    elsif edit.version_string != version
+      plan << "編集中の版 #{edit.version_string}（#{edit.app_store_state}）を #{version} に書き換える"
+    else
+      plan << "編集中の版 #{version}（#{edit.app_store_state}）を使う"
+    end
+    plan << (phased ? "審査に通ったら自動で公開し、7日間かけて段階的に配る" : "審査に通ったら自動で全員に公開する")
+
+    unless dry_run
+      app.ensure_version!(version, platform: ios)
+      edit = app.get_edit_app_store_version(platform: ios)
+      UI.user_error!("編集中の版を #{version} にできませんでした") if edit.nil? || edit.version_string != version
+    end
+
+    blocked = []
+    (edit ? edit.get_app_store_version_localizations : []).each do |loc|
+      text = loc.whats_new.to_s.strip
+      if !text.empty?
+        plan << "新機能欄 #{loc.locale}: 入力済み（#{text.lines.first.to_s.strip[0, 40]}…）"
+      elsif version_notes
+        fill = version_notes[loc.locale] || version_notes["en-US"]
+        plan << "新機能欄 #{loc.locale}: 空なので、この版の文言を入れる（#{fill}）"
+        loc.update(attributes: { whats_new: fill }) unless dry_run
+      elsif default_notes
+        fill = notes[loc.locale] || notes["en-US"]
+        plan << "新機能欄 #{loc.locale}: 空なので既定の文言を入れる（#{fill}）"
+        loc.update(attributes: { whats_new: fill }) unless dry_run
+      else
+        plan << "新機能欄 #{loc.locale}: 空。新ゲームの版なので既定の文言は入れない（文言が必要）"
+        blocked << loc.locale
+      end
+    end
+    if edit.nil?
+      plan << "新機能欄: 版をまだ作っていないため、作った後に空の欄へ" +
+              (version_notes ? "この版の文言を入れる" : default_notes ? "既定の文言を入れる" : "入れる文言が無い（提出前に止まる）")
+    end
+
+    File.write(options[:plan_out], plan.join("\n") + "\n") if options[:plan_out]
+    plan.each { |l| UI.message("計画: #{l}") }
+    UI.user_error!("新機能欄が空の言語があるため提出しません: #{blocked.join(", ")}") if !blocked.empty? && !dry_run
+    if dry_run
+      UI.important("dry_run のため何も変えていません")
+      next
+    end
+
+    # deliver は skip_metadata のとき公開方法・段階的リリースを設定しないので、ここで先に設定する
+    edit.update(attributes: { release_type: "AFTER_APPROVAL" })
+    if phased
+      # 未設定のときは取得がエラーになる（deliver の upload_metadata と同じく rescue で「無し」と読む）
+      existing = begin
+                   edit.fetch_app_store_version_phased_release
+                 rescue
+                   nil
+                 end
+      unless existing
+        edit.create_app_store_version_phased_release(
+          attributes: { phasedReleaseState: Spaceship::ConnectAPI::AppStoreVersionPhasedRelease::PhasedReleaseState::INACTIVE }
+        )
+      end
+    end
+
+    deliver(
+      api_key: api_key,
+      app_identifier: "com.hirockysan1983.asobiba",
+      app_version: version,
+      build_number: build,
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: true,
+      skip_app_version_update: true,
+      submit_for_review: true,
+      automatic_release: true,
+      force: true,
+      run_precheck_before_submit: false,
+    )
+  end
+end

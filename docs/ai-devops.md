@@ -985,10 +985,37 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
   （Distribution は上限あり。当たっても自動では失効させず会長が判断する）。
 - 出荷は `Scripts/ship-beta.sh` で実行するとログが `~/Library/Logs/asobiba-ship/` に全量残る（`tail` で切らない）。
 
-### 審査提出（Phase 1.5、TestFlight 運用が安定してから）
+### 審査提出・自動出荷（Phase 2・会長決裁 2026-12-17）
 
-- fastlane `deliver` でメタデータ・スクリーンショット込みの提出も自動化できる。
-- 提出前に必ず人間の承認を取る。リジェクト時は AI が Resolution Center の内容を要約し、対応方針は人間が決める。
+会長の決裁「新ゲームが入った版だけ品質チェック、お金が発生するもの以外は自動」に沿って、関所を通った版は
+当番が TestFlight へのアップロードから審査提出まで進める。関所を通らない版は従来どおり会長の手作業（実機確認 →
+`fastlane beta` → App Store Connect で提出）。説明文・キーワード・スクリーンショットの入稿は、どちらの道でも自動化しない。
+
+- **流れ**: 仕事13 が出荷準備を検知 → 当番が版数を更新・検査（`ai-duty-prompt.md` 2.5 の 1〜4）→ 関所
+  （`bash Scripts/auto-ship.sh gate X.Y.Z`）→ 通れば `auto-ship.sh start X.Y.Z <Issue>` が本体を切り離して起動
+  （専用クローン `~/.asobiba-duty/auto-ship/repo` で `Scripts/ship-beta.sh` → `fastlane submit_review`）。
+  結果はマイルストーンの `ops:chairman` Issue にコメントされる。
+- **関所**（`Scripts/release-gate.sh`。main との分岐点と release の HEAD を比べる）:
+  - 新ゲーム（registry の有効なモジュールが増えた）→ 会長の品質チェックが必要。会長が `Scripts/auto-ship/config.json` の
+    `quality_checked` に入れたモジュール、または Issue に `品質チェック済み: vX.Y.Z @<SHA7>` と書いた時点の新ゲームは外れる。
+  - お金が発生しうる変更（外部 SDK の追加・Package.resolved・広告設定・Info.plist・entitlements・課金や通信のコード）→
+    会長の手作業。品質チェックの印でも外れない。判定は保守的で、迷う変更（URL の追加など）も止める側に倒す。
+- **提出**（`Scripts/auto-ship/fastlane/Fastfile` の `submit_review`。release ブランチの Fastfile とは別に main 側に置く）: App Manager 権限の別キー `~/.appstoreconnect/asc-key-auto.json` で、
+  編集中の版を合わせ、空の「新機能」欄に `Scripts/auto-ship/release-notes.json` の文言を入れ（新ゲームの版では入れず、
+  空なら止まる）、審査通過後に自動公開・7日間の段階的リリースにして提出する。提出したら `vX.Y.Z-submitted` タグと
+  `lock_branch` で凍結する（ai-duty-prompt.md 3.5 と同じ）。
+- **試行中の止め**: `Scripts/auto-ship/config.json` の `confirm_before_submit` が `true` の間は、TestFlight へ上げて提出の計画を
+  コメントしたところで止まる。会長が確認後に `bash Scripts/auto-ship.sh submit X.Y.Z <Issue>` を実行するか、
+  App Store Connect で提出する。最初の試し（v1.1.18）が問題なければ、会長の判断で `false` にする。
+- **公開後の見張り**（`Scripts/auto-ship-watch.py`・`ai-duty.sh` のスロット1が1時間に1回）:
+  - 審査で 2 回続けて却下されたら自動出荷を止める（`~/.asobiba-duty/auto-ship/state.json` の `disabled`。戻すのは会長）。
+    同じ版の再提出は数えない。却下の対応方針は従来どおり人間が決める。
+  - 段階的リリース中、GA4 の `app_exception`（Crashlytics）の 1 人あたり件数が前の版の 2 倍を超え、件数が 5 件以上なら
+    段階的リリースを一時停止する。再開・取り下げは会長が判断する。
+- **止め方**: `Scripts/auto-ship/config.json` の `enabled` を `false` にすれば、次の版から従来の会長依頼に戻る。
+- **費用**: 0 円（Apple の API・GA4 の読み取りだけ）。課金・広告・契約・ユーザー管理の操作はしない。
+- **未検証**: 実際の App Store Connect に対しては、`submit_review` の提出（dry_run でない側）と段階的リリースの一時停止を
+  まだ動かしていない。最初の試しで提出の直前まで確かめる。
 
 ### 企画（Phase 3、最後に構築）
 
