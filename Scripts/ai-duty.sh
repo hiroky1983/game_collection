@@ -1213,6 +1213,32 @@ run_nightly_check() {
   rm -f "$d/check-nightly-failures.sh" "$d/pick-issue-milestone.sh" "$d/lib/branch-lock.sh"
   rmdir "$d/lib" "$d" 2>/dev/null
 }
+# 自動出荷した版の見張り（会長決裁 2026-12-17・Scripts/auto-ship-watch.py）。審査の却下が2回続いたら自動出荷を止め、
+# 段階的リリース中にクラッシュが前の版の2倍を超えたら一時停止する。見張る版が無ければすぐ終わり、実際に
+# App Store Connect・GA4 を見に行くのは1時間に1回まで。run_nightly_check と同じく origin/main の版を取り出して実行し、
+# 失敗しても当番は止めない（スクリプト自身も常に 0 で終わる）
+run_auto_ship_watch() {
+  local d
+  [ -d "$DUTY_DIR/.git" ] || return 0
+  [ -f "$HOME/.asobiba-duty/auto-ship/state.json" ] || return 0
+  d=$(mktemp -d "${TMPDIR:-/tmp}/duty-autoship.XXXXXX") || return 0
+  mkdir -p "$d/Scripts/auto-ship"
+  if git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship-watch.py >"$d/Scripts/auto-ship-watch.py" 2>/dev/null \
+     && git -C "$DUTY_DIR" show origin/main:Scripts/aso-daily.py >"$d/Scripts/aso-daily.py" 2>/dev/null \
+     && git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship/config.json >"$d/Scripts/auto-ship/config.json" 2>/dev/null; then
+    # 確認待ちの版に会長の「提出OK」があれば提出を起動する（起動した本体は main の写しから動くので、ここの写しは消してよい）
+    if git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship.sh >"$d/Scripts/auto-ship.sh" 2>/dev/null; then
+      perl -e 'alarm shift; exec @ARGV' 120 bash "$d/Scripts/auto-ship.sh" confirm-pending >>"$LOG" 2>&1 \
+        || log "自動出荷の提出OKの確認が失敗または時間切れ（exit=$?）"
+    fi
+    perl -e 'alarm shift; exec @ARGV' "${DUTY_AUTO_SHIP_WATCH_TIMEOUT:-300}" python3 -I -B "$d/Scripts/auto-ship-watch.py" >>"$LOG" 2>&1 \
+      || log "自動出荷の見張りが失敗または時間切れ（exit=$?）"
+  else
+    log "自動出荷の見張り: origin/main に auto-ship-watch.py が無いため見送り"
+  fi
+  rm -f "$d/Scripts/auto-ship-watch.py" "$d/Scripts/aso-daily.py" "$d/Scripts/auto-ship.sh" "$d/Scripts/auto-ship/config.json"
+  rmdir "$d/Scripts/auto-ship" "$d/Scripts" "$d" 2>/dev/null
+}
 # 会長の操作待ち（決裁・承認）を先に集める。以降のどこで exit しても EXIT トラップから通知が出る。
 # 集めて通知するのはスロット1だけ（2並列化 2026-09-25）。両スロットが集めると、連投防止の状態ファイルを
 # 読んでから書くまでの間に2つとも「未通知」と判断して同じ内容を2回鳴らしうる
@@ -1222,6 +1248,7 @@ if [ "$DUTY_SLOT" -eq 1 ]; then
   run_auto_stamp
   run_auto_stamp_weekly_summary
   run_nightly_check
+  run_auto_ship_watch
   collect_notify_targets
 fi
 
@@ -1674,7 +1701,8 @@ query {
 # まま、社長セッションの手動起動まで誰にも起こされなかった（v1.1.3 の出荷も結局は手動で回った）。
 # 「未提出の最も古い release ブランチに内容があり、その版の PR も残作業も無く、実機確認をまだ依頼していない」
 # ときに当番を起こし、ai-duty-prompt.md 2.5 の前段（版数の確認・更新 PR・会長への実機確認の依頼）を行わせる。
-# fastlane beta と App Store Connect への提出は会長の職掌なので当番はやらない。
+# 関所（Scripts/release-gate.sh）を通った版は Scripts/auto-ship.sh が TestFlight と審査提出まで進める（会長決裁 2026-12-17）。
+# 通らなかった版の fastlane beta と App Store Connect への提出は、従来どおり会長の職掌。
 # 停止条件は二段で、判定と経緯は上の純粋関数（ship_candidate_versions / is_ship_target / is_ship_ready）と
 # DUTY_JQ_COMMENT_LIB の ship_* を参照:
 #   一段目 = 提出（`vX.Y.Z-submitted` タグ か lock_branch）。版が対象から外れ、二度と鳴らない

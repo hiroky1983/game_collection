@@ -1,0 +1,14 @@
+{
+  "_note": "自動出荷の設定（会長決裁 2026-12-17・Scripts/auto-ship.sh と docs/ai-devops.md「審査提出・自動出荷」）。enabled を false にすると次の版から従来どおり会長の手作業に戻る。confirm_before_submit が true の間は TestFlight へ上げて提出の内容を確かめるところで止まり、審査への提出は会長が行う（最初の試し）。quality_checked は会長が品質チェック済みとした新ゲームのモジュール名を版ごとに書く（新ゲームの関所だけを外す。お金の関所は外れない）。",
+  "enabled": true,
+  "confirm_before_submit": true,
+  "phased_release": true,
+  "max_consecutive_rejections": 2,
+  "crash_pause": {
+    "ratio": 2.0,
+    "min_events": 5
+  },
+  "quality_checked": {
+    "1.1.18": ["LudoModule"]
+  }
+}
