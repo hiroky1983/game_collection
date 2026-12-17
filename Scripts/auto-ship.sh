@@ -203,7 +203,7 @@ run_job() {  # run_job <V> <ISSUE>
 
   if [ "$dry" = true ]; then
     state_update '.versions[$v].status = "awaiting_confirm" | .versions[$v].planned_at = $t' --arg v "$v" --arg t "$(now)"
-    { echo "自動出荷: v$v @${sha:0:7} を TestFlight へ上げました（ビルド $b）。提出の直前で止めています"
+    { echo "自動出荷: v$v @${sha:0:7} を TestFlight へ上げました（ビルド ${b}）。提出の直前で止めています"
       echo
       echo "提出の計画（まだ何も変えていません）:"
       sed 's/^/- /' "$plan"
@@ -217,7 +217,7 @@ run_job() {  # run_job <V> <ISSUE>
   else
     freeze "$v" "$sha" >>"$log" 2>&1 || echo "凍結に失敗（仕事7 が公開後に拾う）" >>"$log"
     state_update '.versions[$v].status = "submitted" | .versions[$v].submitted_at = $t' --arg v "$v" --arg t "$(now)"
-    { echo "自動出荷: v$v @${sha:0:7}（ビルド $b）を審査に出しました"
+    { echo "自動出荷: v$v @${sha:0:7}（ビルド ${b}）を審査に出しました"
       echo
       sed 's/^/- /' "$plan"
       echo "- \`v$v-submitted\` タグと lock_branch で凍結しました"
@@ -241,11 +241,11 @@ submit_confirmed() {  # submit_confirmed <V> <ISSUE>: 確認待ちの版を会�
   mkdir -p "$LOG_DIR"
   log="$LOG_DIR/auto-ship-submit-v$v-$(date +%Y%m%d-%H%M%S).log"
   plan=$(mktemp); body=$(mktemp)
-  echo "提出します: v$v ビルド $b（ログ: $log）"
-  submit_lane "$v" "$b" false "$notes" "$plan" "$log" || { failure_summary "$log"; die "提出に失敗しました（ログ: $log）"; }
+  echo "提出します: v$v ビルド ${b}（ログ: ${log}）"
+  submit_lane "$v" "$b" false "$notes" "$plan" "$log" || { failure_summary "$log"; die "提出に失敗しました（ログ: ${log}）"; }
   freeze "$v" "$sha" >>"$log" 2>&1 || echo "凍結に失敗しました。ai-duty-prompt.md 3.5 の手順で凍結してください" >&2
   state_update '.versions[$v].status = "submitted" | .versions[$v].submitted_at = $t' --arg v "$v" --arg t "$(now)"
-  { echo "自動出荷: 会長の確認のうえ、v$v @${sha:0:7}（ビルド $b）を審査に出しました"
+  { echo "自動出荷: 会長の確認のうえ、v$v @${sha:0:7}（ビルド ${b}）を審査に出しました"
     echo
     sed 's/^/- /' "$plan"
     echo "- \`v$v-submitted\` タグと lock_branch で凍結しました"

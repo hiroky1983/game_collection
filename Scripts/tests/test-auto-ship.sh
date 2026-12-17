@@ -31,7 +31,7 @@ check() {  # check <説明> <期待する終了コード>
   local got
   bash "$TARGET" preflight 1.2.3 "$SHA" >/dev/null 2>&1
   got=$?
-  if [ "$got" = "$2" ]; then ok "$1"; else ng "$1（終了コード $got・期待 $2）"; fi
+  if [ "$got" = "$2" ]; then ok "$1"; else ng "$1（終了コード ${got}・期待 $2）"; fi
 }
 
 reset; check "条件がそろえば 0" 0

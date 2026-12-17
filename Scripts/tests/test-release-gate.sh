@@ -79,7 +79,7 @@ check() {
   if [ "$got" = "$want" ] && { [ -z "$needle" ] || printf '%s' "$out" | grep -qF "$needle"; }; then
     ok "$desc"
   else
-    ng "$desc（終了コード $got・期待 $want）: $out"
+    ng "${desc}（終了コード ${got}・期待 ${want}）: $out"
   fi
 }
 
