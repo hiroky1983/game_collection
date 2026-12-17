@@ -89,6 +89,13 @@ reset; state "$AWAIT"; mkdir -p "$AUTO_SHIP_HOME/lock"; sleep 300 & SLEEPER=$!; 
 confirm "別の自動出荷が走っている間は起動しない" no "提出OK: v1.2.3 @${SHA:0:7}"; kill "$SLEEPER" 2>/dev/null
 reset; state "$AWAIT"; MOCK_GH_FAIL=1 confirm "コメントを読めなければ起動しない" no "提出OK: v1.2.3 @${SHA:0:7}"
 
+# 関所は main 側の release-gate.sh を使う（release/vX.Y.Z の枝には release-gate.sh が無いことがある）
+if grep -nE '(^|[^/"])Scripts/release-gate\.sh' "$TARGET" | grep -v '^[0-9]*:#' | grep -q .; then
+  ng "release-gate.sh を出荷する枝からではなく main 側から呼ぶ"
+else
+  ok "release-gate.sh を出荷する枝からではなく main 側から呼ぶ"
+fi
+
 # 実物の設定ファイルが読めること（壊れた JSON を出荷しない）
 REAL_CFG="$SCRIPT_DIR/../auto-ship/config.json"
 if jq -e '.enabled | type == "boolean"' "$REAL_CFG" >/dev/null 2>&1 \
