@@ -4,6 +4,7 @@
 #
 #   bash Scripts/auto-ship.sh gate   X.Y.Z          関所の判定だけ（release-gate.sh に品質チェック済みの印を足して呼ぶ）
 #   bash Scripts/auto-ship.sh start  X.Y.Z ISSUE    事前確認のあと、出荷の本体（run）を切り離して起動してすぐ戻る
+#   bash Scripts/auto-ship.sh confirm-pending      当番用: 確認待ちの版に会長の「提出OK」があれば提出を起動
 #   bash Scripts/auto-ship.sh run    X.Y.Z ISSUE    本体: TestFlight へ上げ（ship-beta.sh）→ 提出（fastlane submit_review）
 #   bash Scripts/auto-ship.sh submit X.Y.Z ISSUE    確認待ちで止めた版を、会長が手で提出に進める（最初の試し用）
 #
@@ -208,11 +209,8 @@ run_job() {  # run_job <V> <ISSUE>
       echo "提出の計画（まだ何も変えていません）:"
       sed 's/^/- /' "$plan"
       echo
-      echo "会長の作業: TestFlight で確認して問題なければ、会長の Mac で次を実行すると、この計画どおり審査に出します。"
-      echo '```'
-      echo "bash Scripts/auto-ship.sh submit $v $issue"
-      echo '```'
-      echo "App Store Connect の画面から提出しても構いません（そのときは規程どおり \`v$v-submitted\` タグと lock_branch で凍結してください）。"
+      echo "会長の作業: 問題なければ、この Issue に \`提出OK: v$v @${sha:0:7}\` と1行でコメントしてください。次の当番（1時間以内）がこの計画どおり審査に出します。"
+      echo "会長の Mac で \`bash Scripts/auto-ship.sh submit $v $issue\` を実行しても同じです。"
     } >"$body"
   else
     freeze "$v" "$sha" >>"$log" 2>&1 || echo "凍結に失敗（仕事7 が公開後に拾う）" >>"$log"
@@ -229,6 +227,10 @@ run_job() {  # run_job <V> <ISSUE>
 
 submit_confirmed() {  # submit_confirmed <V> <ISSUE>: 確認待ちの版を会長が提出に進める
   local v="$1" issue="$2" st sha b notes log plan body
+  mkdir -p "$HOME_DIR"
+  mkdir "$LOCK" 2>/dev/null || { kill -0 "$(cat "$LOCK/pid" 2>/dev/null)" 2>/dev/null && die "別の自動出荷が走っています"; }
+  echo $$ >"$LOCK/pid"
+  trap 'rm -rf "$LOCK"' EXIT
   st=$(state_read)
   [ "$(printf '%s' "$st" | jq -r --arg v "$v" '.versions[$v].status // empty')" = "awaiting_confirm" ] \
     || die "v$v は確認待ちではありません（auto-ship.sh run で計画まで進んだ版だけ提出できます）"
@@ -242,7 +244,17 @@ submit_confirmed() {  # submit_confirmed <V> <ISSUE>: 確認待ちの版を会�
   log="$LOG_DIR/auto-ship-submit-v$v-$(date +%Y%m%d-%H%M%S).log"
   plan=$(mktemp); body=$(mktemp)
   echo "提出します: v$v ビルド ${b}（ログ: ${log}）"
-  submit_lane "$v" "$b" false "$notes" "$plan" "$log" || { failure_summary "$log"; die "提出に失敗しました（ログ: ${log}）"; }
+  if ! submit_lane "$v" "$b" false "$notes" "$plan" "$log"; then
+    # 当番が1時間ごとに同じ提出を繰り返さないよう、確認待ちから外す（やり直しは会長の手作業か、もう一度 run から）
+    state_update '.versions[$v].status = "submit_failed" | .versions[$v].failed_at = $t' --arg v "$v" --arg t "$(now)"
+    { echo "自動出荷: v$v の審査への提出に失敗しました。何も提出されていない可能性が高いので、App Store Connect で確かめてください"
+      echo
+      echo "- ログ（会長の Mac）: \`${log}\`"
+      s=$(failure_summary "$log"); [ -n "$s" ] && { echo "- 失敗の見出し:"; printf '%s\n' "$s" | sed 's/^/  - /'; }
+    } >"$body"
+    comment "$issue" "$body"
+    die "提出に失敗しました（ログ: ${log}）"
+  fi
   freeze "$v" "$sha" >>"$log" 2>&1 || echo "凍結に失敗しました。ai-duty-prompt.md 3.5 の手順で凍結してください" >&2
   state_update '.versions[$v].status = "submitted" | .versions[$v].submitted_at = $t' --arg v "$v" --arg t "$(now)"
   { echo "自動出荷: 会長の確認のうえ、v$v @${sha:0:7}（ビルド ${b}）を審査に出しました"
@@ -255,9 +267,37 @@ submit_confirmed() {  # submit_confirmed <V> <ISSUE>: 確認待ちの版を会�
   echo "提出しました"
 }
 
+# 確認待ちの版に、会長の `提出OK: vX.Y.Z @<SHA7>`（計画を作った時点の SHA）が付いていれば提出を切り離して起動する。
+# 当番（ai-duty.sh のスロット1）が1時間に1回呼ぶ。SHA が違う・会長以外の書き込み・走っている最中は何もしない
+confirm_pending() {
+  local st v issue sha bodies
+  st=$(state_read)
+  for v in $(printf '%s' "$st" | jq -r '.versions // {} | to_entries[] | select(.value.status == "awaiting_confirm") | .key'); do
+    valid_version "$v" || continue
+    issue=$(printf '%s' "$st" | jq -r --arg v "$v" '.versions[$v].issue // empty')
+    sha=$(printf '%s' "$st" | jq -r --arg v "$v" '.versions[$v].sha // empty')
+    printf '%s' "$issue" | grep -qE '^[0-9]+$' || continue
+    [ "${#sha}" -ge 7 ] || continue
+    bodies=$(gh api "repos/$REPO_SLUG/issues/$issue/comments?per_page=100" \
+      --jq ".[] | select(.user.login == \"$TRUSTED_CHAIRMAN\") | .body" 2>/dev/null) || continue
+    printf '%s\n' "$bodies" | grep -qE "^提出OK: v${v//./\\.} @${sha:0:7}" || continue
+    if [ -d "$LOCK" ] && kill -0 "$(cat "$LOCK/pid" 2>/dev/null)" 2>/dev/null; then
+      echo "別の自動出荷が走っているため、v$v の提出は次の回に回します"; continue
+    fi
+    mkdir -p "$LOG_DIR"
+    if [ -n "${AUTO_SHIP_TEST_NO_SPAWN:-}" ]; then echo "SPAWN submit $v $issue"; return 0; fi  # テスト用
+    # start と同じく、片付けられうる当番の作業ツリーではなく main の写しから動かす
+    prepare_ops >/dev/null 2>&1 || { echo "自動出荷用のクローンを用意できませんでした" >&2; return 1; }
+    /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' /bin/bash "$OPS/Scripts/auto-ship.sh" submit "$v" "$issue" \
+      </dev/null >>"$LOG_DIR/auto-ship-runner.log" 2>&1 &
+    echo "会長の提出OKを受けて v$v @${sha:0:7} の提出を起動しました（#${issue}）"
+    return 0
+  done
+}
+
 cmd="${1:-}"; V="${2:-}"; ISSUE="${3:-}"
 command -v jq >/dev/null || die "jq がありません"
-[ -f "$NOTES" ] || [ "$cmd" = preflight ] || [ "$cmd" = gate ] || die "新機能欄の文言のファイルがありません: $NOTES"
+[ -f "$NOTES" ] || [ "$cmd" = preflight ] || [ "$cmd" = gate ] || [ "$cmd" = confirm-pending ] || die "新機能欄の文言のファイルがありません: $NOTES"
 case "$cmd" in
   gate)
     valid_version "$V" || die "版の形式が違います: $V"
@@ -287,6 +327,9 @@ case "$cmd" in
     valid_version "$V" || die "版の形式が違います: $V"
     printf '%s' "$ISSUE" | grep -qE '^[0-9]+$' || die "Issue 番号を指定してください"
     submit_confirmed "$V" "$ISSUE"
+    ;;
+  confirm-pending)
+    confirm_pending
     ;;
   preflight)  # テスト用: preflight <V> <SHA>
     preflight "$V" "$ISSUE"

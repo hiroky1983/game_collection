@@ -1005,8 +1005,10 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
   空なら止まる）、審査通過後に自動公開・7日間の段階的リリースにして提出する。提出したら `vX.Y.Z-submitted` タグと
   `lock_branch` で凍結する（ai-duty-prompt.md 3.5 と同じ）。
 - **試行中の止め**: `Scripts/auto-ship/config.json` の `confirm_before_submit` が `true` の間は、TestFlight へ上げて提出の計画を
-  コメントしたところで止まる。会長が確認後に `bash Scripts/auto-ship.sh submit X.Y.Z <Issue>` を実行するか、
-  App Store Connect で提出する。最初の試し（v1.1.18）が問題なければ、会長の判断で `false` にする。
+  コメントしたところで止まる。会長が同じ Issue に `提出OK: vX.Y.Z @<SHA7>`（計画を作った時点の SHA）と1行コメントすれば、
+  次の当番（スロット1・1時間以内）が `auto-ship.sh confirm-pending` で提出を起動する。会長の Mac で
+  `bash Scripts/auto-ship.sh submit X.Y.Z <Issue>` を実行するか、App Store Connect で提出してもよい。
+  提出に失敗した版は `submit_failed` になり、当番は繰り返さない。最初の試し（v1.1.18）が問題なければ、会長の判断で `false` にする。
 - **公開後の見張り**（`Scripts/auto-ship-watch.py`・`ai-duty.sh` のスロット1が1時間に1回）:
   - 審査で 2 回続けて却下されたら自動出荷を止める（`~/.asobiba-duty/auto-ship/state.json` の `disabled`。戻すのは会長）。
     同じ版の再提出は数えない。却下の対応方針は従来どおり人間が決める。

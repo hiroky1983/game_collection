@@ -1226,12 +1226,17 @@ run_auto_ship_watch() {
   if git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship-watch.py >"$d/Scripts/auto-ship-watch.py" 2>/dev/null \
      && git -C "$DUTY_DIR" show origin/main:Scripts/aso-daily.py >"$d/Scripts/aso-daily.py" 2>/dev/null \
      && git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship/config.json >"$d/Scripts/auto-ship/config.json" 2>/dev/null; then
+    # 確認待ちの版に会長の「提出OK」があれば提出を起動する（起動した本体は main の写しから動くので、ここの写しは消してよい）
+    if git -C "$DUTY_DIR" show origin/main:Scripts/auto-ship.sh >"$d/Scripts/auto-ship.sh" 2>/dev/null; then
+      perl -e 'alarm shift; exec @ARGV' 120 bash "$d/Scripts/auto-ship.sh" confirm-pending >>"$LOG" 2>&1 \
+        || log "自動出荷の提出OKの確認が失敗または時間切れ（exit=$?）"
+    fi
     perl -e 'alarm shift; exec @ARGV' "${DUTY_AUTO_SHIP_WATCH_TIMEOUT:-300}" python3 -I -B "$d/Scripts/auto-ship-watch.py" >>"$LOG" 2>&1 \
       || log "自動出荷の見張りが失敗または時間切れ（exit=$?）"
   else
     log "自動出荷の見張り: origin/main に auto-ship-watch.py が無いため見送り"
   fi
-  rm -f "$d/Scripts/auto-ship-watch.py" "$d/Scripts/aso-daily.py" "$d/Scripts/auto-ship/config.json"
+  rm -f "$d/Scripts/auto-ship-watch.py" "$d/Scripts/aso-daily.py" "$d/Scripts/auto-ship.sh" "$d/Scripts/auto-ship/config.json"
   rmdir "$d/Scripts/auto-ship" "$d/Scripts" "$d" 2>/dev/null
 }
 # 会長の操作待ち（決裁・承認）を先に集める。以降のどこで exit しても EXIT トラップから通知が出る。

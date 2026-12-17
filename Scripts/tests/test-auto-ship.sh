@@ -48,6 +48,33 @@ reset; mkdir -p "$AUTO_SHIP_HOME/lock"; echo 999999 >"$AUTO_SHIP_HOME/lock/pid";
 reset; rm -f "$ASOBIBA_ASC_AUTO_KEY_JSON"; check "自動提出用のキーが無ければ 5" 5
 reset; rm -f "$AUTO_SHIP_CONFIG"; check "設定ファイルが無ければ 1" 1
 
+# 会長の「提出OK」で確認待ちの版の提出を起動する（confirm-pending）。gh は偽物に差し替え、起動はせず出力だけ見る
+mkdir -p "$TMP/bin"
+cat >"$TMP/bin/gh" <<'GH'
+#!/bin/bash
+# 会長（信頼する書き込み主）のコメント本文だけを返す偽物。--jq の絞り込みは済んだ形で出す
+[ -n "${MOCK_GH_FAIL:-}" ] && exit 1
+cat "$MOCK_GH_BODIES"
+GH
+chmod +x "$TMP/bin/gh"
+export MOCK_GH_BODIES="$TMP/bodies.txt"
+confirm() {  # confirm <説明> <期待する出力の有無 yes|no> <コメント本文>
+  printf '%s\n' "$3" >"$MOCK_GH_BODIES"
+  local out got
+  out=$(PATH="$TMP/bin:$PATH" AUTO_SHIP_TEST_NO_SPAWN=1 bash "$TARGET" confirm-pending 2>/dev/null)
+  case "$out" in *"SPAWN submit 1.2.3 42"*) got=yes ;; *) got=no ;; esac
+  if [ "$got" = "$2" ]; then ok "$1"; else ng "${1}（起動: ${got}・期待: ${2}・出力: ${out}）"; fi
+}
+AWAIT="{\"versions\": {\"1.2.3\": {\"sha\": \"$SHA\", \"status\": \"awaiting_confirm\", \"issue\": 42}}}"
+reset; state "$AWAIT"; confirm "計画の SHA と同じ提出OKがあれば提出を起動する" yes "提出OK: v1.2.3 @${SHA:0:7}"
+reset; state "$AWAIT"; confirm "SHA が違う提出OKでは起動しない" no "提出OK: v1.2.3 @fffffff"
+reset; state "$AWAIT"; confirm "別の版の提出OKでは起動しない" no "提出OK: v1.2.4 @${SHA:0:7}"
+reset; state "$AWAIT"; confirm "行の途中の提出OK（計画コメントの案内文）では起動しない" no "この Issue に \`提出OK: v1.2.3 @${SHA:0:7}\` と書いてください"
+reset; state "{\"versions\": {\"1.2.3\": {\"sha\": \"$SHA\", \"status\": \"submitted\", \"issue\": 42}}}"; confirm "提出済みの版では起動しない" no "提出OK: v1.2.3 @${SHA:0:7}"
+reset; state "$AWAIT"; mkdir -p "$AUTO_SHIP_HOME/lock"; sleep 300 & SLEEPER=$!; echo "$SLEEPER" >"$AUTO_SHIP_HOME/lock/pid"
+confirm "別の自動出荷が走っている間は起動しない" no "提出OK: v1.2.3 @${SHA:0:7}"; kill "$SLEEPER" 2>/dev/null
+reset; state "$AWAIT"; MOCK_GH_FAIL=1 confirm "コメントを読めなければ起動しない" no "提出OK: v1.2.3 @${SHA:0:7}"
+
 # 実物の設定ファイルが読めること（壊れた JSON を出荷しない）
 REAL_CFG="$SCRIPT_DIR/../auto-ship/config.json"
 if jq -e '.enabled | type == "boolean"' "$REAL_CFG" >/dev/null 2>&1 \
