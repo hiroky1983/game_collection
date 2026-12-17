@@ -81,7 +81,7 @@ checked_modules() {  # checked_modules <V> <repo>
         | sed -nE "s/^品質チェック済み: v${v//./\\.} @([0-9a-f]{7,40}).*/\1/p"); do
         git -C "$repo" rev-parse -q --verify "$sha^{commit}" >/dev/null 2>&1 || continue
         mods="$mods
-$(cd "$repo" && bash Scripts/release-gate.sh origin/main "$sha" 2>/dev/null | sed -nE 's/^REASON=new_game:(.*)$/\1/p')"
+$(cd "$repo" && bash "$ROOT/Scripts/release-gate.sh" origin/main "$sha" 2>/dev/null | sed -nE 's/^REASON=new_game:(.*)$/\1/p')"
       done
     done
   fi
@@ -92,9 +92,9 @@ gate() {  # gate <V> <repo>: release-gate.sh の出力をそのまま出し、�
   local v="$1" repo="$2" checked
   checked=$(checked_modules "$v" "$repo")
   if [ -n "$checked" ]; then
-    (cd "$repo" && bash Scripts/release-gate.sh --checked "$checked" origin/main "origin/release/v$v")
+    (cd "$repo" && bash "$ROOT/Scripts/release-gate.sh" --checked "$checked" origin/main "origin/release/v$v")
   else
-    (cd "$repo" && bash Scripts/release-gate.sh origin/main "origin/release/v$v")
+    (cd "$repo" && bash "$ROOT/Scripts/release-gate.sh" origin/main "origin/release/v$v")
   fi
 }
 
