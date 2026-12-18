@@ -5896,6 +5896,127 @@
           }
         }
       }
+    },
+    "ねこの通り道の遊び方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to Play Cat's Way Out"
+          }
+        }
+      }
+    },
+    "家具を指でずらして、ねこが右の窓辺へ抜ける道をあけます。家具は長い向きにしか動きません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide the furniture with your finger to open a path for the cat to the window on the right. Furniture only moves along its length."
+          }
+        }
+      }
+    },
+    "ねこが窓に着いたらクリア。少ない手数で解くほど★が増えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The stage is clear when the cat reaches the window. The fewer moves you use, the more ★ you earn."
+          }
+        }
+      }
+    },
+    "書斎では動かない植木鉢、縁側では前にしか進まないおそうじロボが出てきます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The study adds flowerpots that can't move, and the veranda adds robot vacuums that only go forward."
+          }
+        }
+      }
+    },
+    "家具をずらして、ねこを右の窓へ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide furniture, get the cat to the window"
+          }
+        }
+      }
+    },
+    "家具は長い向きにだけ滑ります。指で押したぶん進み、ぶつかったところで止まります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Furniture slides only along its length. It moves as far as you push and stops when it hits something."
+          }
+        }
+      }
+    },
+    "ねこも横にだけ動きます。右の窓までの道があいたら、ねこを右へ滑らせればクリアです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cat moves only sideways too. Once the way to the window is open, slide the cat right to clear."
+          }
+        }
+      }
+    },
+    "最短の手数で解くと★3つ。少し多めなら★2つ、解ければ★1つです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solve in the fewest moves for ★★★. A few extra moves gets ★★, and any solve gets ★."
+          }
+        }
+      }
+    },
+    "植木鉢は動かせません。おそうじロボは矢印の向きにしか進めず、戻れません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flowerpots can't be moved. Robot vacuums only go the way their arrow points and can't back up."
+          }
+        }
+      }
+    },
+    "「戻す」は何度でも使えます。おそうじロボを進めすぎたら、戻してやり直せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can use Undo as often as you like. If a robot vacuum went too far, undo and try again."
+          }
+        }
+      }
+    },
+    "ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You get 1 hint per stage. After that, watch an ad to add one more each time."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
