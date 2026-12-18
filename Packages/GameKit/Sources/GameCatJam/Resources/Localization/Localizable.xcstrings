@@ -111,22 +111,12 @@
         }
       }
     },
-    "クリア！" : {
+    "レモン" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cleared!"
-          }
-        }
-      }
-    },
-    "クリーム" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cream"
+            "value" : "Lemon"
           }
         }
       }
@@ -151,22 +141,22 @@
         }
       }
     },
-    "ステージ %lld" : {
+    "ステージ %lld クリア！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stage %lld"
+            "value" : "Stage %lld cleared!"
           }
         }
       }
     },
-    "チョコ" : {
+    "さくら" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chocolate"
+            "value" : "Pink"
           }
         }
       }
@@ -793,28 +783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every room cleared!"
-          }
-        }
-      }
-    },
-    "この面のいちばん少ない手数を更新" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New fewest moves for this stage"
-          }
-        }
-      }
-    },
-    "次は新しい部屋「%@」" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next up: a new room, %@"
           }
         }
       }

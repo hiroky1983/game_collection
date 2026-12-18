@@ -116,6 +116,9 @@ struct CatJamBoardView: View {
             guard let cat = model.lastBumper, !reduceMotion else { return }
             shakes[cat, default: 0] += 1
         }
+        .onChange(of: model.moves) {
+            boardChangedWhileDragging()
+        }
         .onChange(of: model.stageSerial) {
             walkers = []
             drag.reset()
@@ -360,25 +363,29 @@ struct CatJamBoardView: View {
                 // 2 本目の指: ほかの猫をつかんでいる間は何もしない（つかんでいる猫を横取りしない）。
                 if let held = drag.cat, held != cat.id { return }
                 if drag.cat == nil {
-                    drag.rooms = [.horizontal: room(cat.id, .horizontal), .vertical: room(cat.id, .vertical)]
-                    drag.axis = nil
-                    drag.cat = cat.id
+                    grab(cat.id)
                 }
-                let translation = value.translation
-                if let axis = drag.axis {
-                    // 斜めに動き出して軸を取り違えたら、猫がまだほとんど動いていないうちに選び直す。
+                drag.lastTranslation = value.translation
+                // 曲がり角で先に進めた分を引いた、いまの軸での指の動き。
+                let translation = CGSize(width: value.translation.width - drag.base.width,
+                                         height: value.translation.height - drag.base.height)
+                if let axis = drag.axis, let room = drag.rooms[axis] {
+                    // 向きを変えた: 猫がマスに収まっていれば、その角で曲がって指についていく
+                    // （縦に動かしてから、離さずに横へ、など）。
                     let along = (axis == .horizontal ? translation.width : translation.height) / cell
                     let across = (axis == .horizontal ? translation.height : translation.width) / cell
-                    if CatJamDrag.shouldSwitchAxis(along: along, across: across) {
-                        drag.axis = axis == .horizontal ? .vertical : .horizontal
+                    if let steps = CatJamDrag.turn(along: along, across: across, room: room) {
+                        // 角で残っていたマスの真ん中からのずれだけを、短く寄せる。
+                        withGameAnimation(.spring(response: 0.16, dampingFraction: 0.9)) {
+                            turn(cat.id, axis: axis, steps: steps)
+                            follow(value.translation, cell: cell)
+                        }
+                        return
                     }
                 } else {
                     drag.axis = CatJamDrag.axis(for: translation)
                 }
-                guard let axis = drag.axis, let room = drag.rooms[axis] else { return }
-                let along = (axis == .horizontal ? translation.width : translation.height) / cell
-                let shift = CatJamDrag.follow(along, room: room) * cell
-                drag.offset = axis == .horizontal ? CGSize(width: shift, height: 0) : CGSize(width: 0, height: shift)
+                follow(value.translation, cell: cell)
             }
             .onEnded { value in
                 guard drag.cat == cat.id else { return }
@@ -386,7 +393,9 @@ struct CatJamBoardView: View {
                     play(nil) { drag.reset() }
                     return
                 }
-                let pulled = (axis == .horizontal ? value.translation.width : value.translation.height) / cell
+                let translation = CGSize(width: value.translation.width - drag.base.width,
+                                         height: value.translation.height - drag.base.height)
+                let pulled = (axis == .horizontal ? translation.width : translation.height) / cell
                 let speed = (axis == .horizontal ? value.velocity.width : value.velocity.height) / cell
                 let (negative, positive) = directions(axis)
                 switch CatJamDrag.resolve(pulled: pulled, velocity: speed, room: room) {
@@ -403,6 +412,58 @@ struct CatJamBoardView: View {
                     play((cat: cat.id, direction: isPositive ? positive : negative, distance: distance)) { drag.reset() }
                 }
             }
+    }
+
+    /// 猫をつかむ。動ける幅は、つかんだとき（と盤が変わったとき）にだけ数える。
+    private func grab(_ cat: Int) {
+        drag.rooms = [.horizontal: room(cat, .horizontal), .vertical: room(cat, .vertical)]
+        drag.axis = nil
+        drag.base = .zero
+        drag.cat = cat
+        drag.expectedMoves = model.moves
+    }
+
+    /// 指の動きに猫を合わせる。
+    private func follow(_ translation: CGSize, cell: CGFloat) {
+        guard let axis = drag.axis, let room = drag.rooms[axis] else {
+            drag.offset = .zero
+            return
+        }
+        let moved = axis == .horizontal ? translation.width - drag.base.width : translation.height - drag.base.height
+        let shift = CatJamDrag.follow(moved / cell, room: room) * cell
+        drag.offset = axis == .horizontal ? CGSize(width: shift, height: 0) : CGSize(width: 0, height: shift)
+    }
+
+    /// 曲がり角: いまの軸で `steps` マス進めた所を 1 手として指し、そこから直角の軸でついていく。
+    /// 猫の絵は進めたマスへ移り、ずれはそのぶん差し引くので、指の下で途切れずにつながる。
+    private func turn(_ cat: Int, axis: CatJamAxis, steps: Int) {
+        let next: CatJamAxis = axis == .horizontal ? .vertical : .horizontal
+        if steps != 0 {
+            let (negative, positive) = directions(axis)
+            guard model.move(cat, steps > 0 ? positive : negative, distance: abs(steps)) else { return }
+            drag.expectedMoves = model.moves
+            drag.rooms = [.horizontal: room(cat, .horizontal), .vertical: room(cat, .vertical)]
+        }
+        // 進めたマスと、いまの軸の残り（マスの真ん中からのずれ）は起点に繰り込む（猫の絵は進めたマスへ移っている）。
+        // 直角の向きのこれまでの動きは、そのまま新しい軸の動きとして使う。
+        let alongNow = axis == .horizontal ? drag.lastTranslation.width : drag.lastTranslation.height
+        if axis == .horizontal { drag.base.width = alongNow } else { drag.base.height = alongNow }
+        drag.axis = next
+    }
+
+    /// つかんでいる間に、ドラッグの外で盤が変わった（「戻す」など）。いまの盤で動ける幅を数え直し、
+    /// いまの指の位置を起点にする（古い幅のせいで動ける向きを断らない）。
+    private func boardChangedWhileDragging() {
+        guard let cat = drag.cat, drag.expectedMoves != model.moves else { return }
+        guard model.board.positions.indices.contains(cat), model.board.positions[cat] != nil else {
+            drag.reset()
+            return
+        }
+        drag.rooms = [.horizontal: room(cat, .horizontal), .vertical: room(cat, .vertical)]
+        drag.base = drag.lastTranslation
+        drag.axis = nil
+        drag.offset = .zero
+        drag.expectedMoves = model.moves
     }
 
     /// 1 手を演出つきで指す。外へ出る手はのれんへ吸い込まれるように、ふつうの手はばねで。

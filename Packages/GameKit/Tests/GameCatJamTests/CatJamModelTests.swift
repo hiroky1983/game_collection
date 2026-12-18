@@ -279,6 +279,13 @@ struct CatJamSnapshotTests {
         #expect(!CatJamSnapshot.isResumable(badHistory))
         var cleared = ok
         cleared.positions = Array(repeating: -1, count: cleared.positions.count)
-        #expect(!CatJamSnapshot.isResumable(cleared))
+        #expect(!CatJamSnapshot.isResumable(cleared))        // 面の表を作り直して同じ番号の盤が替わった（目印が合わない）保存と、目印の無い古い保存は続きにしない。
+        var otherBoard = ok
+        otherBoard.boardID = CatJamStages.stage(3).fingerprint
+        #expect(!CatJamSnapshot.isResumable(otherBoard))
+        var legacy = ok
+        legacy.boardID = nil
+        #expect(!CatJamSnapshot.isResumable(legacy))
+        #expect(CatJamStages.all.map(\.fingerprint).count == Set(CatJamStages.all.map(\.fingerprint)).count, "盤ごとに目印が違う")
     }
 }

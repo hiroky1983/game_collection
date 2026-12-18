@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""mine.py が掘った候補（pool_*.jsonl）から 60 面を選び、stages.json に書く。
+"""mine.py が掘った候補（pool_*.jsonl）から 60 面を選び、stages60.json に書く（遊ぶ面の表 stages.json は trial.py が作る）。
 
 部屋ごとに 20 面。各面に狙いの最短手数（REST は一息つく面）と猫の数の目安があり、
 最短手数が狙いに近く、猫の譲り合い（yielding）が多い盤を選ぶ。同じ盤は 2 度使わない。
 
-    python3 Scripts/catjam/select.py   # → Scripts/catjam/stages.json
+    python3 Scripts/catjam/select.py   # → Scripts/catjam/stages60.json
 """
 import json
 import pathlib
@@ -69,7 +69,7 @@ def main():
             best = min(candidates, key=score)
             seen.add(tuple(best["rows"]))
             chosen.append({**best, "number": len(chosen) + 1, "isRest": rest, "target": target})
-    out = HERE / "stages.json"
+    out = HERE / "stages60.json"
     out.write_text(json.dumps(chosen, ensure_ascii=False, indent=1) + "\n")
     for s in chosen:
         flag = "r" if s["isRest"] else " "

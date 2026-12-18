@@ -841,7 +841,7 @@ struct PlayMeasurementCallSiteTests {
             "GameAnzan",         // 桁数・個数・速さの段の和を 4 段階へ丸める（#1321・企画倉庫）
             "GameBackgammon",    // CPU の強さ 4 段階（#1322・企画倉庫）
             "GameBlocks",        // 面番号 1〜12
-            "GameCatJam",        // 面番号 1〜60（#3569・v1.1.19 でハブに公開）
+            "GameCatJam",        // 面番号 1〜5（#3569・v1.1.19 でハブに公開。難しさの幅を見る 5 面）
             "GameCatPuzzle",     // 盤の大きさ 6×6 / 7×7 / 8×8（#2250・企画倉庫）
             "GameChess",         // CPU の強さ 3 段階
             "GameColorRelay",    // CPU の強さ 4 段階（#2604）

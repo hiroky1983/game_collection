@@ -33,13 +33,15 @@ POSES = ["sleep", "stretch", "sit_front", "sit_side"]
 
 # 毛色ごとの（いちばん暗い所, 暗い毛, 明るい毛）。名前は Swift の `CatJamCoat` の case 名と合わせる。
 # gray は元の絵の毛色のまま。首輪はどの毛色も元の赤（形の目印はゲームが重ねる）。
+# 小さなマスでも一目で分かるよう、色合い（黄・橙・桃・青）と明るさ（黒・灰）をはっきり離す（会長 2026-12-19
+# 「色の見分けがつきにくい」）。choco は茶色をやめて桜色にした（Swift の case 名は盤のデータに合わせてそのまま）。
 COATS = {
     "gray":    None,
     "kuro":    (0x0C0A0E, 0x221F26, 0x4A4652),
-    "cream":   (0x6E4C2C, 0xD2A066, 0xFAE4BC),
-    "choco":   (0x22120A, 0x5C3822, 0xA6744E),
-    "chatora": (0x5A2A08, 0xC06418, 0xF4AA55),
-    "blue":    (0x1C2636, 0x56698A, 0x9EB2D0),
+    "cream":   (0x7A5C08, 0xE9B92C, 0xFFEB9A),
+    "choco":   (0x7A2A48, 0xE0789E, 0xFFC4D8),
+    "chatora": (0x6A2200, 0xDD5A14, 0xFF9E58),
+    "blue":    (0x0E2A66, 0x3570D4, 0x92BCF4),
 }
 
 

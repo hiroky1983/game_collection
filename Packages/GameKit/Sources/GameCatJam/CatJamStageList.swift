@@ -1,7 +1,7 @@
 import SwiftUI
 import Core
 
-/// ステージを選ぶシート。部屋ごとに 20 面を並べ、クリアした面は★、まだ開いていない面は鍵。
+/// ステージを選ぶシート。部屋ごとに面を並べ、クリアした面は★、まだ開いていない面は鍵。
 struct CatJamStageList: View {
     let model: CatJamModel
     let onSelect: (Int) -> Void
@@ -58,7 +58,7 @@ struct CatJamStageList: View {
                 Text(room.name)
                     .scaledFont(16, weight: .heavy, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.ink)
-                Text(tr("%1$lld〜%2$lld", numbers.first ?? 0, numbers.last ?? 0))
+                Text(numbers.count == 1 ? "\(numbers.first ?? 0)" : tr("%1$lld〜%2$lld", numbers.first ?? 0, numbers.last ?? 0))
                     .scaledFont(13, weight: .bold, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.inkSubText)
                     .monospacedDigit()

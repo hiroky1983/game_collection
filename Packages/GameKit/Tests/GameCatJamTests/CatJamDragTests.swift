@@ -79,4 +79,20 @@ struct CatJamDragTests {
         #expect(!CatJamDrag.shouldSwitchAxis(along: 0.8, across: 0.9))
         #expect(!CatJamDrag.shouldSwitchAxis(along: 0.1, across: 0.2))
     }
+
+    @Test("つかんだまま角を曲がる: マスに収まった所で直角へ動かすと、そこまで進めて曲がる")
+    func turnsAtCells() {
+        // 下へ 2 マス進めた所で横へ動かす → 2 マス進めて曲がる。
+        #expect(CatJamDrag.turn(along: 2.1, across: 0.5, room: open) == 2)
+        // 左へ 1 マス（動ける端）で曲がる。
+        #expect(CatJamDrag.turn(along: -0.9, across: -0.6, room: open) == -1)
+        // マスの途中では曲がらない。
+        #expect(CatJamDrag.turn(along: 1.5, across: 0.9, room: open) == nil)
+        // 直角の動きが小さいうちは曲がらない。
+        #expect(CatJamDrag.turn(along: 1.0, across: 0.2, room: open) == nil)
+        // 動ける幅を越えた先のマスでは曲がらない（ぶつかった所まで）。
+        #expect(CatJamDrag.turn(along: 3.0, across: 0.8, room: open) == nil)
+        // 眠っている猫はその場で軸だけ選び直す。
+        #expect(CatJamDrag.turn(along: 0.1, across: 0.6, room: CatJamDrag.Room(isAwake: false)) == 0)
+    }
 }

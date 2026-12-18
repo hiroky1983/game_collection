@@ -102,9 +102,24 @@ enum CatJamDrag {
         return w >= h ? .horizontal : .vertical
     }
 
+    /// 曲がり角とみなす、マスの真ん中からのずれ（マス）。猫がマスにほぼ収まっているときだけ曲がれる。
+    static let turnSnap: CGFloat = 0.35
+
     /// いまの軸のまま続けるか。猫がほとんど動いていない（`along` が小さい）うちに、直角の向きへ大きく動いたら選び直す。
     static func shouldSwitchAxis(along: CGFloat, across: CGFloat) -> Bool {
-        abs(along) < axisSwitch && abs(across) > axisSwitch && abs(across) > abs(along) * 2
+        turn(along: along, across: across, room: Room(reachLow: 0, reachHigh: 0)) == 0
+    }
+
+    /// つかんだまま向きを変えたか（縦に動かしてから横へ、など）。曲がるなら、いまの軸で先に進めておくマス数
+    /// （0 なら、その場で軸だけ選び直す）を返す。曲がらないなら nil。
+    ///
+    /// 猫がどこかのマスにほぼ収まっていて（`turnSnap` 以内）、直角の向きへはっきり動いたら曲がる。
+    /// 指が角を描くように動かしたとき、猫もその角で曲がってついてくる。
+    static func turn(along: CGFloat, across: CGFloat, room: Room) -> Int? {
+        let cellIndex = min(max(Int(along.rounded()), -room.reachLow), room.reachHigh)
+        let offCell = abs(along - CGFloat(cellIndex))
+        guard offCell < turnSnap, abs(across) > axisSwitch, abs(across) > offCell * 2 else { return nil }
+        return cellIndex
     }
 }
 
@@ -119,11 +134,20 @@ final class CatJamDragState {
     /// 決めた軸と、つかんだときに数えた動ける幅（毎フレーム数え直さない）。
     @ObservationIgnored var axis: CatJamAxis?
     @ObservationIgnored var rooms: [CatJamAxis: CatJamDrag.Room] = [:]
+    /// 曲がり角で先に進めた分の指の動き（pt）。以後の指の動きはここから数える。
+    @ObservationIgnored var base: CGSize = .zero
+    /// 最後に受けた指の動き（pt）。つかんでいる間に盤が変わったとき（「戻す」など）、ここから数え直す。
+    @ObservationIgnored var lastTranslation: CGSize = .zero
+    /// この猫をつかんでいる間に、ドラッグ自身が進めた手の数を数えた後の、盤の手数。
+    @ObservationIgnored var expectedMoves: Int?
 
     func reset() {
         cat = nil
         offset = .zero
         axis = nil
         rooms = [:]
+        base = .zero
+        lastTranslation = .zero
+        expectedMoves = nil
     }
 }
