@@ -767,7 +767,9 @@ export const games: Game[] = [
     slug: "ludo",
     name: "ルドー",
     emoji: "🎲",
-    tagline: "サイコロで4つの駒をゴールへ！CPU3人と対戦",
+    tagline: "サイコロで 4 つの駒をゴールへ！CPU 3 人と対戦",
+    nameEn: "Ludo",
+    taglineEn: "Roll the die and race 4 pieces home! Play against 3 CPUs",
     pageTitle: "ルドー - CPU3人と遊べる無料のすごろく系ボードゲーム",
     description:
       "CPU 3人と遊ぶ4人のルドー。サイコロを振って4つの駒を十字の盤の周りに進め、先に4つともゴールに入れた人の勝ち。相手の駒のマスにちょうど止まると、その駒を陣地へ戻せます。CPU の強さは4段階。通信不要・登録不要、iPhone アプリ「あそびば」に無料で収録。",
