@@ -45,6 +45,7 @@ struct GameSetupSheetSourceTests {
         ("GameBackgammon/BackgammonView.swift", ".versus"),
         ("GameMancala/MancalaView.swift", ".versus"),
         ("GameYonmoku/YonmokuView.swift", ".versus"),
+        ("GameLudo/LudoView.swift", ".versus"),
         ("GameConcentration/ConcentrationView.swift", ".versus"),
         ("GameSpeed/SpeedView.swift", ".versus"),
         ("GameOldMaid/OldMaidView.swift", ".versus"),

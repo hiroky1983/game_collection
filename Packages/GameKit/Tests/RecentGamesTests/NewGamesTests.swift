@@ -239,13 +239,15 @@ struct NewGamesPinnedTests {
         #expect(NewGames.pinned(visibleIDs: ["x", "y"], newIDs: []) == ["x", "y"])
     }
 
-    @Test("v1.1.15 は新着なし（#3112）: NEW 印・先頭固定・感想カードの対象が空")
-    func currentVersionIDsIsEmpty() {
-        #expect(NewGames.currentVersionIDs.isEmpty)
-        let order = ["catpuzzle", "2048", "speed", "oldmaid", "hearts"]
-        #expect(NewGames.pinned(visibleIDs: order) == order, "登録順のまま")
+    @Test("v1.1.18 の新着は ルドー（#3376）: NEW 印・先頭固定・感想カードの対象")
+    func currentVersionIDs() {
+        #expect(NewGames.currentVersionIDs == ["ludo"])
+        let order = ["catpuzzle", "2048", "speed", "oldmaid", "hearts", "ludo"]
+        #expect(NewGames.pinned(visibleIDs: order) == ["ludo", "catpuzzle", "2048", "speed", "oldmaid", "hearts"],
+                "新着のルドーだけ先頭へ、残りは登録順のまま")
+        #expect(ReviewRequestPolicy.shouldAskAboutNewGame(state: .init(), gameID: "ludo"))
         #expect(!ReviewRequestPolicy.shouldAskAboutNewGame(state: .init(), gameID: "catpuzzle"))
-        #expect(NewGames.notice(count: NewGames.currentVersionIDs.count) == nil)
+        #expect(NewGames.notice(count: NewGames.currentVersionIDs.count) != nil)
     }
 
     @Test("新着の記録が無い・全ゲームが既知でも、空集合で全ゲームを新着扱いしない")
