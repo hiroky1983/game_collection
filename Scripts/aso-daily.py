@@ -30,6 +30,9 @@
      ~/asobiba-kpi/aso/rank/daily_us.csv と「順位（日次・US）」タブに出す（429 は待って取り直す）
   9. 戻る人: GA4 の cohort（入れた日ごと）で翌日・7 日後に戻った人数を ~/asobiba-kpi/ga4/retention.csv に保存し
      （直近 8 週を毎回取り直し）、「戻る人（日次）」タブと週次まとめの「翌日・7日後に戻る割合（直近4週）」の行に出す
+ 10. 別ページ: 同じリクエストの Detailed レポート（r15-/r4-）の週次（WEEKLY）を ~/asobiba-kpi/aso/raw/
+     engagement_detailed_weekly・downloads_detailed_weekly に貯め、カスタムプロダクトページごとの週の 表示・閲覧・初回 DL を
+     「別ページ（週次）」タブに出す（Apple が伏せた 5 件未満は空欄）
 
 ASC の API は GET だけを使う（GA4 の runReport は読み取りの POST）。リクエストが無い・止まっている場合は作り直さずにエラー終了する
 （作成は会長の判断を経て手で行う）。鍵・トークン・署名付き URL はログにも CSV にも出さない。
@@ -401,6 +404,141 @@ def fetch(raw_dir):
             kind, len(avail), avail[0][0] if avail else "-", avail[-1][0] if avail else "-", new))
         saved += new
     return saved
+
+
+# ---------------------------------------------------------------- 別ページ（カスタムプロダクトページ）の週次
+#
+# 同じ ONGOING リクエスト（REQUEST_ID）に付いている Detailed レポートの週次（WEEKLY・Date = 週の始まりの月曜）を
+# raw/<種類>/<processingDate>.tsv に貯め（Standard の raw/engagement・raw/downloads とは別のディレクトリ）、
+# 週 × ページ（Page Title）ごとに 表示・閲覧・初回 DL を「別ページ（週次）」タブに出す。レポート ID は
+# "r15-"/"r4-" + REQUEST_ID の固定。見つからなければ作らずにエラーにする（新しいリクエストの作成は会長判断）。
+# Apple は内訳の 5 件未満の行を出さないため、値は「出ている行の合計」で、行が 1 つも無い値は 0 ではなく空欄にする。
+CPP_REPORTS = {
+    "engagement_detailed_weekly": ("r15-" + REQUEST_ID, "App Store Discovery and Engagement Detailed"),
+    "downloads_detailed_weekly": ("r4-" + REQUEST_ID, "App Downloads Detailed"),
+}
+CPP_DEFAULT_TITLES = ("Default product page", "No page")  # 表示（Impression）の行は標準ページだと Page Title = No page
+CPP_DEFAULT_NAME = "標準ページ"
+CPP_NO_PAGE_DL_NAME = "（ページを開かずに DL）"  # downloads の Page Type = No page（検索結果から直接入れた等）
+CPP_METRICS = ("impr", "pv", "dl")
+
+
+def fetch_cpp(raw_dir, asc=None):
+    """Detailed レポートの WEEKLY インスタンスのうち未保存の processingDate の分を保存する（GET のみ）。"""
+    asc = asc or Asc()
+    saved = 0
+    for kind, (rid, name) in CPP_REPORTS.items():
+        try:
+            rep = asc.get("/v1/analyticsReports/" + rid).get("data") or {}
+        except AscError as e:
+            raise AscError("レポート「%s」（%s）を読めません（%s）。新しいレポートリクエストの作成が要る場合も"
+                           "自動では作りません" % (name, rid, e))
+        if (rep.get("attributes") or {}).get("name") != name:
+            raise AscError("レポート %s の名前が「%s」ではありません（%s）" % (rid, name, (rep.get("attributes") or {}).get("name")))
+        instances = asc.get_all("/v1/analyticsReports/%s/instances" % rid,
+                                {"filter[granularity]": "WEEKLY", "limit": "200"})
+        avail = sorted((i["attributes"]["processingDate"], i["id"]) for i in instances)
+        new = 0
+        for pdate, iid in avail:
+            dest = os.path.join(raw_dir, kind, pdate + ".tsv")
+            if os.path.exists(dest):
+                continue
+            segs = asc.get_all("/v1/analyticsReportInstances/%s/segments" % iid)
+            data = join_segments([download_segment(s["attributes"]["url"]) for s in segs])
+            if not data:
+                log("%s: processingDate %s は空のため保存しない" % (kind, pdate))
+                continue
+            write_atomic(dest, lambda f: f.write(data), mode="wb")
+            new += 1
+        log("%s: API 上の週次インスタンス %d 件（%s〜%s）、新規保存 %d 件" % (
+            kind, len(avail), avail[0][0] if avail else "-", avail[-1][0] if avail else "-", new))
+        saved += new
+    return saved
+
+
+def _cpp_page(r, kind):
+    """行 → (ページ名, 指標) または None（数えない行）。"""
+    title = r.get("Page Title") or ""
+    if kind == "engagement_detailed_weekly":
+        ev, ptype = r.get("Event"), r.get("Page Type")
+        if ev == "Impression" and ptype != "In-app event":  # アプリ内イベントの表示はページの表示ではない
+            metric = "impr"
+        elif ev == "Page view" and ptype == "Product page":
+            metric = "pv"
+        else:
+            return None
+    else:
+        if r.get("Download Type") != "First-time download":
+            return None
+        metric = "dl"
+        if r.get("Page Type") == "No page":
+            return CPP_NO_PAGE_DL_NAME, metric
+    return (CPP_DEFAULT_NAME if title in CPP_DEFAULT_TITLES or not title else title), metric
+
+
+def cpp_rows(raw_dir):
+    """raw/ の Detailed 週次 → [{week, page, impr, pv, dl, impr_jp, pv_jp, dl_jp}]。
+    値は出ている行の Counts の合計。数える行が 1 つも無い（全部伏せられた）値は ""（0 と区別する）。
+    同じ週が複数のインスタンスに入っていたら processingDate の新しい方を使う（日次と同じ pick_latest）。"""
+    acc = {}
+    for kind in CPP_REPORTS:
+        for week, (_, rs) in pick_latest(load_raw(raw_dir, kind)).items():
+            for r in rs:
+                pm = _cpp_page(r, kind)
+                c = (r.get("Counts") or "").strip()
+                if pm is None or not c.isdigit():  # 伏せ字などの数字でない値は数えない（空欄のまま）
+                    continue
+                page, metric = pm
+                a = acc.setdefault((week, page), {})
+                a[metric] = a.get(metric, 0) + int(c)
+                if r.get("Territory") == "JP":
+                    a[metric + "_jp"] = a.get(metric + "_jp", 0) + int(c)
+
+    def order(k):
+        week, page = k
+        return (week, 0 if page == CPP_DEFAULT_NAME else (2 if page == CPP_NO_PAGE_DL_NAME else 1), page)
+    out = []
+    for week, page in sorted(acc, key=order):
+        a = acc[(week, page)]
+        row = {"week": week, "page": page}
+        for m in CPP_METRICS:
+            row[m] = a.get(m, "")
+            row[m + "_jp"] = a.get(m + "_jp", "")
+        out.append(row)
+    return out
+
+
+CPP_NOTES = [
+    "注記: 週（月曜始まり）ごと・ページごと。App Store Connect の「App Store Discovery and Engagement Detailed」"
+    "「App Downloads Detailed」の週次（WEEKLY）から",
+    "5件未満は Apple が伏せるため空欄。Apple は国・端末・OS・流入元などの内訳ごとに 5 件未満の行を出さないため、"
+    "値は出ている行の合計で、伏せた分だけ少ない（ASO（日次）の合計より小さい。特に初回 DL）",
+    "行が 1 つも無い値は空欄で、0 件と全部伏せられた場合の区別はつかない（片方のレポートがまだ届いていない週も空欄）",
+    "ページ = Page Title。カスタムプロダクトページは名前のまま。標準ページ = Default product page"
+    "（表示は Page Title が No page の行）",
+    "表示 = Impression（アプリ内イベントの表示は除く）、閲覧 = Page view（Product page）、初回DL = First-time download。"
+    "%s = 検索結果から直接入れた等、ページを経ない初回 DL" % CPP_NO_PAGE_DL_NAME,
+    "閲覧率 = 閲覧÷表示、DL率 = 初回DL÷閲覧（両方に値がある週だけ）。国は全体と日本（ASO（日次）と同じ分け方）",
+]
+
+
+def tab_cpp(rows):
+    """別ページ（週次）: 行 = 週 × ページ（古い週が上・同じ週は 標準ページ → 別ページ名順 → ページを開かずに DL）。
+    注記は表の右（1 列あけた列）の 2 行目から縦に並べる（表の範囲・見出しには入れない）。"""
+    head = ["週（月曜）", "ページ", "表示", "閲覧", "初回DL", "閲覧率（%）", "DL率（%）",
+            "表示（日本）", "閲覧（日本）", "初回DL（日本）"]
+    out = [head]
+    for r in rows:
+        impr, pv, dl = r["impr"], r["pv"], r["dl"]
+        out.append([r["week"], r["page"], impr, pv, dl,
+                    _pct(pv, impr) if impr != "" and pv != "" else "",
+                    _pct(dl, pv) if pv != "" and dl != "" else "",
+                    r["impr_jp"], r["pv_jp"], r["dl_jp"]])
+    while len(out) < len(CPP_NOTES) + 1:
+        out.append([""] * len(head))
+    for i, note in enumerate(CPP_NOTES):
+        out[i + 1] = out[i + 1] + ["", note]
+    return out
 
 
 # ---------------------------------------------------------------- GA4（#2238）
@@ -1122,7 +1260,8 @@ TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS = "週次まとめ", "ASO（日
 TAB_RANK = "順位（日次）"
 TAB_RANK_US = "順位（日次・US）"  # #3249。日本の「順位（日次）」と同じ形（行 = 日付、列 = 語）
 TAB_RETENTION = "戻る人（日次）"  # 入れた日ごとの翌日・7 日後に戻った人数と割合（GA4 cohort）
-TABS = [TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS, TAB_RANK, TAB_RANK_US, TAB_RETENTION]
+TAB_CPP = "別ページ（週次）"  # カスタムプロダクトページごとの週の 表示・閲覧・初回 DL（ASC Detailed の WEEKLY）
+TABS = [TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS, TAB_RANK, TAB_RANK_US, TAB_RETENTION, TAB_CPP]
 DEFAULT_SHEET_TITLES = ("シート1", "Sheet1")
 WEEKLY_TABLE_ROW = 47  # 週次の表の見出し行（1 始まり）。上は状態の行とグラフ 4 本の置き場
 CHART_ROWS = 5000  # グラフが参照する行数（日次の行が増えても描かれるよう広めに取る）
@@ -1518,7 +1657,7 @@ def status_lines(now, errors, warning=""):
 
 
 def build_tabs(aso_rows, ga4_rows, admob_rows, today, now, errors, rates=None, warning="", rank_rows=None,
-               keywords=None, rank_us_rows=None, keywords_us=None, ret_rows=None):
+               keywords=None, rank_us_rows=None, keywords_us=None, ret_rows=None, cpp=None):
     rank_rows = rank_rows or []
     return {
         TAB_WEEKLY: tab_weekly(aso_rows, ga4_rows, admob_rows, today, status_lines(now, errors, warning), rates,
@@ -1530,6 +1669,7 @@ def build_tabs(aso_rows, ga4_rows, admob_rows, today, now, errors, rates=None, w
         TAB_RANK: tab_rank(rank_rows, keywords),
         TAB_RANK_US: tab_rank(rank_us_rows or [], keywords_us),
         TAB_RETENTION: tab_retention(ret_rows or []),
+        TAB_CPP: tab_cpp(cpp or []),
     }
 
 
@@ -1570,7 +1710,8 @@ def chart_requests(ids):
 # updateTable で行の増減に追従させる（= 二重に作らない・毎日壊れない）。列の型（日付・数値）は新規作成時だけ付ける
 # （既存の表に付け直しても実害は無いが、ヘッダ文字列は書き込んだ値から毎回そのまま拾われるので触らない）。
 TABLE_IDS = {TAB_ASO: "tbl_aso_daily", TAB_GA4: "tbl_ga4_daily", TAB_GAMES: "tbl_games_daily", TAB_ADS: "tbl_ads_daily",
-             TAB_RANK: "tbl_rank_daily", TAB_RANK_US: "tbl_rank_daily_us", TAB_RETENTION: "tbl_retention_daily"}
+             TAB_RANK: "tbl_rank_daily", TAB_RANK_US: "tbl_rank_daily_us", TAB_RETENTION: "tbl_retention_daily",
+             TAB_CPP: "tbl_cpp_weekly"}
 TABLE_COL_SPECS = {
     TAB_ASO: {"date_idx": 0, "text_idxs": {FIELDNAMES.index(c) for c in META_COLS}},
     TAB_GA4: {"date_idx": 0, "text_idxs": set()},
@@ -1579,6 +1720,7 @@ TABLE_COL_SPECS = {
     TAB_RANK: {"date_idx": 0, "text_idxs": set(), "all_text": True},  # 語の列は順位と「圏外」が混ざるので TEXT
     TAB_RANK_US: {"date_idx": 0, "text_idxs": set(), "all_text": True},
     TAB_RETENTION: {"date_idx": 0, "text_idxs": set()},
+    TAB_CPP: {"date_idx": 0, "text_idxs": {1}},  # ページ名
 }
 
 
@@ -1702,6 +1844,10 @@ def main(argv=None):
                     help="Discovery and Engagement の TSV を raw/ へ取り込む（ファイル名 = processingDate.tsv）")
     ap.add_argument("--import-downloads-tsv", nargs="*", default=[], metavar="TSV",
                     help="App Downloads の TSV を raw/ へ取り込む（ファイル名 = processingDate.tsv）")
+    ap.add_argument("--import-cpp-engagement-tsv", nargs="*", default=[], metavar="TSV",
+                    help="Discovery and Engagement Detailed の週次 TSV を raw/engagement_detailed_weekly/ へ取り込む。テスト用")
+    ap.add_argument("--import-cpp-downloads-tsv", nargs="*", default=[], metavar="TSV",
+                    help="App Downloads Detailed の週次 TSV を raw/downloads_detailed_weekly/ へ取り込む。テスト用")
     ap.add_argument("--today", type=parse_date, help="今日の日付（JST）を上書き。テスト用")
     ap.add_argument("--ga4-out-dir", help="GA4 の保存先（既定: --out-dir と同じ階層の ga4/ = ~/asobiba-kpi/ga4）")
     ap.add_argument("--no-ga4", action="store_true", help="GA4 を取らない")
@@ -1735,7 +1881,9 @@ def main(argv=None):
     today = a.today or datetime.datetime.now(JST).date()
     errors = []  # [(どの取得, 内容)]。スプレッドシートの先頭に出す
 
-    for kind, files in (("engagement", a.import_engagement_tsv), ("downloads", a.import_downloads_tsv)):
+    for kind, files in (("engagement", a.import_engagement_tsv), ("downloads", a.import_downloads_tsv),
+                        ("engagement_detailed_weekly", a.import_cpp_engagement_tsv),
+                        ("downloads_detailed_weekly", a.import_cpp_downloads_tsv)):
         for src in files:
             pdate = os.path.splitext(os.path.basename(src))[0]
             parse_date(pdate)  # ファイル名が日付でなければここで落とす
@@ -1805,6 +1953,13 @@ def main(argv=None):
             errors.append(("ASC（App Store Connect）", str(e)))
         except Exception as e:
             errors.append(("ASC（App Store Connect）", "取得に失敗しました（%s）" % type(e).__name__))
+        # 別ページ（Detailed の週次）。上の Standard とは別の取得として扱い、失敗しても他は続ける
+        try:
+            fetch_cpp(raw_dir)
+        except AscError as e:
+            errors.append(("ASC（別ページ）", str(e)))
+        except Exception as e:
+            errors.append(("ASC（別ページ）", "取得に失敗しました（%s）" % type(e).__name__))
 
     rows = build_daily(raw_dir, read_daily(daily_path))
     if rows:
@@ -1889,8 +2044,13 @@ def main(argv=None):
     rates = fx_rates(fx)
 
     if a.sheets_dump or not a.no_sheets:
+        try:
+            cpp = cpp_rows(raw_dir)
+        except Exception as e:  # 保存済みの TSV が読めなくても他のタブは書く
+            cpp = []
+            errors.append(("ASC（別ページ）", "保存済みの週次 TSV を読めませんでした（%s）" % type(e).__name__))
         tabs = build_tabs(rows, ga4_rows, admob_rows, today, datetime.datetime.now(JST), errors, rates, warning,
-                          rank_rows, keywords, rank_us_rows, keywords_us, ret_rows)
+                          rank_rows, keywords, rank_us_rows, keywords_us, ret_rows, cpp)
         try:
             if a.sheets_dump:
                 dump_tabs(tabs, a.sheets_dump)

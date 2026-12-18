@@ -335,8 +335,9 @@ check("行が増えると範囲が広がる（5→12 行）", req3["updateTable"
 req4 = m.table_requests(m.TAB_ADS, 999, header, 3, [{"tableId": m.TABLE_IDS[m.TAB_ADS]}])
 check("行が減ると範囲も縮む（12→3 行）", req4["updateTable"]["table"]["range"]["endRowIndex"] == 3)
 
-check("並べ替え・絞り込みの対象は日次 7 タブ（週次・メモは対象外）",
-      set(m.TABLE_IDS) == {m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US, m.TAB_RETENTION})
+check("並べ替え・絞り込みの対象は日次 7 タブと別ページ（週次）（週次まとめ・メモは対象外）",
+      set(m.TABLE_IDS) == {m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US, m.TAB_RETENTION,
+                           m.TAB_CPP})
 check("tableId はタブごとに別々（取り違えて二重に作らない）", len(set(m.TABLE_IDS.values())) == len(m.TABLE_IDS))
 
 print("小計: %d 件成功 / %d 件失敗" % (ok, ng))
@@ -743,6 +744,156 @@ print("; ".join(bad))
 sys.exit(1 if bad else 0)
 PY
 if [ "$?" -eq 0 ]; then ok "cohort のリクエスト（DAILY・N=0〜7・絞り込み・28 個ずつ）・表の定義・タブの並び"; else ng "cohort のリクエスト・表の定義・タブの並びが仕様と違う"; fi
+
+echo "== 16. 別ページ（ASC Detailed の週次。TSV を食わせる・API は呼ばない） =="
+CP="$TMP/cpp" CPI="$TMP/cpp-in" CPD="$TMP/cpp-dump"
+mkdir -p "$CPI/eng" "$CPI/dl"
+# 実物と同じ列（Page Title・Source Info・Campaign 付き）
+CEH="Date${T}App Name${T}App Apple Identifier${T}Event${T}Page Type${T}Page Title${T}Source Type${T}Source Info${T}Campaign${T}Engagement Type${T}Device${T}Platform Version${T}Territory${T}Counts${T}Unique Counts"
+CDH="Date${T}App Name${T}App Apple Identifier${T}Download Type${T}App Version${T}Device${T}Platform Version${T}Source Type${T}Source Info${T}Campaign${T}Page Type${T}Page Title${T}Pre-Order${T}Territory${T}Counts"
+ce() { echo "$1${T}あそびば${T}6781719499${T}$2${T}$3${T}$4${T}App Store search${T}${T}${T}${T}iPhone${T}iOS 27.2${T}$5${T}$6${T}$6"; }
+cd_() { echo "$1${T}あそびば${T}6781719499${T}$2${T}1.1.17${T}iPhone${T}iOS 27.2${T}App Store search${T}${T}${T}$3${T}$4${T}${T}$5${T}$6"; }
+# engagement: 2026-12-04 版に 11/23 週（古い値）、2026-12-11 版に 11/23 週（確定値）と 11/30 週
+{
+  echo "$CEH"
+  ce 2026-11-23 Impression "No page" "No page" JP 9999
+} >"$CPI/eng/2026-12-04.tsv"
+{
+  echo "$CEH"
+  ce 2026-11-23 Impression "No page" "No page" JP 100
+  ce 2026-11-23 Impression "No page" "No page" US 20
+  ce 2026-11-23 "Page view" "Product page" "Default product page" JP 10
+  ce 2026-11-23 "Page view" "Store sheet" "Default product page" JP 7
+  ce 2026-11-23 Tap "Product page" "Default product page" JP 8
+  ce 2026-11-23 Impression "In-app event" "ねこさがし 今日のランキング" JP 50
+  ce 2026-11-23 Impression "No page" "将棋" JP 40
+  ce 2026-11-23 "Page view" "Product page" "将棋" JP 6
+  ce 2026-11-30 Impression "No page" "No page" JP 80
+  ce 2026-11-30 Impression "No page" "麻雀" JP 30
+  ce 2026-11-30 Impression "No page" "麻雀" JP "<5"
+} >"$CPI/eng/2026-12-11.tsv"
+{
+  echo "$CDH"
+  cd_ 2026-11-23 "First-time download" "Product page" "Default product page" JP 5
+  cd_ 2026-11-23 "First-time download" "Product page" "Default product page" US 6
+  cd_ 2026-11-23 "First-time download" "No page" "No page" JP 7
+  cd_ 2026-11-23 Auto-update "Product page" "将棋" JP 9
+  cd_ 2026-11-23 Redownload "Product page" "将棋" JP 5
+  cd_ 2026-11-30 "First-time download" "Product page" "麻雀" JP 5
+} >"$CPI/dl/2026-12-11.tsv"
+cprun() { "$PY" "$TARGET" --out-dir "$CP/aso" --ga4-out-dir "$CP/ga4" --no-fetch --no-ga4 --admob-history "$NOADMOB" "$@"; }
+cprun --today 2026-12-18 --sheets-dump "$CPD" --import-cpp-engagement-tsv "$CPI"/eng/*.tsv --import-cpp-downloads-tsv "$CPI"/dl/*.tsv >/dev/null 2>"$TMP/cperr" \
+  && ok "別ページの取り込みが成功する" || { ng "別ページの取り込みが失敗した"; cat "$TMP/cperr"; }
+expect_eq "raw/ の新しいディレクトリに保存（engagement 2 本・downloads 1 本）" \
+  "$(ls "$CP/aso/raw/engagement_detailed_weekly" | wc -l | tr -d ' ')/$(ls "$CP/aso/raw/downloads_detailed_weekly" | wc -l | tr -d ' ')" "2/1"
+expect_eq "既存の raw/engagement・raw/downloads には入れない" "$(ls "$CP/aso/raw")" "$(printf 'downloads_detailed_weekly\nengagement_detailed_weekly')"
+CPT="$CPD/別ページ（週次）.tsv"
+[ -f "$CPT" ] && ok "タブ「別ページ（週次）」がある" || ng "タブ「別ページ（週次）」が無い"
+expect_eq "見出し" "$(head -1 "$CPT")" "週（月曜）${T}ページ${T}表示${T}閲覧${T}初回DL${T}閲覧率（%）${T}DL率（%）${T}表示（日本）${T}閲覧（日本）${T}初回DL（日本）"
+# 標準ページ 11/23 週: 表示 100+20（新しい版。アプリ内イベントは除く）、閲覧 10（Store sheet・Tap は除く）、初回 DL 5+6
+expect_eq "標準ページ（新しい版・全体と日本・率）" "$(grep "^2026-11-23${T}標準ページ" "$CPT" | cut -f1-10)" \
+  "2026-11-23${T}標準ページ${T}120${T}10${T}11${T}8.3${T}110.0${T}100${T}10${T}5"
+# 将棋: DL は更新・再 DL しかない → 初回 DL は行が無いので空欄（0 ではない）、DL 率も空欄
+expect_eq "別ページ（将棋）: 初回 DL の行が無ければ空欄" "$(grep "^2026-11-23${T}将棋" "$CPT" | cut -f1-10)" \
+  "2026-11-23${T}将棋${T}40${T}6${T}${T}15.0${T}${T}40${T}6${T}"
+expect_eq "ページを開かずに DL は別の行（表示・閲覧は空欄）" "$(grep "^2026-11-23${T}（ページを開かずに DL）" "$CPT" | cut -f1-10)" \
+  "2026-11-23${T}（ページを開かずに DL）${T}${T}${T}7${T}${T}${T}${T}${T}7"
+# 新しい別ページ（名前を決め打ちしない）。伏せ字の値は数えない
+expect_eq "データに現れた新しいページ（麻雀）がそのまま入る" "$(grep "^2026-11-30${T}麻雀" "$CPT" | cut -f1-10)" \
+  "2026-11-30${T}麻雀${T}30${T}${T}5${T}${T}${T}30${T}${T}5"
+expect_eq "並びは古い週が上・同じ週は 標準 → 別ページ → ページを開かずに DL" "$(tail -n +2 "$CPT" | cut -f1,2 | grep -v "^${T}" | tr '\t\n' ': ')" \
+  "2026-11-23:標準ページ 2026-11-23:将棋 2026-11-23:（ページを開かずに DL） 2026-11-30:標準ページ 2026-11-30:麻雀 "
+expect_eq "アプリ内イベントの名前はページとして出ない" "$(grep -c 'ねこさがし' "$CPT")" "0"
+expect_eq "注記は表の右（1 列あけた 12 列目）" "$(sed -n 2p "$CPT" | cut -f11-12 | grep -c "^${T}注記: ")" "1"
+grep -q '5件未満は Apple が伏せるため空欄' "$CPT" && ok "注記に「5件未満は Apple が伏せるため空欄」" || ng "伏せ字の注記が無い"
+grep -q '0 件と全部伏せられた場合の区別はつかない' "$CPT" && ok "注記に 0 と区別できないこと" || ng "0 と区別できない注記が無い"
+# 再実行しても同じ（取り込み済みは上書きしない）
+cp "$CPT" "$TMP/cpp-before.tsv"
+cprun --today 2026-12-18 --sheets-dump "$CPD" --import-cpp-engagement-tsv "$CPI"/eng/*.tsv >/dev/null 2>&1
+if cmp -s "$TMP/cpp-before.tsv" "$CPT"; then ok "再実行で別ページのタブが変わらない"; else ng "再実行で別ページのタブが変わった"; fi
+# データが無くても注記は出て、タブ・既存のタブの並びは変わらない
+"$PY" - "$TARGET" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("aso_daily", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+bad = []
+t = m.tab_cpp([])
+if len(t[0]) != 10 or not t[1][11].startswith("注記"): bad.append("データが無いときの注記")
+if m.TABS[:8] != [m.TAB_WEEKLY, m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US, m.TAB_RETENTION] \
+        or m.TABS[8] != "別ページ（週次）":
+    bad.append("既存のタブの並びが変わった、または別ページが末尾に無い")
+tb = m.table_requests(m.TAB_CPP, 9, t[0], len(t), [])["addTable"]["table"]
+if tb["tableId"] != "tbl_cpp_weekly" or tb["range"]["endColumnIndex"] != 10 \
+        or [x["columnType"] for x in tb["columnProperties"]] != ["DATE", "TEXT"] + ["DOUBLE"] * 8:
+    bad.append("表の定義が違う（注記の列が表に入っている等）")
+print("; ".join(bad))
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" -eq 0 ]; then ok "注記・タブの並び・表の定義（注記の列は表に入らない）"; else ng "注記・タブの並び・表の定義が仕様と違う"; fi
+
+# 取得（偽の ASC）: r15-/r4- + REQUEST_ID を WEEKLY で一覧し、未保存のものだけ保存。レポートが無ければ作らずにエラー
+"$PY" - "$TARGET" "$TMP/cpp-fetch" <<'PY'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("aso_daily", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+raw = sys.argv[2]
+bad, calls = [], []
+NAMES = {"r15-" + m.REQUEST_ID: "App Store Discovery and Engagement Detailed", "r4-" + m.REQUEST_ID: "App Downloads Detailed"}
+class FakeAsc:
+    def __init__(self, missing=None): self.missing = missing
+    def get(self, path, params=None):
+        calls.append((path, params))
+        rid = path.rsplit("/", 1)[-1]
+        if rid == self.missing: raise m.AscError("ASC API が HTTP 404 を返しました")
+        return {"data": {"id": rid, "attributes": {"name": NAMES[rid]}}}
+    def get_all(self, path, params=None):
+        calls.append((path, params))
+        if path.endswith("/instances"):
+            return [{"id": path.split("/")[3] + "-i1", "attributes": {"processingDate": "2026-12-11"}}]
+        return [{"attributes": {"url": "https://example.invalid/seg"}}]
+m.download_segment = lambda url: b"Date\tCounts\n2026-11-30\t5\n"
+m.log = lambda msg: None
+os.makedirs(os.path.join(raw, "engagement_detailed_weekly"))
+with open(os.path.join(raw, "engagement_detailed_weekly", "2026-12-11.tsv"), "w") as f: f.write("keep")
+n = m.fetch_cpp(raw, FakeAsc())
+if n != 1: bad.append("保存件数 %r（未保存の downloads 1 件だけのはず）" % n)
+if open(os.path.join(raw, "engagement_detailed_weekly", "2026-12-11.tsv")).read() != "keep": bad.append("保存済みを上書きした")
+if not os.path.exists(os.path.join(raw, "downloads_detailed_weekly", "2026-12-11.tsv")): bad.append("downloads を保存していない")
+inst = [p for p in calls if p[0].endswith("/instances")]
+if [p[0] for p in inst] != ["/v1/analyticsReports/r15-%s/instances" % m.REQUEST_ID, "/v1/analyticsReports/r4-%s/instances" % m.REQUEST_ID]:
+    bad.append("レポート ID が違う: %r" % inst)
+if any(p[1].get("filter[granularity]") != "WEEKLY" for p in inst): bad.append("WEEKLY で一覧していない")
+try:
+    m.fetch_cpp(os.path.join(raw, "x"), FakeAsc(missing="r4-" + m.REQUEST_ID))
+    bad.append("レポートが無いのにエラーにならない")
+except m.AscError as e:
+    if "自動では作りません" not in str(e): bad.append("エラーの文言: %s" % e)
+print("; ".join(bad))
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" -eq 0 ]; then ok "取得: r15-/r4- を WEEKLY で一覧・未保存だけ保存・レポートが無ければ作らずにエラー"; else ng "別ページの取得が仕様と違う"; fi
+
+# 取得の失敗: 他は続け、週次まとめの先頭に「取得失敗 … ASC（別ページ）」。保存済みの数字でタブを作る
+"$PY" - "$TARGET" "$CP/aso" "$CPD" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("aso_daily", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+def ok_fetch(raw_dir): return 0
+def bad_fetch(raw_dir, asc=None): raise m.AscError("テストの失敗")
+m.fetch, m.fetch_cpp = ok_fetch, bad_fetch
+m.fetch_keyword_ranks = lambda *a, **k: []
+m.load_keywords = lambda *a, **k: []
+m.update_fx = lambda *a, **k: None
+rc = m.main(["--out-dir", sys.argv[2], "--no-ga4", "--admob-history", "/nonexistent", "--today", "2026-12-18",
+             "--sheets-dump", sys.argv[3]])
+sys.exit(0 if rc == 1 else 2)
+PY
+expect_eq "別ページの取得が失敗したら終了コード 1" "$?" "0"
+expect_eq "取得失敗は週次まとめの 1 行目（ASC（別ページ））" "$(head -1 "$CPD/週次まとめ.tsv" | grep -c '^取得失敗: .* JST・ASC（別ページ） — テストの失敗')" "1"
+expect_eq "失敗しても保存済みの数字でタブを作る" "$(grep "^2026-11-30${T}麻雀" "$CPT" | cut -f3)" "30"
 
 echo
 echo "結果: ${PASS} 件成功 / ${FAIL} 件失敗"
