@@ -28,6 +28,8 @@
      1 行（10 位以内・30 位以内の語の数）に出す。1 語の失敗はその語だけ空欄にして続ける
   8. キーワード順位・US（#3249）: 日本の後に、docs/aso/keywords-us.txt の語を country=us で同じように測り、
      ~/asobiba-kpi/aso/rank/daily_us.csv と「順位（日次・US）」タブに出す（429 は待って取り直す）
+  9. 戻る人: GA4 の cohort（入れた日ごと）で翌日・7 日後に戻った人数を ~/asobiba-kpi/ga4/retention.csv に保存し
+     （直近 8 週を毎回取り直し）、「戻る人（日次）」タブと週次まとめの「翌日・7日後に戻る割合（直近4週）」の行に出す
 
 ASC の API は GET だけを使う（GA4 の runReport は読み取りの POST）。リクエストが無い・止まっている場合は作り直さずにエラー終了する
 （作成は会長の判断を経て手で行う）。鍵・トークン・署名付き URL はログにも CSV にも出さない。
@@ -672,6 +674,138 @@ def fetch_ga4(existing, today):
     return new
 
 
+# ---------------------------------------------------------------- GA4 の戻る人（cohort）
+#
+# 入れた日（firstSessionDate）ごとの新規ユーザーが、翌日（N=1）・7 日後（N=7）に戻った人数を runReport の cohort 機能で
+# 取り、~/asobiba-kpi/ga4/retention.csv（date, new_users, d1_users, d7_users）に保存する。直近の値は後から変わるため、
+# 毎回「昨日までの直近 RETENTION_DAYS 日」の入れた日を丸ごと取り直し、取れた日の行を置き換える（それより前は残す）。
+# まだ翌日・7 日後が来ていない日（入れた日 + N > 昨日）は空欄で保存する（0 と区別する）。
+# 絞り込みは他と同じ APPSTORE_FILTER。ただし build_channel は first_open の後に付くユーザープロパティで、GA4 は
+# イベント単位で絞るため、「戻った人」は「その日に App Store 版のイベントを送った人」の数になる。新規数は応答の
+# cohortTotalUsers（入れた日 N=0 の行の値）。
+RETENTION_DAYS = 56  # 直近 8 週
+RETENTION_NTH = (1, 7)
+RETENTION_CHUNK = 28  # 1 リクエストの cohort 数（60 個でも通ることは確かめたが、余裕を持って分ける）
+RETENTION_FIELDNAMES = ["date", "new_users", "d1_users", "d7_users"]
+
+
+def retention_queries(start, end):
+    """入れた日 start〜end の cohort を RETENTION_CHUNK 個ずつに分けた runReport の本文のリスト。"""
+    days = [start + datetime.timedelta(days=i) for i in range((end - start).days + 1)]
+    out = []
+    for i in range(0, len(days), RETENTION_CHUNK):
+        cohorts = [{"name": d.isoformat(), "dimension": "firstSessionDate",
+                    "dateRange": {"startDate": d.isoformat(), "endDate": d.isoformat()}}
+                   for d in days[i:i + RETENTION_CHUNK]]
+        out.append({"dimensions": [{"name": "cohort"}, {"name": "cohortNthDay"}],
+                    "metrics": [{"name": "cohortActiveUsers"}, {"name": "cohortTotalUsers"}],
+                    "cohortSpec": {"cohorts": cohorts, "cohortsRange": {
+                        "granularity": "DAILY", "startOffset": 0, "endOffset": max(RETENTION_NTH)}},
+                    "dimensionFilter": APPSTORE_FILTER})
+    return out
+
+
+def retention_rows_from_reports(reports, end):
+    """cohort の runReport の応答（のリスト）→ retention.csv の行。end = データのある最後の日（昨日）。
+    戻った人が 0 の日は応答に行が無いので 0 とし、入れた日 + N が end より後の日は空欄にする。"""
+    cohorts = {}
+    for resp in reports:
+        for r in ga4_report_rows(resp):
+            c = cohorts.setdefault(r.get("cohort", ""), {"total": 0, "active": {}})
+            c["total"] = max(c["total"], to_int(r.get("cohortTotalUsers")))
+            try:
+                n = int(r.get("cohortNthDay") or "")
+            except ValueError:
+                continue
+            c["active"][n] = to_int(r.get("cohortActiveUsers"))
+    out = []
+    for name in sorted(cohorts):
+        try:
+            d = parse_date(name)
+        except ValueError:
+            continue
+        c = cohorts[name]
+        row = {"date": name, "new_users": str(c["total"])}
+        for n in RETENTION_NTH:
+            row["d%d_users" % n] = str(c["active"].get(n, 0)) if d + datetime.timedelta(days=n) <= end else ""
+        out.append(row)
+    return out
+
+
+def read_retention(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return [{k: r.get(k) or "" for k in RETENTION_FIELDNAMES} for r in csv.DictReader(f) if r.get("date")]
+
+
+def merge_retention(existing, new):
+    """new の日付は丸ごと new に置き換える（取り直し）。それ以外の既存行はそのまま。日付順。"""
+    keyed = {r["date"]: r for r in existing}
+    keyed.update({r["date"]: r for r in new})
+    return [keyed[d] for d in sorted(keyed)]
+
+
+def write_retention(path, rows):
+    def w(f):
+        cw = csv.DictWriter(f, fieldnames=RETENTION_FIELDNAMES)
+        cw.writeheader()
+        cw.writerows(rows)
+    write_atomic(path, w)
+
+
+def fetch_retention(today):
+    end = today - datetime.timedelta(days=1)
+    start = end - datetime.timedelta(days=RETENTION_DAYS - 1)
+    tok = google_token(GA4_SCOPE)
+    new = retention_rows_from_reports([ga4_run(tok, b) for b in retention_queries(start, end)], end)
+    if not new:
+        raise Ga4Error("戻る人（cohort）: 入れた日 %s〜%s の行が 1 件も返りませんでした（絞り込み build_channel=appstore の不調を疑う）"
+                       % (start, end))
+    log("GA4 戻る人: 入れた日 %s〜%s を取得、%d 日分" % (start, end, len(new)))
+    return new
+
+
+def _pct(num, den):
+    return round(num / den * 100, 1) if den else ""
+
+
+def tab_retention(ret_rows):
+    """戻る人（日次）: 行 = 入れた日。まだ来ていない日の人数・割合は空欄。"""
+    out = [["入れた日", "新規数", "翌日に戻った人数", "翌日の割合（%）", "7日後に戻った人数", "7日後の割合（%）"]]
+    for r in ret_rows:
+        new = to_int(r["new_users"])
+        row = [r["date"], new]
+        for n in RETENTION_NTH:
+            v = r.get("d%d_users" % n, "")
+            row += ["", ""] if v == "" else [to_int(v), _pct(to_int(v), new)]
+        out.append(row)
+    return out
+
+
+def retention_period(ret_rows, start, end):
+    """入れた日が start〜end の行をまとめた {N: (戻った人数の合計, 新規数の合計)}。N 日後が未確定の日はその N から外す。"""
+    out = {}
+    for n in RETENTION_NTH:
+        rows = [r for r in ret_rows if start.isoformat() <= r["date"] <= end.isoformat()
+                and r.get("d%d_users" % n, "") != ""]
+        out[n] = (sum(to_int(r["d%d_users" % n]) for r in rows), sum(to_int(r["new_users"]) for r in rows))
+    return out
+
+
+def retention_weekly_value(ret_rows, start, end):
+    """週次まとめの「翌日・7日後に戻る割合（直近4週）」のセル。重み付き（戻った人数合計 / 新規数合計）。"""
+    p = retention_period(ret_rows, start, end)
+    if not any(den for _, den in p.values()):
+        return ""
+    names = {1: "翌日", 7: "7日後"}
+    parts = []
+    for n in RETENTION_NTH:
+        num, den = p[n]
+        parts.append("%s %.1f%%（%d/%d 人）" % (names[n], num / den * 100, num, den) if den else "%s 未確定" % names[n])
+    return "・".join(parts)
+
+
 def _ga4_sum(rows, metric, game, start, end, unit="", days=None):
     """期間の合計と、その指標の行がある日数。days を渡すとその日付（ISO）だけを数える。"""
     vals = {}
@@ -987,7 +1121,8 @@ SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets/" + SHEET_ID
 TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS = "週次まとめ", "ASO（日次）", "GA4（日次）", "ゲーム別（日次）", "広告（日次）"
 TAB_RANK = "順位（日次）"
 TAB_RANK_US = "順位（日次・US）"  # #3249。日本の「順位（日次）」と同じ形（行 = 日付、列 = 語）
-TABS = [TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS, TAB_RANK, TAB_RANK_US]
+TAB_RETENTION = "戻る人（日次）"  # 入れた日ごとの翌日・7 日後に戻った人数と割合（GA4 cohort）
+TABS = [TAB_WEEKLY, TAB_ASO, TAB_GA4, TAB_GAMES, TAB_ADS, TAB_RANK, TAB_RANK_US, TAB_RETENTION]
 DEFAULT_SHEET_TITLES = ("シート1", "Sheet1")
 WEEKLY_TABLE_ROW = 47  # 週次の表の見出し行（1 始まり）。上は状態の行とグラフ 4 本の置き場
 CHART_ROWS = 5000  # グラフが参照する行数（日次の行が増えても描かれるよう広めに取る）
@@ -1284,7 +1419,10 @@ def _r(v):
     return round(v, 2) if isinstance(v, float) else ("" if v is None else v)
 
 
-def tab_weekly(aso_rows, ga4_rows, admob_rows, today, status, rates=None, rank_line=""):
+RETENTION_WEEKLY_LABEL = "翌日・7日後に戻る割合（直近4週）"
+
+
+def tab_weekly(aso_rows, ga4_rows, admob_rows, today, status, rates=None, rank_line="", ret_rows=None):
     """週次まとめ: 先頭に状態とグラフ、WEEKLY_TABLE_ROW 行目から表（行 = 指標、列 = 基準・目安・週。新しい週が左）。
     各週は「1 日平均・前週比・基準比」の 3 列。基準は v1.1.11 公開前の 10/3〜10/11。
     表示回数・クリックは同じ日に AdMob 画面と GA4 の両方があれば AdMob 画面を優先し、GA4 だけの日は
@@ -1319,7 +1457,13 @@ def tab_weekly(aso_rows, ga4_rows, admob_rows, today, status, rates=None, rank_l
             prev = f(ws - datetime.timedelta(days=7), ws - datetime.timedelta(days=1))
             row += [_r(cur), _ratio(cur, prev, pct), _ratio(cur, base, pct)]
         table.append(row)
-    note = ["1 日平均（データの無い日は除く。割合は期間合計の比）。前週比・基準比は件数は増減率、割合は差（ポイント）。"
+    # 戻る人: 各週の列は「その週の日曜までの 4 週」に入れた人をまとめた割合（基準・前週比・基準比は出さない）
+    row = [RETENTION_WEEKLY_LABEL, "", ""]
+    for ws in weeks:
+        row += [retention_weekly_value(ret_rows or [], ws - datetime.timedelta(days=21), ws + datetime.timedelta(days=6)),
+                "", ""]
+    table.append(row)
+    note =["1 日平均（データの無い日は除く。割合は期間合計の比）。前週比・基準比は件数は増減率、割合は差（ポイント）。"
             "基準は v1.1.11（10/12 公開）前の 10/3〜10/11。広告は表示回数 0 の日（AdMob の GA4 リンク前）を除く。"
             "ASO は App Store Connect、それ以外は GA4。表は新しい週が左。由来と取れない項目は「%s」タブ" % TAB_MEMO]
     top = [[s] for s in status] + ([[rank_line]] if rank_line else []) + [note]
@@ -1374,17 +1518,18 @@ def status_lines(now, errors, warning=""):
 
 
 def build_tabs(aso_rows, ga4_rows, admob_rows, today, now, errors, rates=None, warning="", rank_rows=None,
-               keywords=None, rank_us_rows=None, keywords_us=None):
+               keywords=None, rank_us_rows=None, keywords_us=None, ret_rows=None):
     rank_rows = rank_rows or []
     return {
         TAB_WEEKLY: tab_weekly(aso_rows, ga4_rows, admob_rows, today, status_lines(now, errors, warning), rates,
-                               rank_summary_line(rank_rows)),
+                               rank_summary_line(rank_rows), ret_rows),
         TAB_ASO: tab_aso(aso_rows),
         TAB_GA4: tab_ga4(ga4_rows, admob_rows),
         TAB_GAMES: tab_games(ga4_rows),
         TAB_ADS: tab_ads(ga4_rows, admob_rows, rates),
         TAB_RANK: tab_rank(rank_rows, keywords),
         TAB_RANK_US: tab_rank(rank_us_rows or [], keywords_us),
+        TAB_RETENTION: tab_retention(ret_rows or []),
     }
 
 
@@ -1425,7 +1570,7 @@ def chart_requests(ids):
 # updateTable で行の増減に追従させる（= 二重に作らない・毎日壊れない）。列の型（日付・数値）は新規作成時だけ付ける
 # （既存の表に付け直しても実害は無いが、ヘッダ文字列は書き込んだ値から毎回そのまま拾われるので触らない）。
 TABLE_IDS = {TAB_ASO: "tbl_aso_daily", TAB_GA4: "tbl_ga4_daily", TAB_GAMES: "tbl_games_daily", TAB_ADS: "tbl_ads_daily",
-             TAB_RANK: "tbl_rank_daily", TAB_RANK_US: "tbl_rank_daily_us"}
+             TAB_RANK: "tbl_rank_daily", TAB_RANK_US: "tbl_rank_daily_us", TAB_RETENTION: "tbl_retention_daily"}
 TABLE_COL_SPECS = {
     TAB_ASO: {"date_idx": 0, "text_idxs": {FIELDNAMES.index(c) for c in META_COLS}},
     TAB_GA4: {"date_idx": 0, "text_idxs": set()},
@@ -1433,6 +1578,7 @@ TABLE_COL_SPECS = {
     TAB_ADS: {"date_idx": 0, "text_idxs": {1, 2}},  # 取得元・広告フォーマット/ユニット
     TAB_RANK: {"date_idx": 0, "text_idxs": set(), "all_text": True},  # 語の列は順位と「圏外」が混ざるので TEXT
     TAB_RANK_US: {"date_idx": 0, "text_idxs": set(), "all_text": True},
+    TAB_RETENTION: {"date_idx": 0, "text_idxs": set()},
 }
 
 
@@ -1560,7 +1706,8 @@ def main(argv=None):
     ap.add_argument("--ga4-out-dir", help="GA4 の保存先（既定: --out-dir と同じ階層の ga4/ = ~/asobiba-kpi/ga4）")
     ap.add_argument("--no-ga4", action="store_true", help="GA4 を取らない")
     ap.add_argument("--ga4-from-json", metavar="DIR",
-                    help="GA4 API を呼ばず DIR/<ga4_queries のキー>.json（runReport の応答）を取り込む。テスト用")
+                    help="GA4 API を呼ばず DIR/<ga4_queries のキー>.json（runReport の応答）と "
+                         "DIR/retention.json（cohort の応答 1 つかそのリスト）を取り込む。テスト用")
     ap.add_argument("--no-sheets", action="store_true", help="スプレッドシートに書かない")
     ap.add_argument("--sheets-dump", metavar="DIR",
                     help="スプレッドシートに書く代わりに各タブの中身を DIR/<タブ名>.tsv に出す（API は呼ばない）")
@@ -1626,6 +1773,30 @@ def main(argv=None):
             errors.append(("GA4", str(e)))
         except Exception as e:  # 想定外の失敗でも ASC 側は止めない（中身は鍵・トークンを含みうるので型名だけ出す）
             errors.append(("GA4", "取得・保存に失敗しました（%s）" % type(e).__name__))
+
+    # GA4 の戻る人（cohort）。上の GA4 とは別の取得として扱い、失敗しても他は続ける（保存済みの数字でタブを作る）
+    ret_path = os.path.join(ga4_dir, "retention.csv")
+    ret_rows = read_retention(ret_path)
+    if not a.no_ga4 and (a.ga4_from_json or not a.no_fetch):
+        try:
+            new = None
+            if a.ga4_from_json:
+                fp = os.path.join(a.ga4_from_json, "retention.json")  # runReport の応答 1 つ、またはそのリスト
+                if os.path.exists(fp):
+                    with open(fp, encoding="utf-8") as f:
+                        data = json.load(f)
+                    new = retention_rows_from_reports(data if isinstance(data, list) else [data],
+                                                      today - datetime.timedelta(days=1))
+            else:
+                new = fetch_retention(today)
+            if new is not None:
+                ret_rows = merge_retention(ret_rows, new)
+                write_retention(ret_path, ret_rows)
+                log("GA4 retention.csv: %d 日分" % len(ret_rows))
+        except Ga4Error as e:
+            errors.append(("GA4（戻る人）", str(e)))
+        except Exception as e:
+            errors.append(("GA4（戻る人）", "取得・保存に失敗しました（%s）" % type(e).__name__))
 
     if not a.no_fetch:
         try:
@@ -1719,7 +1890,7 @@ def main(argv=None):
 
     if a.sheets_dump or not a.no_sheets:
         tabs = build_tabs(rows, ga4_rows, admob_rows, today, datetime.datetime.now(JST), errors, rates, warning,
-                          rank_rows, keywords, rank_us_rows, keywords_us)
+                          rank_rows, keywords, rank_us_rows, keywords_us, ret_rows)
         try:
             if a.sheets_dump:
                 dump_tabs(tabs, a.sheets_dump)

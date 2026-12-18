@@ -335,8 +335,8 @@ check("行が増えると範囲が広がる（5→12 行）", req3["updateTable"
 req4 = m.table_requests(m.TAB_ADS, 999, header, 3, [{"tableId": m.TABLE_IDS[m.TAB_ADS]}])
 check("行が減ると範囲も縮む（12→3 行）", req4["updateTable"]["table"]["range"]["endRowIndex"] == 3)
 
-check("並べ替え・絞り込みの対象は日次 6 タブ（週次・メモは対象外）",
-      set(m.TABLE_IDS) == {m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US})
+check("並べ替え・絞り込みの対象は日次 7 タブ（週次・メモは対象外）",
+      set(m.TABLE_IDS) == {m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US, m.TAB_RETENTION})
 check("tableId はタブごとに別々（取り違えて二重に作らない）", len(set(m.TABLE_IDS.values())) == len(m.TABLE_IDS))
 
 print("小計: %d 件成功 / %d 件失敗" % (ok, ng))
@@ -634,6 +634,115 @@ print("; ".join(bad))
 sys.exit(1 if bad else 0)
 PY
 if [ "$?" -eq 0 ]; then ok "US: country=us・429 は待って取り直す（日本は取り直さない）・表の定義"; else ng "US の URL・429・表の定義が仕様と違う"; fi
+
+echo "== 15. 戻る人（GA4 cohort。応答 JSON を食わせる・API は呼ばない） =="
+RT="$TMP/ret" RTJ="$TMP/ret-json" RTJ2="$TMP/ret-json2" RTBAD="$TMP/ret-bad" RTD="$TMP/retdump"
+mkdir -p "$RT/aso" "$RT/ga4" "$RTJ" "$RTJ2" "$RTBAD"
+# 週の列を作るため GA4 の行を 1 つだけ置く（10/12 週から）
+printf 'date,metric,game_id,ad_unit,value\n2026-10-12,active_users,,,1\n' >"$RT/ga4/daily.csv"
+# 今日 = 11/11 → データのある最後の日 = 11/10。応答は 2 つに分かれ（cohort の分割取得）、行の順はばらばら。
+# 戻った人が 0 の N は行が返らない（11/02 の N=7・11/08 の N=1）
+"$PY" - "$RTJ/retention.json" "$RTJ2/retention.json" <<'PY'
+import json, sys
+def rep(rows):
+    return {"dimensionHeaders": [{"name": "cohort"}, {"name": "cohortNthDay"}],
+            "metricHeaders": [{"name": "cohortActiveUsers"}, {"name": "cohortTotalUsers"}],
+            "rows": [{"dimensionValues": [{"value": c}, {"value": "%04d" % n}],
+                      "metricValues": [{"value": str(a)}, {"value": str(t)}]} for c, n, a, t in rows],
+            "rowCount": len(rows)}
+a = rep([("2026-10-20", 1, 8, 20), ("2026-10-18", 0, 10, 10), ("2026-10-18", 1, 5, 10), ("2026-10-18", 7, 2, 10),
+         ("2026-10-20", 0, 20, 20), ("2026-10-20", 7, 4, 20), ("2026-10-20", 3, 6, 20)])
+b = rep([("2026-11-05", 1, 4, 10), ("2026-11-02", 0, 10, 10), ("2026-11-02", 1, 3, 10), ("2026-11-05", 0, 10, 10),
+         ("2026-11-08", 0, 4, 4), ("2026-11-10", 0, 5, 5)])
+json.dump([a, b], open(sys.argv[1], "w"))
+# 2 回目（11/12）: 11/10 だけ取り直し（1 つの応答でも読める）。11/10 の翌日が来た
+json.dump(rep([("2026-11-10", 0, 5, 5), ("2026-11-10", 1, 2, 5)]), open(sys.argv[2], "w"))
+PY
+echo '{not json' >"$RTBAD/retention.json"
+rtrun() { "$PY" "$TARGET" --out-dir "$RT/aso" --ga4-out-dir "$RT/ga4" --no-fetch --admob-history "$NOADMOB" "$@"; }
+rtrun --ga4-from-json "$RTJ" --today 2026-11-11 --sheets-dump "$RTD" >/dev/null 2>"$TMP/rterr" \
+  && ok "戻る人の取り込みが成功する" || { ng "戻る人の取り込みが失敗した"; cat "$TMP/rterr"; }
+expect_eq "retention.csv の列" "$(head -1 "$RT/ga4/retention.csv" | tr -d '\r')" "date,new_users,d1_users,d7_users"
+expect_eq "retention.csv: 7 日後まで来た日" "$(grep '^2026-10-18,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-10-18,10,5,2"
+expect_eq "retention.csv: 行が無い N は 0（11/02 の 7 日後 = 11/09 は来ている）" "$(grep '^2026-11-02,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-11-02,10,3,0"
+expect_eq "retention.csv: 7 日後が来ていない日は空欄" "$(grep '^2026-11-05,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-11-05,10,4,"
+expect_eq "retention.csv: 翌日が来ていて行が無い日は 0" "$(grep '^2026-11-08,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-11-08,4,0,"
+expect_eq "retention.csv: 昨日入れた日は翌日も空欄" "$(grep '^2026-11-10,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-11-10,5,,"
+RTT="$RTD/戻る人（日次）.tsv"
+expect_eq "戻る人（日次）の見出し" "$(head -1 "$RTT")" "入れた日${T}新規数${T}翌日に戻った人数${T}翌日の割合（%）${T}7日後に戻った人数${T}7日後の割合（%）"
+expect_eq "戻る人（日次）: 両方確定（人数と割合）" "$(grep '^2026-10-18' "$RTT")" "2026-10-18${T}10${T}5${T}50.0${T}2${T}20.0"
+expect_eq "戻る人（日次）: 7 日後 0 人は 0（空欄ではない）" "$(grep '^2026-11-02' "$RTT")" "2026-11-02${T}10${T}3${T}30.0${T}0${T}0.0"
+expect_eq "戻る人（日次）: 7 日後が未確定は空欄" "$(grep '^2026-11-05' "$RTT")" "2026-11-05${T}10${T}4${T}40.0${T}${T}"
+expect_eq "戻る人（日次）: 翌日も未確定は空欄" "$(grep '^2026-11-10' "$RTT")" "2026-11-10${T}5${T}${T}${T}${T}"
+expect_eq "戻る人（日次）は日付順・入れた日ごとに 1 行" "$(cut -f1 "$RTT" | tail -n +2 | tr '\n' ' ')" "2026-10-18 2026-10-20 2026-11-02 2026-11-05 2026-11-08 2026-11-10 "
+RTW="$RTD/週次まとめ.tsv"
+# 11/9 週（途中）の列 = 10/19〜11/15 に入れた日（10/20・11/02・11/05・11/08・11/10）。
+# 翌日: (8+3+4+0)/(20+10+10+4) = 15/44 = 34.1%（11/10 は未確定で外す）。7 日後: (4+0)/(20+10) = 13.3%（11/05・11/08・11/10 は外す）
+expect_eq "週次: 直近 4 週の重み付き合算（最新の週）" "$(grep '^翌日・7日後に戻る割合（直近4週）' "$RTW" | cut -f4)" "翌日 34.1%（15/44 人）・7日後 13.3%（4/30 人）"
+# 11/2 週の列 = 10/12〜11/08（10/18・10/20・11/02・11/05・11/08）。翌日 20/54 = 37.0%、7 日後 (2+4+0)/(10+20+10) = 15.0%
+expect_eq "週次: 前の週の列は 1 週ずらした 4 週" "$(grep '^翌日・7日後に戻る割合（直近4週）' "$RTW" | cut -f7)" "翌日 37.0%（20/54 人）・7日後 15.0%（6/40 人）"
+expect_eq "週次: 戻る人の行は表の最後に 1 行（既存の行の後ろ）" "$(tail -1 "$RTW" | cut -f1)" "翌日・7日後に戻る割合（直近4週）"
+expect_eq "週次: 基準・目安・前週比は空" "$(grep '^翌日・7日後に戻る割合' "$RTW" | cut -f2,3,5,6)" "${T}${T}${T}"
+expect_eq "週次: 既存の最後の行（プレイした人数）はそのまま 1 つ前" "$(tail -2 "$RTW" | head -1 | cut -f1)" "プレイした人数 柵越えおじさん"
+# いちばん古い週（10/12〜10/18）の列 = 9/21〜10/18 に入れた日（10/18 だけ）
+expect_eq "週次: いちばん古い週はその 4 週にある日だけ" "$(grep '^翌日・7日後に戻る割合' "$RTW" | awk -F'\t' '{print $(NF-2)}')" "翌日 50.0%（5/10 人）・7日後 20.0%（2/10 人）"
+"$PY" - "$TARGET" <<'PY'
+import datetime, importlib.util, sys
+spec = importlib.util.spec_from_file_location("aso_daily", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+rows = [{"date": "2026-11-10", "new_users": "5", "d1_users": "", "d7_users": ""}]
+D = datetime.date
+v1 = m.retention_weekly_value(rows, D(2026, 9, 1), D(2026, 9, 28))  # 入れた日が無い
+v2 = m.retention_weekly_value(rows, D(2026, 10, 19), D(2026, 11, 15))  # 翌日・7 日後とも未確定
+sys.exit(0 if (v1, v2) == ("", "") else 1)
+PY
+if [ "$?" -eq 0 ]; then ok "週次: 入れた日が無い・全部未確定の週は空"; else ng "週次: 入れた日が無い・全部未確定の週が空にならない"; fi
+
+# 2 回目: 取り直した日（11/10）だけ置き換わり、他の日は残る
+rtrun --ga4-from-json "$RTJ2" --today 2026-11-12 --no-sheets >/dev/null 2>&1
+expect_eq "取り直した日は上書き（11/10 の翌日が来た）" "$(grep '^2026-11-10,' "$RT/ga4/retention.csv" | tr -d '\r')" "2026-11-10,5,2,"
+expect_eq "取り直していない日は残る" "$(grep -c '^2026-' "$RT/ga4/retention.csv")" "6"
+
+# 失敗: 週次まとめの先頭に「取得失敗」、CSV は消さず、保存済みの数字でタブを作る
+cp "$RT/ga4/retention.csv" "$TMP/ret-keep.csv"
+rtrun --ga4-from-json "$RTBAD" --today 2026-11-12 --sheets-dump "$RTD" >"$TMP/rtlog" 2>&1
+expect_eq "戻る人の取得が失敗したら終了コード 1" "$?" "1"
+expect_eq "取得失敗は 1 行目（どの取得か = GA4（戻る人））" "$(head -1 "$RTW" | grep -c '^取得失敗: .* JST・GA4（戻る人） — ')" "1"
+if cmp -s "$TMP/ret-keep.csv" "$RT/ga4/retention.csv"; then ok "失敗しても retention.csv を消さない"; else ng "失敗で retention.csv が変わった"; fi
+expect_eq "失敗しても保存済みの数字でタブを作る" "$(grep '^2026-11-10' "$RTT" | cut -f3)" "2"
+# --no-ga4 では取らない（保存済みからタブだけ作る）
+"$PY" "$TARGET" --out-dir "$RT/aso" --ga4-out-dir "$RT/ga4" --no-fetch --no-ga4 --ga4-from-json "$RTBAD" --admob-history "$NOADMOB" --today 2026-11-12 --sheets-dump "$RTD" >/dev/null 2>&1
+expect_eq "--no-ga4 では戻る人も取らない（失敗にならない）" "$?" "0"
+
+# リクエストの組み立て: 入れた日ごと（firstSessionDate・DAILY・N=0〜7）・App Store 版の絞り込み・cohort 数で分割
+"$PY" - "$TARGET" <<'PY'
+import datetime, importlib.util, sys
+spec = importlib.util.spec_from_file_location("aso_daily", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+bad = []
+qs = m.retention_queries(datetime.date(2026, 10, 1), datetime.date(2026, 11, 25))  # 56 日
+if [len(q["cohortSpec"]["cohorts"]) for q in qs] != [28, 28]: bad.append("56 日が 28 個ずつに分かれていない")
+q = qs[0]
+c = q["cohortSpec"]["cohorts"][0]
+if c != {"name": "2026-10-01", "dimension": "firstSessionDate", "dateRange": {"startDate": "2026-10-01", "endDate": "2026-10-01"}}:
+    bad.append("cohort の定義が違う: %r" % c)
+if qs[1]["cohortSpec"]["cohorts"][-1]["name"] != "2026-11-25": bad.append("最後の cohort が違う")
+if q["cohortSpec"]["cohortsRange"] != {"granularity": "DAILY", "startOffset": 0, "endOffset": 7}: bad.append("cohortsRange が違う")
+if [d["name"] for d in q["dimensions"]] != ["cohort", "cohortNthDay"]: bad.append("次元が違う")
+if [x["name"] for x in q["metrics"]] != ["cohortActiveUsers", "cohortTotalUsers"]: bad.append("指標が違う")
+if any(x.get("dimensionFilter") != m.APPSTORE_FILTER for x in qs): bad.append("App Store 版の絞り込みが無い")
+if m.RETENTION_DAYS != 56: bad.append("期間が 8 週でない")
+t = m.table_requests(m.TAB_RETENTION, 9, m.tab_retention([])[0], 1, [])["addTable"]["table"]
+if t["tableId"] != "tbl_retention_daily" or [x["columnType"] for x in t["columnProperties"]] != ["DATE"] + ["DOUBLE"] * 5:
+    bad.append("戻る人（日次）の表の定義が違う")
+if m.TABS[:7] != [m.TAB_WEEKLY, m.TAB_ASO, m.TAB_GA4, m.TAB_GAMES, m.TAB_ADS, m.TAB_RANK, m.TAB_RANK_US] or m.TABS[7] != "戻る人（日次）":
+    bad.append("既存のタブの並びが変わった、または新しいタブが末尾に無い")
+print("; ".join(bad))
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" -eq 0 ]; then ok "cohort のリクエスト（DAILY・N=0〜7・絞り込み・28 個ずつ）・表の定義・タブの並び"; else ng "cohort のリクエスト・表の定義・タブの並びが仕様と違う"; fi
 
 echo
 echo "結果: ${PASS} 件成功 / ${FAIL} 件失敗"
