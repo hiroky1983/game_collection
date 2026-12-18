@@ -32,6 +32,7 @@ import GameSpeed
 import GameOldMaid
 import GameHearts
 import GameLudo
+import GameCatJam
 import GameSpider
 import GameChess
 import GameBlocks
@@ -55,7 +56,7 @@ private let hubOrder = [
     "gomoku", "ojisanpuzzle", "fruits", "2048", "shogi", "shiritori", "daifugo", "minesweeper",
     "spider", "blackjack", "runner", "anzan", "mahjong", "hanafuda", "go", "blocks",
     "concentration", "chess", "freecell", "fifteen",
-    "speed", "oldmaid", "hearts", "ludo",
+    "speed", "oldmaid", "hearts", "ludo", "catjam",
 ]
 
 @MainActor
@@ -69,7 +70,7 @@ private func makeRegistry() -> GameRegistry {
         MinesweeperModule(), SpiderModule(), BlackjackModule(), RunnerModule(), AnzanModule(),
         MahjongSolitaireModule(), HanafudaModule(), GoModule(), BlocksModule(), ConcentrationModule(),
         ChessModule(), FreeCellModule(), FifteenModule(),
-        SpeedModule(), OldMaidModule(), HeartsModule(), LudoModule(),
+        SpeedModule(), OldMaidModule(), HeartsModule(), LudoModule(), CatJamModule(),
     ])
 }
 
@@ -167,11 +168,12 @@ struct RecommendationTableTests {
         ("colorrelay",    ["daifugo", "poker", "concentration"]),
         ("fruits",        ["ojisanpuzzle", "2048", "blocks"]),
         ("dicecombo",     ["poker", "mahjong4", "ludo"]),
-        ("catpuzzle",     ["sudoku", "minesweeper", "ojisanpuzzle"]),
+        ("catpuzzle",     ["sudoku", "minesweeper", "catjam"]),
         ("speed",         ["oldmaid", "hearts", "solitaire"]),
         ("oldmaid",       ["speed", "concentration", "daifugo"]),
         ("hearts",        ["daifugo", "colorrelay", "oldmaid"]),
         ("ludo",          ["dicecombo", "hearts", "othello"]),
+        ("catjam",      ["fifteen", "catpuzzle", "ojisanpuzzle"]),
     ]
 
     @Test("全ゲームそれぞれ、未プレイのみのときは第1候補が出る")

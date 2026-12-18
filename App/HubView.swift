@@ -1205,6 +1205,7 @@ enum HubTileStyle {
         "chess": pink, "freecell": coral, "fifteen": teal, "ojisanpuzzle": yellow, "anzan": coral,
         "colorrelay": purple, "fruits": teal, "dicecombo": pink, "catpuzzle": teal,
         "speed": teal, "oldmaid": purple, "hearts": coral, "ludo": yellow,
+        "catjam": yellow,
     ]
 
     static func accent(for gameID: String) -> Color { Color(hex: accentHex[gameID] ?? coral) }

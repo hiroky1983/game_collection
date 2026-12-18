@@ -784,6 +784,29 @@ public extension HowToPlayGuide {
         ]
     ) }
 
+    /// ねこのおでかけ（#3569・v1.1.19）。図は `GameCatJam` 側で `illustrated(_:)` を使って差し込む。
+    static var catJam: HowToPlayGuide { HowToPlayGuide(
+        gameID: "catjam",
+        title: tr("ねこのおでかけの遊び方"),
+        lines: [
+            tr("ねこを指で上下左右に滑らせます。何マス動かしても 1 手です。"),
+            tr("壁ぎわで、同じ毛色・同じ幅ののれんの前に来たねこは、のれんをくぐってお庭へおでかけ。全部のねこが出たらクリアです。"),
+            tr("縁側では寝ているねこ、お座敷では 1 マスの子ねこが出てきます。"),
+        ],
+        hint: tr("ねこを同じ毛色ののれんへ"),
+        hintIcon: "pawprint.fill",
+        items: [
+            HowToPlayItem(tr("ねこは上下左右に滑ります。指で押したぶん進み、壁・家具・ほかのねこにぶつかったところで止まります。")),
+            HowToPlayItem(tr("のれんと同じ毛色で、幅もぴったり合うねこを、のれんに向かって押すと外へ出られます。")),
+            HowToPlayItem(tr("最短の手数で解くと★3つ。少し多めなら★2つ、解ければ★1つです。")),
+            HowToPlayItem(tr("寝ているねこは、ほかのねこを動かして手数が進むと起きます。子ねこは 1 マスなので、すき間をすり抜けられます。")),
+        ],
+        notes: [
+            tr("「戻す」は何度でも使えます。行き詰まったら戻してやり直せます。"),
+            tr("ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。"),
+        ]
+    ) }
+
     /// 四目並べ（#1738・企画倉庫）。図は `GameYonmoku` 側で `illustrated(_:)` を使って差し込む。
     static var yonmoku: HowToPlayGuide { HowToPlayGuide(
         gameID: "yonmoku",
@@ -1065,6 +1088,7 @@ public extension HowToPlayGuide {
         .yonmoku,
         .catPuzzle,
         .ludo,
+        .catJam,
     ] }
 }
 
