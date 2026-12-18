@@ -17,7 +17,7 @@ enum CatJamClearPhase: Equatable {
 ///
 /// 毛色ちがいの猫を上下左右へ滑らせ（何マスでも 1 手）、同じ毛色ののれんへ体の幅をそろえて押し込むと、
 /// 猫はのれんをくぐってお庭へ出て、伸びをしながら歩いて去っていく。全部の猫が出たら、
-/// みんながお庭に集まってひなたぼっこする場面のあとクリアのカード。60 面を 20 面ずつ 3 部屋に分け、
+/// みんながお庭に集まってひなたぼっこする場面のあとクリアのカード。面（いまは難しさの幅を見る 5 面）を 3 部屋に分け、
 /// 部屋ごとに仕掛け（ぐっすり寝ている猫・1 マスの子ねこ）が増える。
 public struct CatJamView: View {
     let services: GameServices
@@ -37,7 +37,7 @@ public struct CatJamView: View {
         self.services = services
         #if DEBUG
         // 動作確認用: `-catJamDebugStage 41` でその面から始める（記録は通常どおり）。
-        // 進み具合の保存（`CatJamProgress` の "catJamStage"）とは別のキーにして、指定の無いときは続きから。
+        // 進み具合の保存（`CatJamProgress` の `currentStageKey`）とは別のキーにして、指定の無いときは続きから。
         let requested = UserDefaults.standard.integer(forKey: "catJamDebugStage")
         _model = State(initialValue: CatJamModel(services: services, defaults: .standard,
                                                  stage: requested > 0 ? requested : nil))
@@ -65,6 +65,8 @@ public struct CatJamView: View {
                             .transition(.opacity)
                     }
                 }
+                // クリアは盤に重ねる共通のカードで示す（#1755・ほかのゲームと同じ大きさ・同じ置き方）。
+                // 載せる行は手数と★だけにして、盤の枠の中に収める。
                 .gameClearCard(isPresented: phase == .card, title: clearTitle, details: clearDetails,
                                primaryAction: nextStageAction)
                 .layoutPriority(1)
@@ -331,23 +333,15 @@ public struct CatJamView: View {
     // MARK: - クリアのカード
 
     private var clearTitle: String {
-        model.stage == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("クリア！")
+        model.stage == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("ステージ %lld クリア！", model.stage)
     }
 
+    /// クリアのカードの行。ほかのゲームと同じく 2 行（手数と★）だけにして、盤の枠の中に収める。
     private var clearDetails: [String] {
-        var lines = [
-            tr("ステージ %lld", model.stage),
+        [
             tr("手数 %1$lld（最短 %2$lld）", model.moves, model.minimumMoves),
             starsText(model.stars),
-            tr("集めた★ %1$lld / %2$lld", model.totalStars, CatJamStages.count * 3),
         ]
-        if model.improvedBest, model.bestMoves(for: model.stage) == model.moves, model.moves > model.minimumMoves {
-            lines.append(tr("この面のいちばん少ない手数を更新"))
-        }
-        if let next = CatJamStages.all.first(where: { $0.number == model.stage + 1 }), next.opensRoom {
-            lines.append(tr("次は新しい部屋「%@」", next.room.name))
-        }
-        return lines
     }
 
     private var nextStageAction: GameClearCard.PrimaryAction? {

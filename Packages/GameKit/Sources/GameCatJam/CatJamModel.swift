@@ -127,7 +127,7 @@ public final class CatJamModel {
     var hintsRemaining: Int { max(0, Self.freeHintsPerStage - hintsUsed) + adHints }
     var needsAdForHint: Bool { hintsRemaining == 0 }
 
-    /// 盤に 5 色以上いる（首輪の目印を出す）。
+    /// 盤に 2 色以上いる（首輪の目印を出す）。
     var showsCharms: Bool { board.coatCount >= CatJamArt.charmCoatThreshold }
 
     // MARK: - 操作

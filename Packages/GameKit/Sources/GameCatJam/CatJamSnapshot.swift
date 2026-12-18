@@ -15,9 +15,13 @@ public struct CatJamSnapshot: Codable, Equatable, Sendable {
     public var hintsUsed: Int
     /// この面で広告から足したヒントの残り。
     public var adHints: Int
+    /// 保存したときの盤の目印（`CatJamStage.fingerprint`）。面の表を作り直して同じ番号の盤が替わったら合わないので、
+    /// 古い続きを別の盤に当てはめない。目印の無い古い中断データ（表を作り直す前のもの）も続きにしない。
+    public var boardID: UInt64?
 
     public init(stage: Int, positions: [Int], history: [[Int]], moves: Int, elapsedSeconds: Int,
-                hintsUsed: Int, adHints: Int) {
+                hintsUsed: Int, adHints: Int, boardID: UInt64? = nil) {
+        self.boardID = boardID ?? CatJamStages.all.first { $0.number == stage }?.fingerprint
         self.stage = stage
         self.positions = positions
         self.history = history
@@ -43,7 +47,9 @@ public struct CatJamSnapshot: Codable, Equatable, Sendable {
     /// 復元した盤。面が無い・形が合わない・解けている・1 手も動かしていないなら nil。
     var restoredBoard: CatJamBoard? {
         guard (1...CatJamStages.count).contains(stage), moves > 0, history.count == moves else { return nil }
-        let start = CatJamStages.stage(stage).board
+        let spec = CatJamStages.stage(stage)
+        guard boardID == spec.fingerprint else { return nil }
+        let start = spec.board
         guard let board = Self.board(start, positions: positions, turn: moves), !board.isCleared else { return nil }
         // 履歴も全部その面の正しい盤であること（壊れていたら「戻す」で崩れるので、続きにしない）。
         for (turn, entry) in history.enumerated() where Self.board(start, positions: entry, turn: turn) == nil {

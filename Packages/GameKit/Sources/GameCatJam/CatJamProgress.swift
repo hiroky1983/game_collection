@@ -4,8 +4,10 @@ import Foundation
 ///
 /// 開ける面は「クリアした面の最大 + 1」まで（1 面目は最初から）。★は最短手数と比べてその場で出すので、手数だけを持つ。
 struct CatJamProgress {
-    static let bestMovesKey = "catJamBestMoves"
-    static let currentStageKey = "catJamStage"
+    /// 面の表を作り直して、同じ番号の面が別の盤になったら、キーの版を上げる（古い盤の手数で★を出さない）。
+    /// v2: 2026-12-19 に 60 面から難しさの幅を見る 5 面にした（v1.1.19 の TestFlight 版で遊んだ記録は使わない）。
+    static let bestMovesKey = "catJamBestMoves.v2"
+    static let currentStageKey = "catJamStage.v2"
 
     private let defaults: UserDefaults
 

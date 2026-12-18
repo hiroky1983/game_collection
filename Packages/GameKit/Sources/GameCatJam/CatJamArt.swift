@@ -69,8 +69,8 @@ enum CatJamArt {
     /// チャームの直径（1 マスの大きさから）。小さい画面でも形が読めるよう 11pt を下限にする。
     static func charmDiameter(cell: CGFloat) -> CGFloat { max(11, cell * 0.34) }
 
-    /// 首輪の目印を出し始める毛色の数（5 色目から）。
-    static let charmCoatThreshold = 5
+    /// 首輪の目印を出し始める毛色の数。色だけで見分けにくいので、2 色の盤から出す（会長 2026-12-19）。
+    static let charmCoatThreshold = 2
 }
 
 extension CatJamCoat {
@@ -91,22 +91,23 @@ extension CatJamCoat {
         switch self {
         case .gray: tr("サバ白")
         case .kuro: tr("黒")
-        case .cream: tr("クリーム")
-        case .choco: tr("チョコ")
+        case .cream: tr("レモン")
+        case .choco: tr("さくら")
         case .chatora: tr("茶トラ")
         case .blue: tr("ブルー")
         }
     }
 
-    /// のれんと座布団の色（毛の色の中ほど）。
+    /// のれんと座布団の色（毛の色の中ほど）。色合い（黄・橙・桃・青）と明るさ（黒・灰）をはっきり離す。
+    /// `choco` は茶色をやめて桜色にした（case 名は盤のデータに合わせてそのまま）。
     var doorColor: Color {
         switch self {
         case .gray: Color(hex: 0x8F8C8A)
         case .kuro: Color(hex: 0x2E2A30)
-        case .cream: Color(hex: 0xE6C185)
-        case .choco: Color(hex: 0x744830)
-        case .chatora: Color(hex: 0xE5832B)
-        case .blue: Color(hex: 0x6C84AE)
+        case .cream: Color(hex: 0xE9B92C)
+        case .choco: Color(hex: 0xE0789E)
+        case .chatora: Color(hex: 0xDD5A14)
+        case .blue: Color(hex: 0x3570D4)
         }
     }
 
@@ -281,7 +282,7 @@ struct CatJamFurnitureView: View {
 }
 
 /// 壁ののれん（毛色の布）。`along` は壁沿いの長さ、`depth` は壁の厚み。
-/// のれんの切れ目は壁と直角に入れ、真ん中に肉球（5 色以上の盤では首輪と同じ形の目印）を出す。
+/// のれんの切れ目は壁と直角に入れ、真ん中に肉球（2 色以上の盤では首輪と同じ形の目印）を出す。
 /// 猫がくぐるたびに `flutter` が増え、布がふわっと外へふくらんで戻る（Reduce Motion では揺らさない）。
 struct CatJamDoorView: View {
     let door: CatJamDoor

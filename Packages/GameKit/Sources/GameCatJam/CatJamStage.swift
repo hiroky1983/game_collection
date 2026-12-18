@@ -38,6 +38,25 @@ struct CatJamStage: Hashable, Sendable {
 
     /// 部屋の最初の面（仕掛けの紹介を出す）か。
     var opensRoom: Bool { room.firstStage == number }
+
+    /// 盤の中身から作る目印（行・のれん・ぐっすり猫。面の番号は入れない）。中断データに残し、面の表を作り直して
+    /// 同じ番号の盤が替わったときは、古い続きを別の盤に当てはめない（`CatJamSnapshot.restoredBoard`）。
+    /// 起動のたびに変わらないよう、Swift の `Hasher`（起動ごとに種が変わる）ではなく FNV-1a で数える。
+    var fingerprint: UInt64 {
+        var text = rows.joined(separator: "/")
+        for door in doors {
+            text += "|\(door.side)\(door.offset)w\(door.width)\(door.coat.letter)"
+        }
+        for (cell, wake) in sleepers.sorted(by: { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }) {
+            text += "|z\(cell.row),\(cell.column):\(wake)"
+        }
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 0x0000_0100_0000_01B3
+        }
+        return hash
+    }
 }
 
 extension CatJamStages {
@@ -58,25 +77,23 @@ enum CatJamRating {
     }
 }
 
-/// 部屋（20 面ごとに替わる）。部屋ごとに床と壁の色・お庭の色と、その部屋から増える仕掛けが決まる。
+/// 部屋（面の表 `CatJamStages.roomFirstStages` の区切りで替わる）。部屋ごとに床と壁の色・お庭の色と、
+/// その部屋から増える仕掛けが決まる。
 enum CatJamRoom: Int, CaseIterable, Sendable {
-    /// 1〜20 面。のれんと猫だけ。
+    /// のれんと猫だけ。
     case livingRoom
-    /// 21〜40 面。ぐっすり猫（何手か経つまで起きない）が増える。
+    /// ぐっすり猫（何手か経つまで起きない）が増える。
     case engawa
-    /// 41〜60 面。子ねこ（1 マス）が増える。
+    /// 子ねこ（1 マス）が増える。
     case zashiki
 
-    /// 1 部屋の面数。
-    static let stagesPerRoom = 20
-
     init(stage: Int) {
-        let index = max(0, (stage - 1) / Self.stagesPerRoom)
+        let index = CatJamStages.roomFirstStages.lastIndex { $0 <= stage } ?? 0
         self = Self(rawValue: min(index, Self.allCases.count - 1)) ?? .livingRoom
     }
 
     /// 部屋の最初の面（仕掛けの紹介を出す面）。
-    var firstStage: Int { rawValue * Self.stagesPerRoom + 1 }
+    var firstStage: Int { CatJamStages.roomFirstStages[rawValue] }
 
     var name: String {
         switch self {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 猫の毛色（会長の猫の色違い）。並びは盤の文字の `g k c h t b` と同じ。5 色目から首輪の目印を出す。
+/// 猫の毛色（会長の猫の色違い）。並びは盤の文字の `g k c h t b` と同じ。2 色以上の盤では首輪の目印を出す（色が近くても形で見分けられる）。
 enum CatJamCoat: Int, CaseIterable, Hashable, Sendable {
     /// サバ白（会長の猫そのままの毛色）。
     case gray
@@ -137,7 +137,7 @@ struct CatJamBoard: Hashable, Sendable {
 
     var isCleared: Bool { positions.allSatisfy { $0 == nil } }
     var remainingCats: Int { positions.count { $0 != nil } }
-    /// 盤に出てくる毛色の数（5 色以上なら首輪の目印を出す）。
+    /// 盤に出てくる毛色の数（2 色以上なら首輪の目印を出す）。
     var coatCount: Int { Set(cats.map(\.coat)).count }
     /// いちばん遅く起きる猫の起きる手数（ソルバーの状態は手数をここで頭打ちにする）。
     var latestWake: Int { cats.map(\.wakeAfter).max() ?? 0 }
