@@ -29,6 +29,7 @@ import GameMancala
 import GameSpeed
 import GameTsunagi
 import GameYonmoku
+import GameLudo
 import GameHomerun
 import GameOjisanPuzzle
 import GameSpider
@@ -80,6 +81,7 @@ private func makeHubGameIDs() -> Set<String> {
         AkariKeshiModule(),
         TsunagiModule(),
         YonmokuModule(),
+        LudoModule(),
     ]
     return Set(GameRegistry(modules).modules.map(\.id))
 }
@@ -513,7 +515,7 @@ struct GameAnalyticsTests {
 
     @Test("送信対象の gameID はハブの登録内容と一致する")
     func allowedGameIDsMatchHub() {
-        #expect(hubGameIDs.count == 33, "ハブに並ぶゲームは33本（企画倉庫の四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
+        #expect(hubGameIDs.count == 34, "ハブに並ぶゲームは34本（企画倉庫のルドー #3376・四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
         // 各 Model が使う gameID と、ハブのモジュールの id が食い違っていないこと。
         // 食い違うと、そのゲームのイベントだけ丸ごと捨てられて気付けない。
         let (services, spy) = makeServices()
@@ -1036,6 +1038,15 @@ struct AllGamesAnalyticsTests {
         let model = BackgammonModel(services: services, cpuDelay: .zero, seed: 7)
         model.resign()
         expectOnePair(spy, gameID: "backgammon")
+        #expect(spy.ends.first?.result == .loss)
+    }
+
+    @Test("ルドー: 開いた時点で開始・投了で終局（loss）")
+    func ludo() {
+        let (services, spy) = makeServices()
+        let model = LudoModel(services: services, cpuDelay: .zero, seed: 7)
+        model.resign()
+        expectOnePair(spy, gameID: "ludo")
         #expect(spy.ends.first?.result == .loss)
     }
 
