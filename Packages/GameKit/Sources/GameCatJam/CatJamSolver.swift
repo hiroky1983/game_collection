@@ -40,9 +40,13 @@ enum CatJamSolver {
             return key
         }
         func decode(_ key: Key) -> [Int] {
-            (0..<count).map { index in
-                index < 10 ? Int((key.low >> UInt64(index * 6)) & 63) : Int((key.high >> UInt64((index - 10) * 6)) & 63)
+            var positions = [Int](repeating: 0, count: count)
+            for index in 0..<count {
+                let word: UInt64 = index < 10 ? key.low : key.high
+                let shift = UInt64((index < 10 ? index : index - 10) * 6)
+                positions[index] = Int((word >> shift) & 63)
             }
+            return positions
         }
         func estimate(_ positions: [Int]) -> Int {
             var total = 0
