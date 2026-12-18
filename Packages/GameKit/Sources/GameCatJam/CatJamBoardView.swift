@@ -10,10 +10,10 @@ struct CatJamBoardView: View {
     /// 広告を見ている間などは触らせない。
     let isLocked: Bool
 
-    /// ドラッグ中の猫・決まった軸・ずらした量（pt。動ける幅で止める）。
-    @State private var dragging: Int?
-    @State private var dragAxis: CatJamAxis?
-    @State private var dragOffset: CGFloat = 0
+    /// ドラッグ中の猫とずれ。指の動き（ずれ）は盤の本体から読まない（`CatJamDragState`）。
+    @State private var drag = CatJamDragState()
+    /// 指が触れている間。指が途中で奪われてドラッグが終わらなかったときに、猫を元へ戻すのに使う。
+    @GestureState private var isTouching = false
     /// お庭を歩いている猫（出た順）。歩き終えたら外す。
     @State private var walkers: [Walker] = []
     /// のれんごとの、くぐった回数（揺らす合図）。
@@ -118,8 +118,12 @@ struct CatJamBoardView: View {
         }
         .onChange(of: model.stageSerial) {
             walkers = []
-            dragging = nil
-            dragOffset = 0
+            drag.reset()
+        }
+        .onChange(of: isTouching) { _, touching in
+            // 離したのに `onEnded` が来なかった（電話・通知などで指が奪われた）ときは、猫を元へ戻す。
+            guard !touching, drag.cat != nil else { return }
+            play(nil) { drag.reset() }
         }
     }
 
@@ -220,8 +224,7 @@ struct CatJamBoardView: View {
             x += CGFloat(departure.direction.columnStep) * out
             y += CGFloat(departure.direction.rowStep) * out
         }
-        let isDragging = dragging == index
-        let shift = isDragging ? dragOffset : 0
+        let isDragging = drag.cat == index
         let sleeping = model.board.positions[index] == nil ? 0 : model.board.turnsUntilAwake(index)
         return CatJamCatView(coat: cat.coat, axis: cat.axis, length: cat.length, cell: m.cell,
                              showsCharm: model.showsCharms, sleepingTurns: sleeping,
@@ -254,7 +257,8 @@ struct CatJamBoardView: View {
             .accessibilityAction(named: tr("下へ")) { accessibleSlide(index, .down) }
             .accessibilityAction(named: tr("左へ")) { accessibleSlide(index, .left) }
             .accessibilityAction(named: tr("右へ")) { accessibleSlide(index, .right) }
-            .offset(x: dragAxis == .horizontal ? shift : 0, y: dragAxis == .vertical ? shift : 0)
+            // 指についてくるずれは、この小さな modifier だけが読む（盤の本体は指の動きで描き直さない）。
+            .modifier(CatJamDragShift(drag: drag, cat: index))
             .position(x: x, y: y)
             .zIndex(isDragging ? 2 : (departure == nil ? 1 : 0))
     }
@@ -330,81 +334,68 @@ struct CatJamBoardView: View {
         axis == .horizontal ? (.left, .right) : (.up, .down)
     }
 
-    private struct Limits {
-        var low: CGFloat = 0
-        var high: CGFloat = 0
-        var reachLow = 0
-        var reachHigh = 0
-        var exitLow = false
-        var exitHigh = false
-    }
-
-    /// `cat` を `axis` に沿って動かせる幅（マス。外へ出られる向きは + 0.7 マス、のれんへ頭を入れるところまで）。
-    /// 動けない向きにも少しだけ引ける（ぶつかる手ごたえ）。
-    private func dragLimits(_ cat: Int, _ axis: CatJamAxis) -> Limits {
+    /// `cat` が `axis` に沿って動ける幅（つかんだときに 1 回だけ数える）。
+    private func room(_ cat: Int, _ axis: CatJamAxis) -> CatJamDrag.Room {
         guard let grid = model.board.occupancy(), model.board.isAwake(cat) else {
-            return Limits(low: -0.12, high: 0.12)
+            return CatJamDrag.Room(isAwake: false)
         }
         let (negative, positive) = directions(axis)
-        var limits = Limits()
-        limits.reachLow = model.board.reach(cat, negative, grid: grid)
-        limits.reachHigh = model.board.reach(cat, positive, grid: grid)
-        limits.exitLow = model.board.exitDoor(cat, negative, grid: grid) != nil
-        limits.exitHigh = model.board.exitDoor(cat, positive, grid: grid) != nil
-        limits.low = -(CGFloat(limits.reachLow) + (limits.exitLow ? 0.7 : 0.12))
-        limits.high = CGFloat(limits.reachHigh) + (limits.exitHigh ? 0.7 : 0.12)
-        return limits
+        return CatJamDrag.Room(reachLow: model.board.reach(cat, negative, grid: grid),
+                               reachHigh: model.board.reach(cat, positive, grid: grid),
+                               exitLow: model.board.exitDoor(cat, negative, grid: grid) != nil,
+                               exitHigh: model.board.exitDoor(cat, positive, grid: grid) != nil)
     }
 
+    /// 猫のドラッグ。指を動かしている間は猫が指の位置にそのままつき（ぶつかる所でゴムのように止まる）、
+    /// 離したら一番近いマスへ、速く弾いたら勢いのまま端まで（合うのれんがあれば外まで）滑る。判定は `CatJamDrag`。
     private func dragGesture(_ cat: CatJamCat, cell: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 4, coordinateSpace: .global)
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .updating($isTouching) { _, touching, _ in touching = true }
             .onChanged { value in
-                if dragging != cat.id {
-                    dragging = cat.id
-                    dragAxis = nil
+                // 2 本目の指: ほかの猫をつかんでいる間は何もしない（つかんでいる猫を横取りしない）。
+                if let held = drag.cat, held != cat.id { return }
+                if drag.cat == nil {
+                    drag.rooms = [.horizontal: room(cat.id, .horizontal), .vertical: room(cat.id, .vertical)]
+                    drag.axis = nil
+                    drag.cat = cat.id
                 }
-                // 最初に大きく動いた向きで軸を決め、そのドラッグの間は変えない。
-                if dragAxis == nil {
-                    let w = abs(value.translation.width), h = abs(value.translation.height)
-                    guard max(w, h) > 8 else { return }
-                    dragAxis = w >= h ? .horizontal : .vertical
+                let translation = value.translation
+                if let axis = drag.axis {
+                    // 斜めに動き出して軸を取り違えたら、猫がまだほとんど動いていないうちに選び直す。
+                    let along = (axis == .horizontal ? translation.width : translation.height) / cell
+                    let across = (axis == .horizontal ? translation.height : translation.width) / cell
+                    if CatJamDrag.shouldSwitchAxis(along: along, across: across) {
+                        drag.axis = axis == .horizontal ? .vertical : .horizontal
+                    }
+                } else {
+                    drag.axis = CatJamDrag.axis(for: translation)
                 }
-                guard let axis = dragAxis else { return }
-                let limits = dragLimits(cat.id, axis)
-                let along = axis == .horizontal ? value.translation.width : value.translation.height
-                dragOffset = min(max(along, limits.low * cell), limits.high * cell)
+                guard let axis = drag.axis, let room = drag.rooms[axis] else { return }
+                let along = (axis == .horizontal ? translation.width : translation.height) / cell
+                let shift = CatJamDrag.follow(along, room: room) * cell
+                drag.offset = axis == .horizontal ? CGSize(width: shift, height: 0) : CGSize(width: 0, height: shift)
             }
             .onEnded { value in
-                guard let axis = dragAxis else {
-                    dragging = nil
-                    dragOffset = 0
+                guard drag.cat == cat.id else { return }
+                guard let axis = drag.axis, let room = drag.rooms[axis] else {
+                    play(nil) { drag.reset() }
                     return
                 }
-                let limits = dragLimits(cat.id, axis)
-                let (negative, positive) = directions(axis)
-                let moved = dragOffset / cell
                 let pulled = (axis == .horizontal ? value.translation.width : value.translation.height) / cell
-                var move: (CatJamDirection, Int)?
-                if limits.exitHigh, moved > CGFloat(limits.reachHigh) + 0.3 {
-                    move = (positive, limits.reachHigh + 1)
-                } else if limits.exitLow, moved < -(CGFloat(limits.reachLow) + 0.3) {
-                    move = (negative, limits.reachLow + 1)
-                } else {
-                    let delta = Int(moved.rounded())
-                    let clamped = min(max(delta, -limits.reachLow), limits.reachHigh)
-                    if clamped > 0 { move = (positive, clamped) } else if clamped < 0 { move = (negative, -clamped) }
-                }
-                if move == nil, abs(pulled) > 0.45 {
-                    // 半マス以上引いたのに動けなかった（壁・家具・猫に当たった、寝ている）。
+                let speed = (axis == .horizontal ? value.velocity.width : value.velocity.height) / cell
+                let (negative, positive) = directions(axis)
+                switch CatJamDrag.resolve(pulled: pulled, velocity: speed, room: room) {
+                case .stay:
+                    play(nil) { drag.reset() }
+                case .bump:
+                    // 動けない向きへ引いた（壁・家具・猫に当たった、寝ている）。
                     model.bump(cat.id)
-                    if !model.board.isAwake(cat.id) {
+                    if !room.isAwake {
                         AccessibilityNotification.Announcement(tr("ぐっすり寝ていて、まだ動かない")).post()
                     }
-                }
-                play(move.map { (cat: cat.id, direction: $0.0, distance: $0.1) }) {
-                    dragging = nil
-                    dragOffset = 0
-                    dragAxis = nil
+                    play(nil) { drag.reset() }
+                case .slide(let isPositive, let distance):
+                    play((cat: cat.id, direction: isPositive ? positive : negative, distance: distance)) { drag.reset() }
                 }
             }
     }
@@ -456,5 +447,16 @@ struct CatJamBoardView: View {
         let place = tr("%1$lld 行目・%2$lld 列目から", origin.row + 1, origin.column + 1)
         let wait = model.board.turnsUntilAwake(cat.id)
         return wait > 0 ? tr("%1$@。ぐっすり寝ていて、あと %2$lld 手で起きる", place, wait) : place
+    }
+}
+
+/// ドラッグ中の猫を指の位置までずらす。ずれ（`CatJamDragState.offset`）を読むのはここだけにして、
+/// 指が動くたびに描き直すのを、この猫のずらしだけに閉じ込める。
+private struct CatJamDragShift: ViewModifier {
+    let drag: CatJamDragState
+    let cat: Int
+
+    func body(content: Content) -> some View {
+        content.offset(drag.cat == cat ? drag.offset : .zero)
     }
 }

@@ -55,21 +55,26 @@ public struct CatJamView: View {
     public var body: some View {
         VStack(spacing: 10) {
             statusBar
-            CatJamBoardView(model: model, isLocked: hintRescue.isWatching)
-                .overlay {
-                    if case .garden(let start) = phase {
-                        CatJamGardenScene(room: model.room,
-                                          cats: model.board.cats.map { (coat: $0.coat, isKitten: $0.isKitten) },
-                                          start: start) { finishGarden() }
-                            .padding(6)
-                            .transition(.opacity)
+            // クリアのカードは盤だけでなく下の操作の段まで広げて重ねる（盤の枠だけだとカードが入りきらず、
+            // 中でスクロールしてしまう）。
+            VStack(spacing: 10) {
+                CatJamBoardView(model: model, isLocked: hintRescue.isWatching)
+                    .overlay {
+                        if case .garden(let start) = phase {
+                            CatJamGardenScene(room: model.room,
+                                              cats: model.board.cats.map { (coat: $0.coat, isKitten: $0.isKitten) },
+                                              start: start) { finishGarden() }
+                                .padding(6)
+                                .transition(.opacity)
+                        }
                     }
-                }
-                .gameClearCard(isPresented: phase == .card, title: clearTitle, details: clearDetails,
-                               primaryAction: nextStageAction)
-                .layoutPriority(1)
-            messageLine
-            controls
+                    .layoutPriority(1)
+                messageLine
+                controls
+            }
+            .gameClearCard(isPresented: phase == .card, title: clearTitle, details: clearDetails,
+                           primaryAction: nextStageAction)
+            .layoutPriority(1)
             HowToPlayHint(.catJam, playLog: services.playLog)
             Spacer(minLength: 0)
             BannerSlot(ads: services.ads)
