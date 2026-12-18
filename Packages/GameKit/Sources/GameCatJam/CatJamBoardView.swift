@@ -123,11 +123,6 @@ struct CatJamBoardView: View {
             walkers = []
             drag.reset()
         }
-        .onChange(of: model.board) {
-            // つかんでいる間に盤が変わった（「戻す」など）ら、つかんだときに数えた動ける幅が古くなる。離してつかみ直させる。
-            guard drag.cat != nil else { return }
-            drag.reset()
-        }
         .onChange(of: isTouching) { _, touching in
             // 離したのに `onEnded` が来なかった（電話・通知などで指が奪われた）ときは、猫を元へ戻す。
             guard !touching, drag.cat != nil else { return }
