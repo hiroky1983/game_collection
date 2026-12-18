@@ -27,7 +27,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -X) method="$2"; shift 2 ;;
     --jq) jqexpr="$2"; shift 2 ;;
-    -f|-F) fields="${fields} $2"; shift 2 ;;
+    -f|-F) v="$2"; case "$v" in *=@*) v="${v%%=@*}=$(cat "${v#*=@}")" ;; esac; fields="${fields} $v"; shift 2 ;;
     *) path="$1"; shift ;;
   esac
 done
@@ -39,7 +39,7 @@ if [ "$method" != GET ]; then
       t="${fields#* title=}"
       jq --arg t "$t" '. + [{number: 99, title: $t, state: "open"}]' "$FIX/milestones.json" >"$FIX/m.tmp" \
         && mv "$FIX/m.tmp" "$FIX/milestones.json" ;;
-    */issues/*/comments) ;;
+    */issues/*/comments) [ -f "$FIX/comment-fail" ] && exit 1 ;;
     */issues/*) n="${path##*/}"; [ -f "$FIX/patch-fail-$n" ] && exit 1 ;;
   esac
   echo '{}'
@@ -53,7 +53,10 @@ case "$path" in
   *) exit 1 ;;
 esac
 [ -f "$f" ] || { echo "gh: not found" >&2; exit 1; }
-jq -r "$jqexpr" "$f"
+# 1 ページ 100 件で切り出す（page が無ければ全部）
+page=1
+case "$path" in *page=*) page="${path##*page=}"; page="${page%%&*}" ;; esac
+case "$path" in *per_page=*) jq -r --argjson p "$page" ".[((\$p - 1) * 100):(\$p * 100)] | $jqexpr" "$f" ;; *) jq -r "$jqexpr" "$f" ;; esac
 EOF
 chmod +x "$TMP/bin/gh"
 
@@ -76,7 +79,7 @@ JSON
 }
 
 run() {  # run <公開版> → RC と calls
-  PATH="$TMP/bin:$PATH" PREP_NEXT_STORE_VERSION="$1" bash "$TARGET" 2>"$TMP/err"
+  PATH="$TMP/bin:$PATH" PREP_NEXT_STORE_VERSION="$1" PREP_NEXT_STATE_DIR="$FIX/state" bash "$TARGET" 2>"$TMP/err"
   RC=$?
 }
 has_call() { grep -Fq -- "$1" "$FIX/calls"; }
@@ -148,6 +151,38 @@ reset_fix tagfail; rm -f "$FIX/tags.json"; run 1.1.17
 if [ "$RC" = 1 ] && [ ! -s "$FIX/calls" ]; then
   ok "タグを取れなければ推測で進めず 1"
 else ng "タグを取れなければ 1（rc=$RC / $(cat "$FIX/calls")）"; fi
+
+# 報告の送り直し: 移した後にコメントが送れなくても、次の周回で先に送る
+reset_fix commentfail; touch "$FIX/comment-fail"; run 1.1.17
+if [ "$RC" = 1 ] && has_call "issues/1821 milestone=99" && [ -f "$FIX/state/v1.1.17.pending" ]; then
+  ok "コメントを送れなければ報告を控えて 1"
+else ng "コメントを送れなければ報告を控えて 1（rc=$RC / $(cat "$FIX/calls") / $(ls "$FIX/state" 2>&1)）"; fi
+rm -f "$FIX/comment-fail"; echo '[]' >"$FIX/open-21.json"; : >"$FIX/calls"; run 1.1.17
+if [ "$RC" = 0 ] && [ "$(calls_count 'issues/3456/comments')" = 1 ] && grep -F 'issues/3456/comments' "$FIX/calls" | grep -Fq '3 件' \
+  && ! has_call "PATCH" && [ ! -f "$FIX/state/v1.1.17.pending" ]; then
+  ok "次の周回で、移動が済んでいても控えた報告を送る"
+else ng "次の周回で控えた報告を送る（rc=$RC / $(cat "$FIX/calls") / $(cat "$TMP/err")）"; fi
+
+# 移せない Issue が続いても、同じ報告は 2 回送らない
+reset_fix repeatfail
+echo '[{"number":21,"title":"v1.1.17","state":"closed"},{"number":30,"title":"v1.1.18","state":"open"}]' >"$FIX/milestones.json"
+echo '[{"number":3496,"title":"[v1.1.17] 神経衰弱: はみ出し","labels":[]}]' >"$FIX/open-21.json"
+touch "$FIX/patch-fail-3496"; run 1.1.17; first=$(calls_count 'issues/3456/comments'); : >"$FIX/calls"; run 1.1.17
+if [ "$RC" = 1 ] && [ "$first" = 1 ] && has_call "PATCH repos/hiroky1983/game_collection/issues/3496" \
+  && [ "$(calls_count 'issues/3456/comments')" = 0 ]; then
+  ok "移せない Issue は毎周回試すが、同じ報告は 2 回送らない"
+else ng "同じ報告は 2 回送らない（rc=$RC / first=$first / $(cat "$FIX/calls")）"; fi
+
+# 一覧が 100 件を超えても、2 ページ目以降の公開版・Issue を見落とさない
+reset_fix paging
+jq -n '[range(0; 150) | {number: (1000 + .), title: "古い版 \(.)", state: "closed"}]
+  + [{number: 21, title: "v1.1.17", state: "closed"}]' >"$FIX/milestones.json"
+jq -n '[range(0; 130) | {number: (5000 + .), title: "[v1.1.17] 残り \(.)", labels: []}]' >"$FIX/open-21.json"
+run 1.1.17
+if [ "$RC" = 0 ] && has_call "POST repos/hiroky1983/game_collection/milestones title=v1.1.18" \
+  && [ "$(calls_count '^PATCH')" = 130 ] && has_call "issues/5129 milestone=99 title=[v1.1.18] 残り 129"; then
+  ok "マイルストーンも Issue も 2 ページ目以降まで読む"
+else ng "2 ページ目以降まで読む（rc=$RC / PATCH=$(calls_count '^PATCH') / $(cat "$TMP/err")）"; fi
 
 echo
 echo "結果: ${PASS} ok / ${FAIL} NG"

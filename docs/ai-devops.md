@@ -1020,7 +1020,8 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
   「ローカルで回していたときと同じ運用を」）: App Store で公開した版について、仕事7 が main への取り込みとタグ `vX.Y.Z` を
   済ませたら、次の版のマイルストーン（公開版より大きいオープンな版が無ければ 3 つ目の数を 1 増やした版）を作り、公開版の
   マイルストーンに残ったオープンな Issue（`ops:chairman` を除く）をそこへ移してタイトルの `[vX.Y.Z]` を書き換える。
-  結果は公開版の `ops:chairman` Issue に 1 回コメントする。v1.1.17 の公開後にローカルのエージェントが手でしていたこと。
+  結果は公開版の `ops:chairman` Issue に 1 回コメントする（送る前に `~/.asobiba-duty/next-version/` へ控え、送れなければ
+  次の周回で先に送り直す。同じ中身は 2 回送らない）。v1.1.17 の公開後にローカルのエージェントが手でしていたこと。
 - **止め方**: `Scripts/auto-ship/config.json` の `enabled` を `false` にすれば、次の版から従来の会長依頼に戻る。
 - **費用**: 0 円（Apple の API・GA4 の読み取りだけ）。課金・広告・契約・ユーザー管理の操作はしない。
 - **未検証**: 実際の App Store Connect に対しては、`submit_review` の提出（dry_run でない側）と段階的リリースの一時停止を

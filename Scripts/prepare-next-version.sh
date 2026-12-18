@@ -17,19 +17,36 @@
 #   移す Issue = マイルストーン `v<公開版>` のオープンな Issue のうち `ops:chairman` の付いていないもの（PR は移さない）。
 #           マイルストーンを次の版へ付け替え、タイトルの先頭の `[v<公開版>]` を `[v<次の版>]` に書き換える
 #   何かしたら、公開版の `ops:chairman` Issue（閉じていてもよい）に結果を 1 回コメントする。何度呼んでも同じ結果になる。
+#           コメントは送る前に状態ディレクトリへ控え、送れなかったら次の周回で先に送り直す（移動が済んでいても報告は残る）。
+#           直前に送ったものと同じ中身（移せない Issue が続いているだけ）なら送らない。一覧はすべてのページを読む。
 #
 # 使い方: Scripts/prepare-next-version.sh
 # 終了コード: 0 = 済んだ・することが無い / 1 = 判定できない・途中で失敗した（推測で進めない）
 # 環境変数: PREP_NEXT_REPO（既定 hiroky1983/game_collection）/ PREP_NEXT_APP_ID（既定 6781719499）
 #           PREP_NEXT_STORE_VERSION（テスト用。App Store を見ずにこの版を公開版とする）
+#           PREP_NEXT_STATE_DIR（既定 ~/.asobiba-duty/next-version。送る前の報告と直前に送った報告を置く）
 set -uo pipefail
 
 REPO="${PREP_NEXT_REPO:-hiroky1983/game_collection}"
 APP_ID="${PREP_NEXT_APP_ID:-6781719499}"
+STATE_DIR="${PREP_NEXT_STATE_DIR:-$HOME/.asobiba-duty/next-version}"
 
 log() { echo "prepare-next-version: $*" >&2; }
 fail() { log "$*"; exit 1; }
 valid_version() { printf '%s' "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; }
+# gh_all <パス（? 付き）> → すべてのページを 1 つの配列にした JSON。1 ページ 100 件に満たなければ最後のページ
+gh_all() {
+  local all='[]' p n page=1
+  while :; do
+    p=$(gh api "$1&per_page=100&page=${page}" 2>/dev/null) || return 1
+    all=$(jq -n --argjson a "$all" --argjson b "$p" '$a + $b' 2>/dev/null) || return 1
+    n=$(printf '%s' "$p" | jq 'length' 2>/dev/null) || return 1
+    [ "$n" -ge 100 ] || break
+    page=$((page + 1))
+    [ "$page" -le 50 ] || return 1
+  done
+  printf '%s' "$all"
+}
 
 if [ -n "${PREP_NEXT_STORE_VERSION:-}" ]; then
   PUB="$PREP_NEXT_STORE_VERSION"
@@ -48,12 +65,37 @@ if ! printf '%s\n' "$TAGS" | grep -Fqx "refs/tags/v${PUB}"; then
   exit 0
 fi
 
-MS_JSON=$(gh api "repos/${REPO}/milestones?state=all&per_page=100" 2>/dev/null) || fail "マイルストーンを取得できません"
+MS_JSON=$(gh_all "repos/${REPO}/milestones?state=all") || fail "マイルストーンを取得できません"
 ms_number() {  # ms_number <title> → 番号（無ければ空）
   printf '%s' "$MS_JSON" | jq -r --arg t "$1" '[.[] | select(.title == $t)][0].number // empty'
 }
 PUB_MS=$(ms_number "v${PUB}")
 [ -n "$PUB_MS" ] || { log "マイルストーン v${PUB} がありません（移すものが無い）"; exit 0; }
+
+PENDING="${STATE_DIR}/v${PUB}.pending"   # 送る前の報告（送れたら .sent へ移す）
+SENT="${STATE_DIR}/v${PUB}.sent"         # 直前に送った報告
+# post_report: 控えた報告を公開版の会長操作依頼 Issue へ送る。送れなければ控えを残して 1
+post_report() {
+  local issues chair
+  [ -f "$PENDING" ] || return 0
+  issues=$(gh_all "repos/${REPO}/issues?milestone=${PUB_MS}&state=all&labels=ops:chairman") \
+    || { log "会長操作依頼の Issue を探せません（次の周回で送り直す）"; return 1; }
+  chair=$(printf '%s' "$issues" \
+    | jq -r '[.[] | select(.pull_request | not) | select(.title | test("審査提出"))][0].number // empty')
+  if [ -z "$chair" ]; then
+    log "v${PUB} の会長操作依頼 Issue が無いため、報告はログだけに残す"
+    mv -f "$PENDING" "$SENT"
+    return 0
+  fi
+  if gh api -X POST "repos/${REPO}/issues/${chair}/comments" -F body=@"$PENDING" >/dev/null 2>&1; then
+    mv -f "$PENDING" "$SENT"
+    return 0
+  fi
+  log "#${chair} へのコメントに失敗しました（次の周回で送り直す）"
+  return 1
+}
+# 前の周回で送れなかった報告を先に送る
+post_report || exit 1
 
 # 公開版より大きいオープンな版のうち最小のもの
 next_open() {
@@ -72,16 +114,17 @@ if [ -z "$NEXT" ]; then
     || fail "マイルストーン v${NEXT} を作れません"
   CREATED=y
   log "マイルストーン v${NEXT} を作りました"
-  MS_JSON=$(gh api "repos/${REPO}/milestones?state=all&per_page=100" 2>/dev/null) || fail "マイルストーンを取り直せません"
+  MS_JSON=$(gh_all "repos/${REPO}/milestones?state=all") || fail "マイルストーンを取り直せません"
 fi
 NEXT_MS=$(ms_number "v${NEXT}")
 [ -n "$NEXT_MS" ] || fail "マイルストーン v${NEXT} の番号を引けません"
 
 # PR を除いたオープンな Issue（ops:chairman は公開の記録として残す）。番号とタイトルを 1 行ずつ（タブ区切り）
-if ! ISSUES=$(gh api "repos/${REPO}/issues?milestone=${PUB_MS}&state=open&per_page=100" \
-  --jq '.[] | select(.pull_request | not) | select([.labels[].name] | index("ops:chairman") | not) | "\(.number)\t\(.title)"' 2>/dev/null); then
+if ! OPEN_JSON=$(gh_all "repos/${REPO}/issues?milestone=${PUB_MS}&state=open"); then
   fail "v${PUB} のオープンな Issue を取得できません"
 fi
+ISSUES=$(printf '%s' "$OPEN_JSON" \
+  | jq -r '.[] | select(.pull_request | not) | select([.labels[].name] | index("ops:chairman") | not) | "\(.number)\t\(.title)"')
 
 MOVED=""
 FAILED=""
@@ -114,11 +157,16 @@ fi
 [ -n "$FAILED" ] && BODY="${BODY}。移せなかった Issue（次の周回でもう一度試します）:${FAILED}"
 log "$BODY"
 
-CHAIR=$(gh api "repos/${REPO}/issues?milestone=${PUB_MS}&state=all&labels=ops:chairman&per_page=10" \
-  --jq '[.[] | select(.pull_request | not) | select(.title | test("審査提出"))][0].number // empty' 2>/dev/null)
-if [ -n "$CHAIR" ]; then
-  gh api -X POST "repos/${REPO}/issues/${CHAIR}/comments" -f body="$BODY" >/dev/null 2>&1 \
-    || log "#${CHAIR} へのコメントに失敗しました"
+if [ -f "$SENT" ] && [ "$(cat "$SENT")" = "$BODY" ]; then
+  log "同じ報告を送り済みのため、コメントは送らない"
+else
+  mkdir -p "$STATE_DIR" 2>/dev/null
+  if printf '%s' "$BODY" >"$PENDING" 2>/dev/null; then
+    post_report || exit 1
+  else
+    log "報告を ${PENDING} に控えられません（コメントは送らない）"
+    exit 1
+  fi
 fi
 
 [ -z "$FAILED" ] || exit 1

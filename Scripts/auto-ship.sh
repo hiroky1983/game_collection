@@ -176,11 +176,15 @@ testflight_notes() {  # testflight_notes <V>
   if [ -n "${AUTO_SHIP_PULLS_JSON:-}" ]; then
     pulls=$(cat "$AUTO_SHIP_PULLS_JSON") || return 1
   else
+    # 最後のページ（100 件未満）まで読む。件数と「ほか N 件」が欠けないように、切り詰めは全部読んでから行う
     pulls='[]'
-    for page in 1 2 3 4 5; do
+    page=1
+    while :; do
       p=$(gh api "repos/$REPO_SLUG/pulls?state=closed&base=release/v$v&per_page=100&page=$page" 2>/dev/null) || return 1
       pulls=$(printf '%s\n%s\n' "$pulls" "$p" | jq -s 'add') || return 1
       [ "$(printf '%s' "$p" | jq 'length')" -lt 100 ] && break
+      page=$((page + 1))
+      [ "$page" -le 50 ] || return 1
     done
   fi
   printf '%s' "$pulls" | jq -r --arg v "$v" '
