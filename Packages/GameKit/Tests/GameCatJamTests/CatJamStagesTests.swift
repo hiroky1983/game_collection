@@ -78,11 +78,11 @@ struct CatJamStagesTests {
         #expect(CatJamSolver.solve(wide) == nil)
     }
 
-    @Test("盤は 6×6 まで（iPhone SE でも 1 マスを大きく取る）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...60))
+    @Test("盤は 7×7 まで（iPhone SE でも 1 マスが指でつかめる大きさ）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...60))
     func boardsNeedYielding(stage: Int) {
         let spec = CatJamStages.stage(stage)
         let board = spec.board
-        #expect(board.width <= 6 && board.height <= 6)
+        #expect(board.width <= 7 && board.height <= 7)
         // 猫を 1 匹ずつ出すだけの手数（ほかの猫がいないとき）より、最短手数が多い。
         let independent = CatJamSolver.independentMoves(board) ?? .max
         #expect(spec.minimumMoves > independent, "ステージ \(stage) は譲り合いが要らない")
@@ -106,7 +106,9 @@ struct CatJamStagesTests {
             let before = all.first { $0.number == spec.number - 1 }
             #expect(before.map { spec.minimumMoves < $0.minimumMoves } ?? true, "ひと休みの \(spec.number) 面が前の面より易しくない")
         }
-        #expect(all.first!.minimumMoves <= 5, "1 面は数手で解ける")
+        // 1 面目から考えどころがある（会長 QA 2026-12-18: 易しすぎてテストにならない）。おしまいは 35 手以上。
+        #expect((8...12).contains(all.first!.minimumMoves), "1 面目は 10 手前後")
+        #expect(all.last!.minimumMoves >= 35, "60 面目は 35 手以上")
     }
 
     @Test("仕掛けは部屋ごと: 居間はのれんと猫だけ、縁側は全面にぐっすり猫、お座敷は全面に子ねこ")

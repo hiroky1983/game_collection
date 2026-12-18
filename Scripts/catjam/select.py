@@ -13,22 +13,22 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 # (狙いの最短手数, ひと休みか) の並び。部屋ごとに 20 面。
 ROOMS = [
-    {   # 居間: のれんと猫だけ
-        "tiers": ["r1a", "r1b", "r1c", "r1d"],
-        "targets": [3, 4, 5, 6, (4, True), 7, 8, 9, 10, (7, True), 10, 11, 12, 13, (9, True), 13, 14, 15, 16, 17],
-        "cats": (2, 5),
+    {   # 居間: のれんと猫だけ（1 面目から 10 手前後の手ごたえ）
+        "tiers": ["r1c", "r1d", "c1"],
+        "targets": [10, 11, 12, 13, (10, True), 14, 15, 16, 17, (13, True), 18, 19, 21, 22, (17, True), 23, 24, 26, 28, 30],
+        "cats": (4, 8),
         "need": lambda r: r["kittens"] == 0 and not r["sleepers"],
     },
     {   # 縁側: ぐっすり猫
-        "tiers": ["r2a", "r2b", "r2c"],
-        "targets": [8, 9, 10, 11, (8, True), 12, 13, 14, 15, (11, True), 15, 16, 17, 18, (13, True), 17, 18, 19, 20, 22],
-        "cats": (4, 7),
+        "tiers": ["r2a", "r2b", "r2c", "c2"],
+        "targets": [14, 15, 16, 17, (13, True), 18, 19, 21, 22, (18, True), 23, 24, 25, 27, (21, True), 28, 29, 31, 33, 35],
+        "cats": (5, 9),
         "need": lambda r: r["kittens"] == 0 and len(r["sleepers"]) >= 1,
     },
     {   # お座敷: 子ねこ
-        "tiers": ["r3a", "r3b", "r3c"],
-        "targets": [10, 12, 13, 14, (11, True), 15, 16, 17, 18, (14, True), 18, 19, 20, 21, (16, True), 21, 22, 22, 23, 24],
-        "cats": (5, 9),
+        "tiers": ["r3a", "r3b", "r3c", "c3"],
+        "targets": [18, 19, 20, 22, (17, True), 23, 24, 26, 27, (22, True), 28, 29, 31, 32, (26, True), 33, 34, 35, 37, 38],
+        "cats": (6, 10),
         "need": lambda r: r["kittens"] >= 1,
     },
 ]
@@ -58,6 +58,9 @@ def main():
             def score(r):
                 s = abs(r["minimum"] - target) * 12 + abs(r["cats"] - want_cats) * 5
                 s -= min(r["yielding"], 8) * (1 if rest else 2)
+                # 手数が多いだけで猫どうしがほとんど譲り合わない盤（1 匹ずつ遠回りするだけ）は避ける。
+                if not rest and r["yielding"] < max(3, target // 6):
+                    s += 40
                 if intro:
                     s += (len(r["sleepers"]) - 1) * 20 if room_index == 1 else (r["kittens"] - 1) * 20
                 return s
