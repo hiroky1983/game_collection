@@ -126,5 +126,41 @@ else
   ng "版ごとの新機能文言には ja・en-US がそろっている"
 fi
 
+# TestFlight の「テスト内容」: 手作業のときと同じく、その版にマージした PR から作る（会長指示 2026-12-18）
+cat >"$TMP/pulls.json" <<'JSON'
+[{"number":3572,"merged_at":"2026-12-15T03:00:00Z","head":{"ref":"feat/ludo"},"title":"[v1.2.3] ルドーを追加してハブに公開する（#3376）"},
+ {"number":3567,"merged_at":"2026-12-14T03:00:00Z","head":{"ref":"fix/a"},"title":"fix: 大富豪の確認を直す（#3565）"},
+ {"number":3561,"merged_at":"2026-12-13T03:00:00Z","head":{"ref":"chore/release-version-v1.2.3-b43"},"title":"chore(release): バージョンを 1.2.3 (build 43) に更新"},
+ {"number":3562,"merged_at":"2026-12-13T04:00:00Z","head":{"ref":"chore/merge-release-v1122-to-release-v123"},"title":"chore: 前の版を取り込む"},
+ {"number":3570,"merged_at":null,"head":{"ref":"fix/b"},"title":"fix: 閉じただけ"},
+ {"number":3560,"merged_at":"2026-12-12T03:00:00Z","head":{"ref":"ai/3557"},"title":"fix(backgammon): 最初の手番を戻す (#3557)"}]
+JSON
+want='v1.2.3 で変わったところ（3 件）
+- 最初の手番を戻す（#3560）
+- 大富豪の確認を直す（#3567）
+- ルドーを追加してハブに公開する（#3572）'
+got=$(AUTO_SHIP_PULLS_JSON="$TMP/pulls.json" bash "$TARGET" testflight-notes 1.2.3 2>/dev/null)
+if [ "$got" = "$want" ]; then
+  ok "テスト内容はマージ順の変更一覧（版数更新・取り込み・未マージは載せない）"
+else
+  ng "テスト内容はマージ順の変更一覧（実際: ${got}）"
+fi
+jq -n '[range(60) | {number: ., merged_at: "2026-12-01T00:00:00Z", head: {ref: "f/\(.)"}, title: ("fix: " + ("あ" * 90))}]' >"$TMP/many.json"
+got=$(AUTO_SHIP_PULLS_JSON="$TMP/many.json" bash "$TARGET" testflight-notes 1.2.3 2>/dev/null)
+if [ "$(printf '%s' "$got" | jq -Rs 'length')" -le 4000 ] && printf '%s\n' "$got" | tail -1 | grep -qE '^ほか [0-9]+ 件$'; then
+  ok "テスト内容は TestFlight の上限（4000 文字）に収め、残りは件数で書く"
+else
+  ng "テスト内容は TestFlight の上限に収める（$(printf '%s' "$got" | jq -Rs 'length') 文字）"
+fi
+echo '[]' >"$TMP/none.json"
+got=$(AUTO_SHIP_PULLS_JSON="$TMP/none.json" bash "$TARGET" testflight-notes 1.2.3 2>/dev/null)
+if [ -z "$got" ]; then ok "変更が無ければテスト内容は空"; else ng "変更が無ければテスト内容は空（実際: ${got}）"; fi
+if grep -q 'export TESTFLIGHT_CHANGELOG=' "$TARGET" \
+  && [ "$(grep -n 'export TESTFLIGHT_CHANGELOG=' "$TARGET" | head -1 | cut -d: -f1)" -lt "$(grep -n 'bash Scripts/ship-beta.sh' "$TARGET" | head -1 | cut -d: -f1)" ]; then
+  ok "run は TestFlight へ上げる前にテスト内容を渡す"
+else
+  ng "run は TestFlight へ上げる前にテスト内容を渡す"
+fi
+
 echo "auto-ship: $PASS 件成功 / $FAIL 件失敗"
 [ "$FAIL" = 0 ]

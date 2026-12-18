@@ -7,6 +7,7 @@
 #   bash Scripts/auto-ship.sh confirm-pending      当番用: 確認待ちの版に会長の「提出OK」があれば提出を起動
 #   bash Scripts/auto-ship.sh run    X.Y.Z ISSUE    本体: TestFlight へ上げ（ship-beta.sh）→ 提出（fastlane submit_review）
 #   bash Scripts/auto-ship.sh submit X.Y.Z ISSUE    確認待ちで止めた版を、会長が手で提出に進める（最初の試し用）
+#   bash Scripts/auto-ship.sh testflight-notes X.Y.Z TestFlight の「テスト内容」（run が渡すもの）を表示するだけ
 #
 # ISSUE はマイルストーン vX.Y.Z の `ops:chairman` Issue（`[vX.Y.Z]【会長操作依頼】…`）の番号。結果はそこへコメントする。
 #
@@ -166,11 +167,49 @@ submit_lane() {  # submit_lane <V> <B> <dry_run> <default_notes> <plan_out> <log
        phased:"$phased" notes_file:"$NOTES" plan_out:"$5") >>"$6" 2>&1
 }
 
+# TestFlight の「テスト内容」（fastlane beta の TESTFLIGHT_CHANGELOG）。手作業の出荷では、その版の release ブランチへ
+# マージした PR から作って渡していた（docs/ai-devops.md「配信」）。自動出荷でも同じものを作る（会長指示 2026-12-18
+# 「ローカルで回していたときと同じ運用を」）。版数更新と、前の版からの取り込み PR は変更ではないので載せない。
+# TestFlight の上限（4000 文字）に収まらない分は件数だけ書く。取れなければ何も出さない（空のまま上げる）。
+testflight_notes() {  # testflight_notes <V>
+  local v="$1" pulls p page
+  if [ -n "${AUTO_SHIP_PULLS_JSON:-}" ]; then
+    pulls=$(cat "$AUTO_SHIP_PULLS_JSON") || return 1
+  else
+    pulls='[]'
+    for page in 1 2 3 4 5; do
+      p=$(gh api "repos/$REPO_SLUG/pulls?state=closed&base=release/v$v&per_page=100&page=$page" 2>/dev/null) || return 1
+      pulls=$(printf '%s\n%s\n' "$pulls" "$p" | jq -s 'add') || return 1
+      [ "$(printf '%s' "$p" | jq 'length')" -lt 100 ] && break
+    done
+  fi
+  printf '%s' "$pulls" | jq -r --arg v "$v" '
+    [ .[] | select(.merged_at != null)
+          | select((.head.ref // "") | test("^chore/(release-version-|merge-)") | not)
+          | { at: .merged_at,
+              line: ("- " + (.title
+                       | sub("^\\[v[0-9]+\\.[0-9]+\\.[0-9]+\\] *"; "")
+                       | sub("^[a-z]+(\\([^)]*\\))?!?: *"; "")
+                       | sub(" *[（(]#[0-9]+[）)] *$"; ""))
+                     + "（#" + (.number | tostring) + "）") } ]
+    | sort_by(.at) | map(.line)
+    | if length == 0 then empty else
+        . as $all
+        | (reduce $all[] as $l ({out: [], len: 0, full: false};
+             if (.full | not) and .len + ($l | length) + 1 <= 3700
+             then .out += [$l] | .len += ($l | length) + 1
+             else .full = true end)) as $r
+        | ["v\($v) で変わったところ（\($all | length) 件）"] + $r.out
+          + (if ($r.out | length) < ($all | length) then ["ほか \(($all | length) - ($r.out | length)) 件"] else [] end)
+        | join("\n")
+      end'
+}
+
 # fastlane のログから、公開してよい失敗の見出しだけを拾う（リポジトリは公開なので、ログ全体は貼らない）
 failure_summary() { grep -E '^\[!\]|user_error|ビルドの処理|新機能欄|できませんでした|ありません' "$1" 2>/dev/null | tail -3 | cut -c1-200; }
 
 run_job() {  # run_job <V> <ISSUE>
-  local v="$1" issue="$2" log sha b g dry notes plan body rc
+  local v="$1" issue="$2" log sha b g dry notes plan body rc tf
   mkdir -p "$LOG_DIR" "$HOME_DIR"
   log="$LOG_DIR/auto-ship-v$v-$(date +%Y%m%d-%H%M%S).log"
   body=$(mktemp); plan=$(mktemp)
@@ -203,6 +242,12 @@ run_job() {  # run_job <V> <ISSUE>
   # 新ゲームの版（品質チェック済み）には既定の「新機能」文言を使わない
   if printf '%s\n' "$g" | grep -q '^REASON=new_game_checked:'; then notes=false; else notes=true; fi
 
+  # TestFlight の「テスト内容」を、この版に入った変更から作って渡す（取れなければ空のまま上げる）
+  if [ -z "${TESTFLIGHT_CHANGELOG:-}" ]; then
+    tf=$(testflight_notes "$v" 2>>"$log") || tf=""
+    [ -n "$tf" ] && export TESTFLIGHT_CHANGELOG="$tf"
+    [ -n "$tf" ] || echo "TestFlight のテスト内容を作れなかったため、空のまま上げます" >>"$log"
+  fi
   (cd "$CLONE" && bash Scripts/ship-beta.sh) >>"$log" 2>&1 || fail "TestFlight へのアップロードに失敗しました"
   sha=$(git -C "$CLONE" rev-parse HEAD)  # ship-beta.sh が版数更新 PR を取り込んでいることがある
   b=$(build_number "$CLONE")
@@ -341,6 +386,10 @@ case "$cmd" in
     ;;
   confirm-pending)
     confirm_pending
+    ;;
+  testflight-notes)  # TestFlight の「テスト内容」を表示するだけ（何も変えない）
+    valid_version "$V" || die "版の形式が違います: $V"
+    testflight_notes "$V"
     ;;
   preflight)  # テスト用: preflight <V> <SHA>
     preflight "$V" "$ISSUE"

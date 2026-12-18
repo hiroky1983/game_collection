@@ -1239,6 +1239,23 @@ run_auto_ship_watch() {
   rm -f "$d/Scripts/auto-ship-watch.py" "$d/Scripts/aso-daily.py" "$d/Scripts/auto-ship.sh" "$d/Scripts/auto-ship/config.json"
   rmdir "$d/Scripts/auto-ship" "$d/Scripts" "$d" 2>/dev/null
 }
+# 公開した版の「次の版の準備」（会長指示 2026-12-18・Scripts/prepare-next-version.sh）。仕事7 が main への取り込みと
+# タグ打ちを終えた版について、次の版のマイルストーンを作り、残った Issue を移す（ローカルのエージェントが手で
+# していたこと）。済んでいれば何もしない。run_nightly_check と同じく origin/main の版を取り出して実行し、
+# 失敗しても当番は止めない
+run_next_version_prep() {
+  local d
+  [ -d "$DUTY_DIR/.git" ] || return 0
+  d=$(mktemp -d "${TMPDIR:-/tmp}/duty-nextver.XXXXXX") || return 0
+  if git -C "$DUTY_DIR" show origin/main:Scripts/prepare-next-version.sh >"$d/prepare-next-version.sh" 2>/dev/null; then
+    PREP_NEXT_APP_ID="${DUTY_APP_ID:-6781719499}" perl -e 'alarm shift; exec @ARGV' 120 bash "$d/prepare-next-version.sh" >>"$LOG" 2>&1 \
+      || log "次の版の準備が失敗または時間切れ（exit=$?）"
+  else
+    log "次の版の準備: origin/main に prepare-next-version.sh が無いため見送り"
+  fi
+  rm -f "$d/prepare-next-version.sh"
+  rmdir "$d" 2>/dev/null
+}
 # 会長の操作待ち（決裁・承認）を先に集める。以降のどこで exit しても EXIT トラップから通知が出る。
 # 集めて通知するのはスロット1だけ（2並列化 2026-09-25）。両スロットが集めると、連投防止の状態ファイルを
 # 読んでから書くまでの間に2つとも「未通知」と判断して同じ内容を2回鳴らしうる
@@ -1249,6 +1266,7 @@ if [ "$DUTY_SLOT" -eq 1 ]; then
   run_auto_stamp_weekly_summary
   run_nightly_check
   run_auto_ship_watch
+  run_next_version_prep
   collect_notify_targets
 fi
 
