@@ -978,6 +978,8 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
   正しければ何もしない。`bundle exec fastlane beta` を直接叩いた場合は従来どおり `check-marketing-version.sh` が
   落とし、このスクリプトを案内する（定義と後方の番号を出さない検査は「ブランチ戦略」の「次版」の項）。
 - リリースノートは環境変数 `TESTFLIGHT_CHANGELOG` で渡す（AI がマージ済み PR から生成する）。
+  自動出荷（下の Phase 2）では `Scripts/auto-ship.sh` の `run` が、その版の release ブランチへマージした PR の題名から作って渡す
+  （版数更新・前の版からの取り込みは載せず、4000 文字に収まらない分は件数だけ。`auto-ship.sh testflight-notes X.Y.Z` で中身を見られる）。
 - 署名は Admin 権限の ASC API キー（`~/.appstoreconnect/asc-key.json`）で行い、Xcode のログイン状態と
   キーチェーンの証明書に頼らない（#1041。証明書が無ければ `-allowProvisioningUpdates` が API キーで発行する）。
   開始時に `Scripts/check-signing-prereqs.sh` が前提（Distribution 証明書か API キー）を確かめ、無ければ
@@ -1014,6 +1016,12 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
     同じ版の再提出は数えない。却下の対応方針は従来どおり人間が決める。
   - 段階的リリース中、GA4 の `app_exception`（Crashlytics）の 1 人あたり件数が前の版の 2 倍を超え、件数が 5 件以上なら
     段階的リリースを一時停止する。再開・取り下げは会長が判断する。
+- **公開後の次の版の準備**（`Scripts/prepare-next-version.sh`・`ai-duty.sh` のスロット1が毎周回。会長指示 2026-12-18
+  「ローカルで回していたときと同じ運用を」）: App Store で公開した版について、仕事7 が main への取り込みとタグ `vX.Y.Z` を
+  済ませたら、次の版のマイルストーン（公開版より大きいオープンな版が無ければ 3 つ目の数を 1 増やした版）を作り、公開版の
+  マイルストーンに残ったオープンな Issue（`ops:chairman` を除く）をそこへ移してタイトルの `[vX.Y.Z]` を書き換える。
+  結果は公開版の `ops:chairman` Issue に 1 回コメントする（送る前に `~/.asobiba-duty/next-version/` へ控え、送れなければ
+  次の周回で先に送り直す。同じ中身は 2 回送らない）。v1.1.17 の公開後にローカルのエージェントが手でしていたこと。
 - **止め方**: `Scripts/auto-ship/config.json` の `enabled` を `false` にすれば、次の版から従来の会長依頼に戻る。
 - **費用**: 0 円（Apple の API・GA4 の読み取りだけ）。課金・広告・契約・ユーザー管理の操作はしない。
 - **未検証**: 実際の App Store Connect に対しては、`submit_review` の提出（dry_run でない側）と段階的リリースの一時停止を
