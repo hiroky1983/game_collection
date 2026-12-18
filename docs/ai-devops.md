@@ -653,8 +653,10 @@ launchd 常駐。ログは `~/Library/Logs/asobiba-<name>.log`、読み込みは
 紐づいており、ヘッドレス実行時に認証待ちで即座に詰まって毎週空振りしていた。ローカル実行は
 `claude --allowedTools` で渡したツールしか使わないため、同種の問題が構造的に起きない
 （会長発見・2026-08-24移行）。`~/Library/LaunchAgents/com.asobiba.ai-weekly.plist` の登録・稼働は
-一度完了していたが、**2026-09-21 に会長指示で `launchctl bootout` し停止中**（plist は残置。
-再開は会長指示のみ）。詳細と他の停止中ジョブは後述の「停止中のジョブ」を参照。
+一度完了していたが、2026-09-21 に会長指示で `launchctl bootout` した。bootout だけでは再ログイン時に
+plist から読み込み直されるため、12/07・12/14 も実際には動いていた。**2026-12-18 に会長指示で廃止**
+（週次定例は Duet へ移行。`launchctl bootout` + `launchctl disable` のうえ plist も削除済み）。
+詳細と他の停止中ジョブは後述の「停止中のジョブ」を参照。
 
 当番が動作確認で起動したシミュレータは、`ai-duty.sh` が**当番自身が起動したと記録したものだけ**を自動的に shutdown する
 （2026-09-30 改定）。記録は、claude セッションの PATH の先頭に置く `xcrun` の記録係（`Scripts/duty-xcrun-shim/xcrun`。
@@ -927,7 +929,7 @@ launchctl kickstart gui/501/com.asobiba.aso-daily   # 1 回手動で走らせる
 
 | ジョブ | 停止日 | 状態 | 再開条件 |
 |---|---|---|---|
-| 週次経営会議（`Scripts/ai-weekly-meeting.sh` / `com.asobiba.ai-weekly`） | 2026-09-21 | `launchctl bootout` で停止。plist は残置（未削除） | 会長指示のみ |
+| 週次経営会議（`Scripts/ai-weekly-meeting.sh` / `com.asobiba.ai-weekly`） | 2026-12-18（初回停止 2026-09-21） | 廃止。Duet へ移行。`launchctl bootout` + `launchctl disable` し plist も削除（9/21 は bootout のみで、再ログイン後に再び動いていた） | 再開しない（Duet で代替） |
 
 （#1783: この一覧が無く、週次レポートが出ていないことを経営企画室が取りこぼしと誤解して起票した。
 会長指摘により not planned でクローズ。再発防止として本節を追加）
