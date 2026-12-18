@@ -98,8 +98,9 @@ platform :ios do
       copied = !text.empty? && live_notes[loc.locale] == text
       if version_notes
         # この版の文言があるときは、それを必ず使う（前の版から写された文言を残さない）
-        fill = version_notes[loc.locale] || version_notes["en-US"]
-        if text == fill.to_s.strip
+        fill = (version_notes[loc.locale] || version_notes["en-US"]).to_s.strip
+        UI.user_error!("版 #{version} の新機能欄の文言がありません: #{loc.locale}") if fill.empty?
+        if text == fill
           plan << "新機能欄 #{loc.locale}: この版の文言が入っている"
         else
           plan << "新機能欄 #{loc.locale}: この版の文言を入れる（#{fill}）"
