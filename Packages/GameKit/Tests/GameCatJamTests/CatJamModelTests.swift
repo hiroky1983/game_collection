@@ -228,10 +228,12 @@ struct CatJamProgressTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let progress = CatJamProgress(defaults: defaults)
         let minimum = CatJamStages.stage(1).minimumMoves
+        // ★2 の上限（最短 + max(2, 最短の半分)）を 1 手超えると ★1。
+        let oneStar = minimum + max(2, minimum / 2) + 1
         #expect(progress.unlockedStage == 1)
-        #expect(progress.record(stage: 1, moves: minimum + 5))
+        #expect(progress.record(stage: 1, moves: oneStar))
         #expect(progress.stars(for: 1) == 1)
-        #expect(!progress.record(stage: 1, moves: minimum + 6), "悪い手数では更新しない")
+        #expect(!progress.record(stage: 1, moves: oneStar + 1), "悪い手数では更新しない")
         #expect(progress.record(stage: 1, moves: minimum))
         #expect(progress.stars(for: 1) == 3)
         #expect(progress.totalStars == 3)
