@@ -86,18 +86,31 @@ platform :ios do
       UI.user_error!("編集中の版を #{version} にできませんでした") if edit.nil? || edit.version_string != version
     end
 
+    # 版を新しく作ると App Store は前の版の新機能欄をそのまま写す。
+    # 公開中の版と同じ文言は「写されただけ」とみなし、空と同じに扱う
+    live = app.get_live_app_store_version(platform: ios)
+    live_notes = {}
+    (live ? live.get_app_store_version_localizations : []).each { |l| live_notes[l.locale] = l.whats_new.to_s.strip }
+
     blocked = []
     (edit ? edit.get_app_store_version_localizations : []).each do |loc|
       text = loc.whats_new.to_s.strip
-      if !text.empty?
+      copied = !text.empty? && live_notes[loc.locale] == text
+      if version_notes
+        # この版の文言があるときは、それを必ず使う（前の版から写された文言を残さない）
+        fill = (version_notes[loc.locale] || version_notes["en-US"]).to_s.strip
+        UI.user_error!("版 #{version} の新機能欄の文言がありません: #{loc.locale}") if fill.empty?
+        if text == fill
+          plan << "新機能欄 #{loc.locale}: この版の文言が入っている"
+        else
+          plan << "新機能欄 #{loc.locale}: この版の文言を入れる（#{fill}）"
+          loc.update(attributes: { whats_new: fill }) unless dry_run
+        end
+      elsif !text.empty? && !copied
         plan << "新機能欄 #{loc.locale}: 入力済み（#{text.lines.first.to_s.strip[0, 40]}…）"
-      elsif version_notes
-        fill = version_notes[loc.locale] || version_notes["en-US"]
-        plan << "新機能欄 #{loc.locale}: 空なので、この版の文言を入れる（#{fill}）"
-        loc.update(attributes: { whats_new: fill }) unless dry_run
       elsif default_notes
         fill = notes[loc.locale] || notes["en-US"]
-        plan << "新機能欄 #{loc.locale}: 空なので既定の文言を入れる（#{fill}）"
+        plan << "新機能欄 #{loc.locale}: #{copied ? "前の版から写された文言" : "空"}なので既定の文言を入れる（#{fill}）"
         loc.update(attributes: { whats_new: fill }) unless dry_run
       else
         plan << "新機能欄 #{loc.locale}: 空。新ゲームの版なので既定の文言は入れない（文言が必要）"
@@ -105,8 +118,8 @@ platform :ios do
       end
     end
     if edit.nil?
-      plan << "新機能欄: 版をまだ作っていないため、作った後に空の欄へ" +
-              (version_notes ? "この版の文言を入れる" : default_notes ? "既定の文言を入れる" : "入れる文言が無い（提出前に止まる）")
+      plan << "新機能欄: 版をまだ作っていないため、作った後に" +
+              (version_notes ? "この版の文言を入れる（前の版から写された文言は書き換える）" : default_notes ? "既定の文言を入れる" : "入れる文言が無い（提出前に止まる）")
     end
 
     File.write(options[:plan_out], plan.join("\n") + "\n") if options[:plan_out]

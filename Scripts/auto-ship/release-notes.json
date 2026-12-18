@@ -1,5 +1,5 @@
 {
-  "_note": "App Store の「新機能」欄が空のまま自動で提出するときに入れる文言（Scripts/auto-ship.sh・fastlane submit_review）。欄に文言が入っていれば上書きしない。versions に版ごとの文言があればそれを使う（新ゲームの版はこれが無いと提出しない）。ja・en-US 以外の言語には en-US を使う。",
+  "_note": "App Store の「新機能」欄が空のまま自動で提出するときに入れる文言（Scripts/auto-ship.sh・fastlane submit_review）。versions に版ごとの文言があれば必ずそれを入れる（App Store が前の版から写した文言は書き換える）。版の文言が無いときは、欄に自分で入れた文言があれば上書きしない（公開中の版と同じ文言は写されただけとみなす）（新ゲームの版はこれが無いと提出しない）。ja・en-US 以外の言語には en-US を使う。",
   "ja": "いくつかの不具合を直し、より遊びやすくしました。",
   "en-US": "Bug fixes and improvements to make play smoother.",
   "versions": {

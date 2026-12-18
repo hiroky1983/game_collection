@@ -96,6 +96,15 @@ else
   ok "release-gate.sh を出荷する枝からではなく main 側から呼ぶ"
 fi
 
+# 版ごとの文言は、App Store が前の版から写した新機能欄より優先して入れる
+FASTFILE="$(dirname "$TARGET")/auto-ship/fastlane/Fastfile"
+if grep -q 'get_live_app_store_version' "$FASTFILE" \
+  && [ "$(grep -n 'if version_notes$' "$FASTFILE" | head -1 | cut -d: -f1)" -lt "$(grep -n '入力済み' "$FASTFILE" | head -1 | cut -d: -f1)" ]; then
+  ok "版ごとの文言は前の版から写された新機能欄を書き換える"
+else
+  ng "版ごとの文言は前の版から写された新機能欄を書き換える"
+fi
+
 # 実物の設定ファイルが読めること（壊れた JSON を出荷しない）
 REAL_CFG="$SCRIPT_DIR/../auto-ship/config.json"
 if jq -e '.enabled | type == "boolean"' "$REAL_CFG" >/dev/null 2>&1 \
