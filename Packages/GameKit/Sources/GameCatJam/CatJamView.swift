@@ -36,8 +36,9 @@ public struct CatJamView: View {
     public init(services: GameServices) {
         self.services = services
         #if DEBUG
-        // 動作確認用: `-catJamStage 41` でその面から始める（記録は通常どおり）。
-        let requested = UserDefaults.standard.integer(forKey: "catJamStage")
+        // 動作確認用: `-catJamDebugStage 41` でその面から始める（記録は通常どおり）。
+        // 進み具合の保存（`CatJamProgress` の "catJamStage"）とは別のキーにして、指定の無いときは続きから。
+        let requested = UserDefaults.standard.integer(forKey: "catJamDebugStage")
         _model = State(initialValue: CatJamModel(services: services, defaults: .standard,
                                                  stage: requested > 0 ? requested : nil))
         #else
@@ -123,6 +124,9 @@ public struct CatJamView: View {
             pause: { model.pauseTimer() },
             resume: { model.resumeTimerIfNeeded() }
         )
+        // 途中から再開した盤は手数が 1 以上なので、最初の 1 手で時計が動き出さない。開いた時点で動かす。
+        .task { model.resumeTimerIfNeeded() }
+        .onDisappear { model.cancelHintSearch() }
         #if DEBUG
         .task { await autoplayIfRequested() }
         #endif
@@ -275,8 +279,9 @@ public struct CatJamView: View {
 
     // MARK: - 操作の段
 
-    @ViewBuilder private var controls: some View {
-        if model.isSolved {
+    /// クリア後はレコメンド（と難易度の階段）の枠も同じ場所に出す。連続日数の 1 行はクリアのカードが出すので二重にしない。
+    private var controls: some View {
+        GameControlArea(isFinished: model.isSolved, services: services, showsPlayStreak: false) {
             HStack(spacing: 10) {
                 if model.hasNextStage {
                     Button { goToStage(model.stage + 1) } label: {
@@ -291,7 +296,7 @@ public struct CatJamView: View {
                 }
                 .buttonStyle(.game(.skip, shape: .block))
             }
-        } else {
+        } playing: {
             GameOverflowBar(
                 menuItems: [
                     GameControlMenuItem(id: "restart", title: tr("はじめから"), systemImage: "arrow.counterclockwise",
@@ -370,7 +375,7 @@ public struct CatJamView: View {
         }
         let serial = model.stageSerial
         hintRescue.request(services, gameID: CatJamModel.gameID, purpose: .hint, guardedBy: .checkedByGrant) {
-            withGameAnimation { model.grantAdHint(forStage: serial) }
+            withGameAnimation { model.grantAdHint(forGame: serial) }
         }
     }
 

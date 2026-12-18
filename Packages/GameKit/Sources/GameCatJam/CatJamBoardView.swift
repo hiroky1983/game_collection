@@ -72,7 +72,9 @@ struct CatJamBoardView: View {
                 }
                 // 猫は部屋（壁の外側の縁）で切り抜く。のれんを抜けた猫は壁の向こうへ消え、お庭の歩く猫に替わる。
                 ZStack(alignment: .topLeading) {
-                    ForEach(model.board.cats) { cat in
+                    // 外へ出た猫は、出ていく動き（`departures`）がある間だけ描く。途中から再開した盤で
+                    // もう居ない猫（場所も出ていく動きも無い）は描かない。
+                    ForEach(visibleCats) { cat in
                         catView(cat, metrics)
                     }
                 }
@@ -191,6 +193,17 @@ struct CatJamBoardView: View {
         let height = horizontal ? m.cell : m.cell * CGFloat(cat.length)
         return CGRect(x: m.floorOrigin.x + CGFloat(origin.column) * m.cell, y: m.floorOrigin.y + CGFloat(origin.row) * m.cell,
                       width: width, height: height)
+    }
+
+    /// 盤に居る猫と、いま出ていくところの猫。
+    private var visibleCats: [CatJamCat] {
+        let board = model.board
+        let departures = model.departures
+        return board.cats.filter { cat in
+            let isInRoom: Bool = board.positions[cat.id] != nil
+            let isLeaving: Bool = departures[cat.id] != nil
+            return isInRoom || isLeaving
+        }
     }
 
     private func catView(_ cat: CatJamCat, _ m: Metrics) -> some View {

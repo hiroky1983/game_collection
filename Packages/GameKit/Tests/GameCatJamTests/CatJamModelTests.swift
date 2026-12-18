@@ -200,7 +200,7 @@ struct CatJamModelTests {
         #expect(model.needsAdForHint)
         await model.findHint()
         #expect(model.hintsUsed == 1, "残りが無いと使えない")
-        #expect(!model.grantAdHint(forStage: model.stageSerial + 1), "見ている間に面が替わったら足さない")
+        #expect(!model.grantAdHint(forGame: model.stageSerial + 1), "見ている間に面が替わったら足さない")
         #expect(model.adHints == 0)
         model.move(hint.cat, hint.direction, distance: hint.distance)
         #expect(model.hint == nil, "動かしたらヒントは消える")

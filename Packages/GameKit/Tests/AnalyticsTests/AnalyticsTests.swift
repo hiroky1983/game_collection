@@ -2043,6 +2043,7 @@ struct UntouchedSnapshotReopenTests {
             "PokerModule.swift": "同上（局を持たない .idle の保存）",
             "HanoiModule.swift": "手つかずの盤はそもそも保存しない（#1847）",
             "CatPuzzleModule.swift": "同上（印の無い盤は保存しない・#2250）",
+            "CatJamModule.swift": "同上（手数 0 の盤は保存しない・#3580）",
         ]
         let sources = SourceScan.packageRoot.appendingPathComponent("Sources")
         let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))

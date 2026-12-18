@@ -15,6 +15,8 @@ struct CatJamWalker: View {
     /// 絵の高さ。
     let height: CGFloat
     let start: Date
+    /// 動きを減らす設定のときは歩かず、のれんの外で顔を見せて薄れて消えるだけにする。
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// のれんの外へ顔を出すまで（猫がのれんへ滑り込む間）。
     static let delay: TimeInterval = 0.32
@@ -27,9 +29,9 @@ struct CatJamWalker: View {
         let facingLeft = to.x < from.x - 0.5
         let size = height * (isKitten ? 0.72 : 1)
         let width = size * 1.25
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+        TimelineView(AnimationTimelineSchedule(minimumInterval: 1 / 30)) { context in
             let elapsed = context.date.timeIntervalSince(start) - Self.delay
-            let state = Self.state(elapsed: elapsed)
+            let state = Self.state(elapsed: elapsed, still: reduceMotion)
             let point = CGPoint(x: from.x + (to.x - from.x) * state.progress, y: from.y + (to.y - from.y) * state.progress)
             CatJamArt.image(coat, .stretch)
                 .frame(width: width, height: size)
@@ -45,8 +47,13 @@ struct CatJamWalker: View {
     }
 
     /// 経過秒（顔を出し始めてから）から、進み具合（0〜1）・大きさ・不透明度を出す。
-    static func state(elapsed: TimeInterval) -> (progress: CGFloat, scale: CGFloat, opacity: Double) {
-        guard elapsed > 0 else { return (0, 0.6, 0) }
+    /// `still` のときは歩かず大きさも変えず、同じ時間で現れて消えるだけ。
+    static func state(elapsed: TimeInterval, still: Bool = false) -> (progress: CGFloat, scale: CGFloat, opacity: Double) {
+        guard elapsed > 0 else { return (0, still ? 1 : 0.6, 0) }
+        if still {
+            let ratio = min(1, elapsed / (emerge + walk))
+            return (0, 1, ratio < 0.7 ? 1 : max(0, 1 - (ratio - 0.7) / 0.3))
+        }
         if elapsed < emerge {
             let ratio = elapsed / emerge
             return (0, 0.6 + 0.4 * CGFloat(ratio), ratio)
@@ -68,6 +75,8 @@ struct CatJamGardenScene: View {
     let cats: [(coat: CatJamCoat, isKitten: Bool)]
     let start: Date
     let onFinished: () -> Void
+    /// 動きを減らす設定のときは、みんな初めから座っている絵で止めておく。
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let stagger: TimeInterval = 0.14
     static let walkIn: TimeInterval = 0.85
@@ -83,7 +92,7 @@ struct CatJamGardenScene: View {
             let rows = cats.count > 5 ? 2 : 1
             let perRow = Int((Double(cats.count) / Double(rows)).rounded(.up))
             let catHeight = min(size.height * (rows == 2 ? 0.24 : 0.34), size.width / CGFloat(max(perRow, 1)) * 0.85)
-            TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            TimelineView(AnimationTimelineSchedule(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
                 let elapsed = context.date.timeIntervalSince(start)
                 ZStack(alignment: .topLeading) {
                     scenery(size: size, elapsed: elapsed)
@@ -119,18 +128,18 @@ struct CatJamGardenScene: View {
     /// 1 匹: 歩いてくる間は伸びの絵（右向き）、着いたら横座り（左向きの絵を反転して右を向く）とハート。
     @ViewBuilder
     private func catFigure(_ coat: CatJamCoat, height: CGFloat, seat: CGPoint, elapsed: TimeInterval, width: CGFloat) -> some View {
-        let arrived = elapsed >= Self.walkIn
+        let arrived = reduceMotion || elapsed >= Self.walkIn
         let ratio = CGFloat(min(1, max(0, elapsed / Self.walkIn)))
         let eased = 1 - (1 - ratio) * (1 - ratio)
         let startX = -height
         let x = arrived ? seat.x : startX + (seat.x - startX) * eased
-        if elapsed > 0 {
+        if reduceMotion || elapsed > 0 {
             ZStack {
                 if arrived {
                     CatJamArt.image(coat, .sitSide)
                         .frame(width: height * 1.24, height: height)
                         .scaleEffect(x: -1, y: 1)
-                        .scaleEffect(x: 1, y: 1 + 0.025 * CGFloat(sin(elapsed * 2 * .pi / 2.4)), anchor: .bottom)
+                        .scaleEffect(x: 1, y: reduceMotion ? 1 : 1 + 0.025 * CGFloat(sin(elapsed * 2 * .pi / 2.4)), anchor: .bottom)
                 } else {
                     CatJamArt.image(coat, .stretch)
                         .frame(width: height * 1.25, height: height)
@@ -138,7 +147,7 @@ struct CatJamGardenScene: View {
                 }
             }
             .position(x: x, y: seat.y - height / 2)
-            if arrived {
+            if arrived && !reduceMotion {
                 let rise = min(1, (elapsed - Self.walkIn) / 0.9)
                 Image(systemName: "heart.fill")
                     .resizable().scaledToFit()
@@ -160,7 +169,7 @@ struct CatJamGardenScene: View {
                                      startRadius: 0, endRadius: size.height * 0.08))
                 .frame(width: size.height * 0.16, height: size.height * 0.16)
                 .shadow(color: Color(hex: 0xFFD45C).opacity(0.8), radius: size.height * 0.05)
-                .scaleEffect(1 + 0.04 * CGFloat(sin(elapsed * 2 * .pi / 3)))
+                .scaleEffect(reduceMotion ? 1 : 1 + 0.04 * CGFloat(sin(elapsed * 2 * .pi / 3)))
                 .position(x: size.width * 0.84, y: size.height * 0.14)
             // 生け垣。
             ForEach(0..<9, id: \.self) { index in

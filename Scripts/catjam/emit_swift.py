@@ -38,7 +38,7 @@ def swift_stage(stage):
 
 
 def main():
-    stages = json.loads((HERE / "stages.json").read_text())
+    stages = json.loads((HERE / "stages.json").read_text(encoding="utf-8"))
     for stage in stages:
         board, start = catjam.parse(stage["rows"], [tuple(d) for d in stage["doors"]],
                                     {(r, c): v for r, c, v in stage["sleepers"]})
@@ -68,7 +68,7 @@ enum CatJamStages {{
     ]
 }}
 '''
-    OUT.write_text(text)
+    OUT.write_text(text, encoding="utf-8")
     print(f"wrote {OUT.relative_to(HERE.parent.parent)} ({len(stages)} stages)")
 
 

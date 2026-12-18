@@ -679,9 +679,10 @@ struct PlayLogStorageTests {
         // 倉庫から 4 本（#2384）を足した 29 本で 409 バイトになったため
         // 450 にした。全体（下）は 24 本で 497 バイト・29 本で 555 バイトなので、同じ理由で 512 → 600 にした。
         // その後ルーレットを倉庫へ戻して 28 本になった（v1.1.13 審査の却下・2026-10-19）。上限は据え置き。
-        #expect(storedValueSize(after1020) < 450,
-                "値の合計は450バイト未満（Issue #52 の 300 バイト + ゲームの本数ぶん）。実測 \(storedValueSize(after1020)) バイト")
-        #expect(storedSize(after1020) <= 600, "キー名と plist の枠を含めても 600 バイト以内。実測 \(storedSize(after1020)) バイト")
+        // ねこのおでかけ（#3580）を足して値 458 バイト・全体 604 バイトになったため、本数ぶんの余裕を見て 500 / 650 にした。
+        #expect(storedValueSize(after1020) < 500,
+                "値の合計は500バイト未満（Issue #52 の 300 バイト + ゲームの本数ぶん）。実測 \(storedValueSize(after1020)) バイト")
+        #expect(storedSize(after1020) <= 650, "キー名と plist の枠を含めても 650 バイト以内。実測 \(storedSize(after1020)) バイト")
 
         defaults.removePersistentDomain(forName: name)
     }

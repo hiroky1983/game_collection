@@ -44,7 +44,7 @@ enum CatJamHowToFigures {
         var body: some View {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .bold)) // fixed-size: 図の中の小さな矢印。文字ではないので拡大しない
-                .foregroundStyle(Theme.teal)
+                .foregroundStyle(Theme.tealText)
         }
     }
 
@@ -74,7 +74,7 @@ enum CatJamHowToFigures {
         var body: some View {
             ZStack(alignment: .topLeading) {
                 FloorStrip(columns: 5, rows: 2)
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: Theme.cornerSmall / 3, style: .continuous)
                     .strokeBorder(Theme.teal, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     .frame(width: cell * 2, height: cell)
                     .offset(x: cell * 3)

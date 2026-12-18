@@ -42,6 +42,8 @@ public final class CatJamModel {
     public private(set) var isFindingHint = false
     /// 外へ出た猫（猫の番号 → 出たときの様子）。
     private(set) var departures: [Int: CatJamDeparture] = [:]
+    /// 裏で走っているヒントの探索（画面を離れたら取り消す）。
+    @ObservationIgnored private var hintSearch: Task<Void, Never>?
     /// いちばん最近外へ出た猫（のれんの前のお祝いの演出用）。
     private(set) var lastDeparture: (cat: Int, departure: CatJamDeparture)?
     /// 動かそうとして壁・家具・猫に当たった・寝ていて動かなかった回数（View が揺らし・音に使う）。
@@ -254,7 +256,15 @@ public final class CatJamModel {
     /// ヒントを 1 回使う（残りがあるときだけ）。次の一手を探して `hint` に出す。
     /// 大きな盤では探すのに少しかかるので、画面を止めないよう裏で探す（`findHint` を待つ）。
     func useHint() {
-        Task { await findHint() }
+        hintSearch?.cancel()
+        hintSearch = Task { [weak self] in await self?.findHint() }
+    }
+
+    /// 画面を離れるとき、探している途中のヒントを捨てる。開き直した新しい画面が同じ面を進めたあとに、
+    /// 古い画面の探索が終わって古い盤を保存し直さないように。
+    public func cancelHintSearch() {
+        hintSearch?.cancel()
+        hintSearch = nil
     }
 
     /// 次の一手を裏で探して `hint` に出す。探している間に盤が動いたら、出さずに残りも減らさない。
@@ -266,7 +276,7 @@ public final class CatJamModel {
         let searched = board
         let serial = stageSerial
         let move = await Task.detached(priority: .userInitiated) { CatJamSolver.nextMove(searched) }.value
-        guard serial == stageSerial, board == searched, !isSolved else { return }
+        guard !Task.isCancelled, serial == stageSerial, board == searched, !isSolved else { return }
         guard let move else {
             hintFailed = true
             hint = nil
@@ -282,7 +292,7 @@ public final class CatJamModel {
 
     /// 広告を見終えたので 1 回足してすぐ使う。見ている間に面が替わっていたら足さない（false → 「出せませんでした」）。
     @discardableResult
-    func grantAdHint(forStage serial: Int) -> Bool {
+    func grantAdHint(forGame serial: Int) -> Bool {
         guard serial == stageSerial, !isSolved else { return false }
         adHints += 1
         useHint()

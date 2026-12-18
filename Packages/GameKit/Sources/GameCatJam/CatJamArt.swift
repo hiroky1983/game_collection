@@ -213,7 +213,7 @@ struct CatJamCatView: View {
 
     /// 寝息（起きている猫だけ。ぐっすり猫はもっとゆっくり深く）。時刻から計算するので描き直しで途切れない。
     private var breathingSprite: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion)) { context in
+        TimelineView(AnimationTimelineSchedule(minimumInterval: 1 / 20, paused: reduceMotion)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let period = sleepingTurns > 0 ? 3.6 : 2.6
             // 猫ごとに位相をずらして、そろって膨らまないようにする。
