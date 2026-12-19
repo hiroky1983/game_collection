@@ -92,22 +92,23 @@ extension CatJamCoat {
         case .gray: tr("サバ白")
         case .kuro: tr("黒")
         case .cream: tr("レモン")
-        case .choco: tr("さくら")
+        case .choco: tr("ミント")
         case .chatora: tr("茶トラ")
         case .blue: tr("ブルー")
         }
     }
 
-    /// のれんと座布団の色（毛の色の中ほど）。色合い（黄・橙・桃・青）と明るさ（黒・灰）をはっきり離す。
-    /// `choco` は茶色をやめて桜色にした（case 名は盤のデータに合わせてそのまま）。
+    /// のれんと座布団の色（毛の色の中ほど）。色合い（黄・橙・緑・青）と明るさ（黒・灰）をはっきり離す。
+    /// `choco` は茶色 → 桜色 → 緑（ミント）にした（会長 2026-12-19: 桜色と茶トラの橙が見分けにくい）。
+    /// case 名は盤のデータに合わせてそのまま。
     var doorColor: Color {
         switch self {
         case .gray: Color(hex: 0x8F8C8A)
         case .kuro: Color(hex: 0x2E2A30)
-        case .cream: Color(hex: 0xE9B92C)
-        case .choco: Color(hex: 0xE0789E)
-        case .chatora: Color(hex: 0xDD5A14)
-        case .blue: Color(hex: 0x3570D4)
+        case .cream: Color(hex: 0xF2C200)
+        case .choco: Color(hex: 0x22A845)
+        case .chatora: Color(hex: 0xE04E0A)
+        case .blue: Color(hex: 0x2558E0)
         }
     }
 
@@ -116,10 +117,10 @@ extension CatJamCoat {
         switch self {
         case .gray: Color(hex: 0xC8262C)
         case .kuro: Color(hex: 0xC99A08)
-        case .cream: Color(hex: 0x2E9E4A)
-        case .choco: Color(hex: 0x8A4FD0)
+        case .cream: Color(hex: 0x8A4FD0)
+        case .choco: Color(hex: 0xE45E9C)
         case .chatora: Color(hex: 0x2F6FD8)
-        case .blue: Color(hex: 0xE45E9C)
+        case .blue: Color(hex: 0xF29A1C)
         }
     }
 

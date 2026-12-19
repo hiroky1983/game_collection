@@ -151,12 +151,12 @@
         }
       }
     },
-    "さくら" : {
+    "ミント" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pink"
+            "value" : "Mint"
           }
         }
       }
