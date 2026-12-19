@@ -123,10 +123,10 @@ enum CatJamHowToFigures {
             HStack(spacing: 6) {
                 Image(systemName: "clock")
                     .font(.system(size: 22, weight: .bold)) // fixed-size: 図の中の印。文字ではないので拡大しない
-                    .foregroundStyle(Color(hex: 0x4A3424))
+                    .foregroundStyle(Theme.ink)
                 Text(verbatim: "1:00")
                     .font(.system(size: 20, weight: .heavy, design: .rounded)) // fixed-size: 図の中の時計。文字の大きさは図に合わせる
-                    .foregroundStyle(Color(hex: 0x4A3424))
+                    .foregroundStyle(Theme.ink)
                     .monospacedDigit()
             }
             .accessibilityHidden(true)

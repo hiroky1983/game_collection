@@ -303,7 +303,7 @@ public struct CatJamView: View {
     // MARK: - クリアのカード
 
     private var clearTitle: String {
-        model.stage == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("ステージ %lld クリア！", model.stage)
+        model.clearedCount == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("ステージ %lld クリア！", model.stage)
     }
 
     /// クリアのカードの行。タイム（制限時間）と、ベスト（更新したらその一言）。
