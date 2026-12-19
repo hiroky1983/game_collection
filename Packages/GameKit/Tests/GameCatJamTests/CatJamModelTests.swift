@@ -277,6 +277,8 @@ struct CatJamModelTests {
         model.move(move.cat, move.direction, distance: move.distance)
         await search.value
         // 探し始める前に動いたなら普通にヒントが出る。探している最中に動いたなら出ない。どちらでも数は合う。
+        // CI が止まって実時間で制限時間（面 1 は 60 秒）を過ぎると、出したヒントが時間切れで消えるので、そのときは見ない。
+        guard !model.isTimedOut else { return }
         #expect(model.hintsUsed == (model.hint == nil ? 0 : 1))
     }
 }
