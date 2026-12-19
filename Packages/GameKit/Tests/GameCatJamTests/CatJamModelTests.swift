@@ -18,8 +18,13 @@ private final class Fixture {
 
     deinit { UserDefaults().removePersistentDomain(forName: suite) }
 
+    /// 時計は手で進める。本物の時計だと、CI が混んで待たされた間に制限時間が切れてしまう。
+    let clock = ManualClock()
+
     func model(stage: Int? = nil) -> CatJamModel {
-        CatJamModel(services: services, defaults: defaults, stage: stage)
+        let model = CatJamModel(services: services, defaults: defaults, stage: stage)
+        model.clockNow = clock.now
+        return model
     }
 }
 
