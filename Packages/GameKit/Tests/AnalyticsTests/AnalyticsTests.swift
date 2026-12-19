@@ -31,6 +31,7 @@ import GameTsunagi
 import GameYonmoku
 import GameLudo
 import GameCatSlide
+@testable import GameCatJam
 import GameHomerun
 import GameOjisanPuzzle
 import GameSpider
@@ -84,6 +85,7 @@ private func makeHubGameIDs() -> Set<String> {
         YonmokuModule(),
         LudoModule(),
         CatSlideModule(),
+        CatJamModule(),
     ]
     return Set(GameRegistry(modules).modules.map(\.id))
 }
@@ -517,7 +519,7 @@ struct GameAnalyticsTests {
 
     @Test("送信対象の gameID はハブの登録内容と一致する")
     func allowedGameIDsMatchHub() {
-        #expect(hubGameIDs.count == 35, "ハブに並ぶゲームは35本（v1.1.19 のねこの通り道 #3580・企画倉庫のルドー #3376・四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
+        #expect(hubGameIDs.count == 36, "ハブに並ぶゲームは36本（v1.1.19 のねこの通り道 #3580・ねこのおでかけ #3569・企画倉庫のルドー #3376・四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
         // 各 Model が使う gameID と、ハブのモジュールの id が食い違っていないこと。
         // 食い違うと、そのゲームのイベントだけ丸ごと捨てられて気付けない。
         let (services, spy) = makeServices()
@@ -1063,6 +1065,21 @@ struct AllGamesAnalyticsTests {
         model.slide(CatSlideBoard.catIndex, by: CatSlideBoard.size)
         #expect(model.isSolved)
         expectOnePair(spy, gameID: "catslide")
+    }
+
+    @Test("ねこのおでかけ: 開いた時点で開始・全部の猫をお庭へ出して終局（win）")
+    func catJam() throws {
+        let (services, spy) = makeServices()
+        let suite = "AnalyticsTests.catJam.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = CatJamModel(services: services, defaults: defaults, stage: 1)
+        // 1 面の最短の手順どおりに滑らせると、最後の 1 匹がのれんから出てクリア。
+        for move in try #require(CatJamSolver.solve(model.board)) {
+            #expect(model.move(move.cat, move.direction, distance: move.distance))
+        }
+        #expect(model.isSolved)
+        expectOnePair(spy, gameID: "catjam")
         #expect(spy.ends.first?.result == .win)
     }
 
@@ -2041,6 +2058,7 @@ struct UntouchedSnapshotReopenTests {
             "PokerModule.swift": "同上（局を持たない .idle の保存）",
             "HanoiModule.swift": "手つかずの盤はそもそも保存しない（#1847）",
             "CatPuzzleModule.swift": "同上（印の無い盤は保存しない・#2250）",
+            "CatJamModule.swift": "同上（手数 0 の盤は保存しない・#3580）",
         ]
         let sources = SourceScan.packageRoot.appendingPathComponent("Sources")
         let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))

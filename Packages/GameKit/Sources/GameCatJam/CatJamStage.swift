@@ -1,0 +1,166 @@
+import SwiftUI
+import Core
+
+/// 1 面ぶんの問題。盤の文字（`CatJamBoard.parse` の形）・のれん・ぐっすり猫と、ソルバーで確かめた最短手数を持つ。
+///
+/// 面の表（`CatJamStages.all`）は `Scripts/catjam/` の生成器が書く。最短手数はテストが毎回ソルバーで照らし合わせる。
+struct CatJamStage: Hashable, Sendable {
+    /// 1 始まりの面番号。
+    let number: Int
+    /// ソルバーで求めた最短手数。
+    let minimumMoves: Int
+    /// ひと休みの面（直前より易しく、続けて解くと気持ちよく進める面）。
+    let isRest: Bool
+    let rows: [String]
+    let doors: [CatJamDoor]
+    /// 猫のマスのどれか → 起きる手数（盤全体の手数）。
+    let sleepers: [CatJamCell: Int]
+
+    init(number: Int, minimumMoves: Int, isRest: Bool, rows: [String], doors: [CatJamDoor],
+         sleepers: [CatJamCell: Int] = [:]) {
+        self.number = number
+        self.minimumMoves = minimumMoves
+        self.isRest = isRest
+        self.rows = rows
+        self.doors = doors
+        self.sleepers = sleepers
+    }
+
+    var room: CatJamRoom { CatJamRoom(stage: number) }
+
+    /// 盤。表はテストで全部読めることを確かめているので、読めなければ壊れた表（空の盤は返さず落とす）。
+    var board: CatJamBoard {
+        guard let board = CatJamBoard.parse(rows, doors: doors, sleepers: sleepers) else {
+            preconditionFailure("ねこのおでかけの \(number) 面が読めない")
+        }
+        return board
+    }
+
+    /// 部屋の最初の面（仕掛けの紹介を出す）か。
+    var opensRoom: Bool { room.firstStage == number }
+
+    /// 盤の中身から作る目印（行・のれん・ぐっすり猫。面の番号は入れない）。中断データに残し、面の表を作り直して
+    /// 同じ番号の盤が替わったときは、古い続きを別の盤に当てはめない（`CatJamSnapshot.restoredBoard`）。
+    /// 起動のたびに変わらないよう、Swift の `Hasher`（起動ごとに種が変わる）ではなく FNV-1a で数える。
+    var fingerprint: UInt64 {
+        var text = rows.joined(separator: "/")
+        for door in doors {
+            text += "|\(door.side)\(door.offset)w\(door.width)\(door.coat.letter)"
+        }
+        for (cell, wake) in sleepers.sorted(by: { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }) {
+            text += "|z\(cell.row),\(cell.column):\(wake)"
+        }
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 0x0000_0100_0000_01B3
+        }
+        return hash
+    }
+}
+
+extension CatJamStage {
+    /// この面の制限時間（秒）。
+    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves) }
+
+    /// 盤の大きさ（「4×4」）。面を選ぶ画面に出す。
+    var sizeText: String { "\(rows.first?.count ?? 0)×\(rows.count)" }
+}
+
+extension CatJamStages {
+    static var count: Int { all.count }
+
+    /// `number` の面（範囲外は端に寄せる）。
+    static func stage(_ number: Int) -> CatJamStage {
+        all[min(max(number, 1), all.count) - 1]
+    }
+}
+
+/// 面ごとの制限時間（会長 2026-12-19: 手数ではなく時間制限で遊ばせる）。
+/// 最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる（最短 10・18・26・35・43 手で 60・100・130・160・200 秒）。
+enum CatJamTimeLimit {
+    static func seconds(minimumMoves: Int) -> Int {
+        let raw = minimumMoves * 4 + 20
+        return (raw + 9) / 10 * 10
+    }
+}
+
+/// 秒を「1:05」の形にする（制限時間・残り・クリアのタイム）。
+enum CatJamClock {
+    static func text(_ seconds: Int) -> String {
+        let total = max(0, seconds)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// 読み上げ用（「1分5秒」「45秒」）。
+    static func spoken(_ seconds: Int) -> String {
+        let total = max(0, seconds)
+        return total >= 60 ? tr("%1$lld分%2$lld秒", total / 60, total % 60) : tr("%lld秒", total)
+    }
+}
+
+/// 部屋（面の表 `CatJamStages.roomFirstStages` の区切りで替わる）。部屋ごとに床と壁の色・お庭の色と、
+/// その部屋から増える仕掛けが決まる。
+enum CatJamRoom: Int, CaseIterable, Sendable {
+    /// のれんと猫だけ。
+    case livingRoom
+    /// ぐっすり猫（何手か経つまで起きない）が増える。
+    case engawa
+    /// 子ねこ（1 マス）が増える。
+    case zashiki
+
+    init(stage: Int) {
+        let index = CatJamStages.roomFirstStages.lastIndex { $0 <= stage } ?? 0
+        self = Self(rawValue: min(index, Self.allCases.count - 1)) ?? .livingRoom
+    }
+
+    /// 部屋の最初の面（仕掛けの紹介を出す面）。
+    var firstStage: Int { CatJamStages.roomFirstStages[rawValue] }
+
+    var name: String {
+        switch self {
+        case .livingRoom: tr("居間")
+        case .engawa: tr("縁側")
+        case .zashiki: tr("お座敷")
+        }
+    }
+
+    /// 部屋に入ったときの仕掛けの紹介。
+    var intro: (title: String, line: String) {
+        switch self {
+        case .livingRoom:
+            (tr("のれんの色と幅に合わせよう"), tr("ねこを同じ毛色ののれんへ滑らせよう。体の幅とのれんの幅がぴったりなら、お庭へおでかけ"))
+        case .engawa:
+            (tr("新しい仕掛け: ぐっすり猫"), tr("札の数だけ手が進むまで起きない。先にほかのねこを動かそう"))
+        case .zashiki:
+            (tr("新しい仕掛け: 子ねこ"), tr("子ねこは 1 マス。幅 1 ののれんなら、どの向きからでも出られる"))
+        }
+    }
+
+    /// 床（上・下）と、板の目の線の色。
+    var floor: (top: Color, bottom: Color, line: Color) {
+        switch self {
+        case .livingRoom: (Color(hex: 0xF3DDB8), Color(hex: 0xE6C796), Color(hex: 0xC9A26A))
+        case .engawa: (Color(hex: 0xE9CFA2), Color(hex: 0xD8B47C), Color(hex: 0xB48A50))
+        case .zashiki: (Color(hex: 0xDCE3B4), Color(hex: 0xC8D29A), Color(hex: 0xA2AE6E))
+        }
+    }
+
+    /// 壁（上・下）の色。
+    var wall: (top: Color, bottom: Color) {
+        switch self {
+        case .livingRoom: (Color(hex: 0xC79A6B), Color(hex: 0xA97A4E))
+        case .engawa: (Color(hex: 0xB78A5C), Color(hex: 0x946A40))
+        case .zashiki: (Color(hex: 0xA88C6A), Color(hex: 0x86694A))
+        }
+    }
+
+    /// お庭（盤のまわり・猫が歩いて去る所）の色。
+    var garden: (top: Color, bottom: Color, accent: Color) {
+        switch self {
+        case .livingRoom: (Color(hex: 0xE8F5D8), Color(hex: 0xCFE8B4), Color(hex: 0x8FC46A))
+        case .engawa: (Color(hex: 0xF2EFD0), Color(hex: 0xD9E6AE), Color(hex: 0xA8C46A))
+        case .zashiki: (Color(hex: 0xE4F0E8), Color(hex: 0xC6E0CF), Color(hex: 0x7DB892))
+        }
+    }
+}

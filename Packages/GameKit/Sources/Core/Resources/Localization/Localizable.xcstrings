@@ -6007,6 +6007,94 @@
         }
       }
     },
+    "ねこのおでかけの遊び方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to Play Cats Go Out"
+          }
+        }
+      }
+    },
+    "壁ぎわで、同じ毛色・同じ幅ののれんの前に来たねこは、のれんをくぐってお庭へおでかけ。全部のねこが出たらクリアです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cat that reaches a curtain of the same coat and the same width at the wall slips through it and goes out to the garden. Get every cat out to clear the stage."
+          }
+        }
+      }
+    },
+    "縁側では寝ているねこ、お座敷では 1 マスの子ねこが出てきます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The veranda adds sleeping cats, and the tatami room adds kittens that fill just 1 square."
+          }
+        }
+      }
+    },
+    "ねこを同じ毛色ののれんへ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide each cat to its matching curtain"
+          }
+        }
+      }
+    },
+    "ねこは上下左右に滑ります。指で押したぶん進み、壁・家具・ほかのねこにぶつかったところで止まります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cats slide up, down, left or right. They move as far as you push and stop when they hit a wall, furniture or another cat."
+          }
+        }
+      }
+    },
+    "のれんと同じ毛色で、幅もぴったり合うねこを、のれんに向かって押すと外へ出られます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push a cat toward a curtain of the same coat and exactly the same width, and it goes out."
+          }
+        }
+      }
+    },
+    "寝ているねこは、ほかのねこを動かして手数が進むと起きます。子ねこは 1 マスなので、すき間をすり抜けられます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleeping cats wake up once you've made enough moves with the other cats. Kittens fill just 1 square, so they can slip through narrow gaps."
+          }
+        }
+      }
+    },
+    "「戻す」は何度でも使えます。行き詰まったら戻してやり直せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can use Undo as often as you like. If you get stuck, undo and try again."
+          }
+        }
+      }
+    },
     "ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6014,6 +6102,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You get 1 hint per stage. After that, watch an ad to add one more each time."
+          }
+        }
+      }
+    },
+    "ねこを指で上下左右に滑らせます。面ごとに制限時間があります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide the cats up, down, left, or right with your finger. Each stage has a time limit."
+          }
+        }
+      }
+    },
+    "面ごとに制限時間があります。時計が 0 になる前に、全部のねこを出せばクリアです。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each stage has a time limit. Get every cat out before the clock reaches 0 to clear it."
           }
         }
       }

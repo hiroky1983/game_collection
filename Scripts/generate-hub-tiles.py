@@ -37,6 +37,8 @@ Chrome のヘッドレスでモックと同じ HTML を 179×215pt @3x で描く
   python3 Scripts/generate-hub-tiles.py --only catpuzzle --cat-art /tmp/mock/docs/design/cat-puzzle-2250
 ねこの通り道だけ書き直すとき（絵は Scripts/catslide/hub_art.py が描く。先にそれを回す）:
   python3 Scripts/catslide/hub_art.py && python3 Scripts/generate-hub-tiles.py --only catslide
+ねこのおでかけだけ書き直すとき（絵は Scripts/catjam/hub_art.py が描く。先にそれを回す）:
+  python3 Scripts/catjam/hub_art.py && python3 Scripts/generate-hub-tiles.py --only catjam
 英語版だけ書き直すとき（日本語版は消さない）:
   python3 Scripts/generate-hub-tiles.py --lang en --mock <上と同じ場所>
 """
@@ -103,6 +105,9 @@ GAMES = {
     # v1.1.19 の新作（#3580）。絵は Scripts/catslide/hub_art.py が描いた木の床の部屋（名前なし）をそのまま使う。
     # 床の明るい黄土色に映えるからしの下線（HubView の accentHex と同じ）。
     "catslide": ("ねこの通り道", YELLOW),
+    # v1.1.19 の新作（#3569）。絵は Scripts/catjam/hub_art.py が描いた居間（のれんから茶トラがお庭へ出ていく所・名前なし）をそのまま使う。
+    # 床の明るい黄土色に映えるからしの下線（HubView の accentHex と同じ）。
+    "catjam": ("ねこのおでかけ", YELLOW),
 }
 # 英語のゲーム名（#2181）。各ゲームの String Catalog（`Resources/Localization/Localizable.xcstrings`）の訳と同じ
 # （#2166〜#2169）。食い違いは `check_english_names` が書き出しの前に止める。2048 は訳さない（タイトルを直書き）、
@@ -142,6 +147,7 @@ GAMES_EN = {
     "hearts": "Hearts",
     "ludo": "Ludo",
     "catslide": "Cat's Way Out",
+    "catjam": "Cats Go Out",
 }
 # String Catalog を引かずに上の表で持つゲーム（理由は上）。
 EN_NOT_IN_CATALOG = {"2048", "daifugo"}
@@ -683,6 +689,8 @@ def tile_html(gid, art_path, lang="ja"):
 HERO_ART = os.path.join(ROOT, "docs/design/homerun/hub-tile/source.png")
 # ねこの通り道の絵（名前なし・537×645）。描き直すときは先に `python3 Scripts/catslide/hub_art.py`。
 CATSLIDE_ART = os.path.join(ROOT, "Scripts/catslide/hub-art.png")
+# ねこのおでかけの絵（名前なし・537×645）。描き直すときは先に `python3 Scripts/catjam/hub_art.py`。
+CATJAM_ART = os.path.join(ROOT, "Scripts/catjam/hub-art.png")
 HOMERUN_TOP_PAD = 60
 HOMERUN_CROP = (0, 18, 716, 878)  # 継ぎ足した後の座標（元絵では y = -42 〜 818）
 # 「つづき・最近」のアイコン用。顔を中心にした正方形（元絵の座標）。
@@ -772,6 +780,8 @@ def main():
                 crop.save(art)
             elif gid == "catslide":
                 shutil.copy(CATSLIDE_ART, art)
+            elif gid == "catjam":
+                shutil.copy(CATJAM_ART, art)
             elif gid in REDRAWN:
                 render(art_html(gid), art, tmp)
             elif gid in CHIPLESS:

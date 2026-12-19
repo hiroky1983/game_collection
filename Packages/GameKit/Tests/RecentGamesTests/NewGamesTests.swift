@@ -239,12 +239,13 @@ struct NewGamesPinnedTests {
         #expect(NewGames.pinned(visibleIDs: ["x", "y"], newIDs: []) == ["x", "y"])
     }
 
-    @Test("v1.1.19 の新着は ねこの通り道（#3580）: NEW 印・先頭固定・感想カードの対象")
+    @Test("v1.1.19 の新着は ねこの通り道（#3580）・ねこのおでかけ（#3569）: NEW 印・先頭固定・感想カードの対象")
     func currentVersionIDs() {
-        #expect(NewGames.currentVersionIDs == ["catslide"])
-        let order = ["catpuzzle", "2048", "speed", "oldmaid", "hearts", "ludo", "catslide"]
-        #expect(NewGames.pinned(visibleIDs: order) == ["catslide", "catpuzzle", "2048", "speed", "oldmaid", "hearts", "ludo"],
-                "新着のねこの通り道だけ先頭へ、残りは登録順のまま")
+        #expect(NewGames.currentVersionIDs == ["catjam", "catslide"])
+        let order = ["catpuzzle", "2048", "speed", "oldmaid", "hearts", "ludo", "catjam", "catslide"]
+        #expect(NewGames.pinned(visibleIDs: order) == ["catjam", "catslide", "catpuzzle", "2048", "speed", "oldmaid", "hearts", "ludo"],
+                "新着の2本だけ先頭へ、残りは登録順のまま")
+        #expect(ReviewRequestPolicy.shouldAskAboutNewGame(state: .init(), gameID: "catjam"))
         #expect(ReviewRequestPolicy.shouldAskAboutNewGame(state: .init(), gameID: "catslide"))
         #expect(!ReviewRequestPolicy.shouldAskAboutNewGame(state: .init(), gameID: "ludo"))
         #expect(NewGames.notice(count: NewGames.currentVersionIDs.count) != nil)
