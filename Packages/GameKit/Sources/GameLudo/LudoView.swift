@@ -80,8 +80,9 @@ public struct LudoView: View {
             }
         }
         .boardResignConfirmation(isPresented: $showResignConfirm) { model.resign() }
-        .task(id: PausableTurn(key: model.aiTurnKey, paused: isHowToPlayOpen || showNewGame)) {
-            guard !isHowToPlayOpen, !showNewGame else { return }
+        .task(id: PausableTurn(key: model.aiTurnKey, paused: isHowToPlayOpen || showNewGame || isWalkPending)) {
+            // 移動演出の途中で次のロールへ進むと `lastEvent` が置き換わり、着地後の印・猫の反応が出ない。
+            guard !isHowToPlayOpen, !showNewGame, !isWalkPending else { return }
             guard await PausableTurn.waitWhileThinking({ model.isThinking }) else { return }
             await model.performAIMoveIfNeeded()
         }
@@ -195,7 +196,12 @@ public struct LudoView: View {
 
     /// 駒の移動演出が終わるまでは振らせない（追加ロールで演出が途中で打ち切られるため）。
     private var canRollNow: Bool {
-        model.canRoll && !(pendingWalk != nil && pendingWalk != finishedWalk)
+        model.canRoll && !isWalkPending
+    }
+
+    /// 駒の移動演出がまだ終わっていない（人間の追加ロールも CPU の次のロールも、これが済むまで待つ）。
+    private var isWalkPending: Bool {
+        LudoMotion.isWalkPending(pending: pendingWalk, finished: finishedWalk)
     }
 
     /// 直前に動いた手（演出のきっかけ）。

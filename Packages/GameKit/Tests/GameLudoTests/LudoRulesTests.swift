@@ -95,6 +95,40 @@ struct LudoGeometryTests {
         #expect(reds.allSatisfy { $0.scale == LudoPieceLayout.stackedScale })
         #expect(reds[0].center != reds[1].center)
     }
+
+    @Test("5 駒以上の同居は格子に並べ、駒の直径が格子間隔以下で重ならない（2〜4 駒の配置は変えない）")
+    func manyStackedPiecesDoNotOverlap() {
+        // 赤 4 + 青 4 + 黄 4 + 緑 4 = 16 駒をスタートマスに集める（5〜16 駒の各数を確かめる）。
+        for count in 5...16 {
+            var layout: [LudoSeat: [Int]] = [:]
+            var left = count
+            for seat in LudoSeat.allCases {
+                let n = min(4, left); left -= n
+                guard n > 0 else { continue }
+                layout[seat] = Array(repeating: ludoProgress(of: seat, atTrack: 5), count: n) + Array(repeating: -1, count: 4 - n)
+            }
+            let b = ludoBoard(layout)
+            let placed = LudoPieceLayout.place(board: b)
+            let atSquare = placed.filter { b.progress[$0.ref.seat.rawValue][$0.ref.piece] != LudoBoard.yard }
+            #expect(atSquare.count == count, "\(count) 駒")
+            // マスの中心（格子は最初の行・列が埋まるので、駒の位置の最小と最大の中点が中心）。
+            let xs = atSquare.map(\.center.x), ys = atSquare.map(\.center.y)
+            let cx = (xs.min()! + xs.max()!) / 2, cy = (ys.min()! + ys.max()!) / 2
+            for (i, a) in atSquare.enumerated() {
+                for other in atSquare[(i + 1)...] {
+                    let dist = hypot(a.center.x - other.center.x, a.center.y - other.center.y)
+                    #expect(dist >= (a.scale + other.scale) / 2 - 1e-9, "\(count) 駒: 隣の駒と重なる")
+                }
+                // 駒がマス（1 × 1）からはみ出さない。
+                #expect(abs(a.center.x - cx) + a.scale / 2 <= 0.5 + 1e-9)
+                #expect(abs(a.center.y - cy) + a.scale / 2 <= 0.5 + 1e-9)
+            }
+        }
+        // 2 駒の配置は従来のまま。
+        let two = LudoPieceLayout.place(board: ludoBoard([.red: [5, 5, -1, -1]])).filter { $0.ref.seat == .red && $0.ref.piece < 2 }
+        #expect(two.count == 2)
+        #expect(two.allSatisfy { $0.scale == LudoPieceLayout.stackedScale })
+    }
 }
 
 @Suite("ルドー: ルール")

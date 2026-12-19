@@ -6,7 +6,14 @@ import CoreGraphics
 /// 盤面と出目は Model が一度に確定させる（ルールは触らない）。ここが決めるのは「確定までの間に何を見せるか」だけで、
 /// Reduce Motion のときは View がこの途中を飛ばして確定の盤面だけを出す。
 enum LudoMotion {
-    /// 駒が 1 マス進む間隔（秒）。6 マスでも 0.7 秒に収まり、CPU の次の手（`cpuDelay` 0.6 秒）とほぼ重ならない。
+    /// 駒の移動演出がまだ終わっていないか（手が確定していて、その演出が完了済みでない）。
+    /// 人間の追加ロールの受付と CPU の自動進行の両方がこれで待つ。
+    static func isWalkPending(pending: LudoWalkKey?, finished: LudoWalkKey?) -> Bool {
+        pending != nil && pending != finished
+    }
+
+    /// 駒が 1 マス進む間隔（秒）。6 マスで 0.66 秒かかり、CPU の次のロール（`cpuDelay` 0.6 秒）より長いので、
+    /// CPU の自動進行は `isWalkPending` が false になるまで待たせる（#3591）。
     static let stepDuration: TimeInterval = 0.11
     /// 取られた駒が陣地へ戻る動きの長さ（秒）。1 マスより長くして「飛ばされた」ことを見せる。
     static let returnDuration: TimeInterval = 0.35
