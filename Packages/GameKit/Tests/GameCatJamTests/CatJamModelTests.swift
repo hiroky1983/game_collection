@@ -55,24 +55,29 @@ struct CatJamModelTests {
         #expect(!model.isSolved)
         #expect(!model.hasProgressToLose)
         #expect(!model.canUndo)
-        #expect(model.unlockedStage == 1)
+        #expect(model.unlockedStage == CatJamStages.count, "5 面とも最初から遊べる")
+        #expect(model.timeLimit == CatJamStages.stage(1).timeLimit)
+        #expect(model.remainingSeconds == model.timeLimit)
         #expect(model.minimumMoves == CatJamStages.stage(1).minimumMoves)
         #expect(model.board == CatJamStages.stage(1).board)
     }
 
-    @Test("1 面を解くと★3・記録が残り、次の面が開いて、次に開くと 2 面から")
+    @Test("1 面を解くとタイムが記録に残り、次に開くと 2 面から")
     func clearOpensNextStage() throws {
         let fixture = Fixture()
         let model = fixture.model(stage: 1)
+        let manual = ManualClock()
+        model.clockNow = manual.now
+        model.resumeTimerIfNeeded()
+        manual.advance(by: .seconds(12))
         try solve(model)
         #expect(model.isSolved)
+        #expect(!model.isTimedOut)
         #expect(model.moves == model.minimumMoves)
-        #expect(model.stars == 3)
+        #expect(model.elapsedSeconds == 12, "最後の 1 手の時点までの秒を取り込む")
         #expect(model.improvedBest)
-        #expect(model.bestMoves(for: 1) == model.minimumMoves)
-        #expect(model.bestStars(for: 1) == 3)
-        #expect(model.totalStars == 3)
-        #expect(model.unlockedStage == 2)
+        #expect(model.bestSeconds(for: 1) == 12)
+        #expect(model.clearedCount == 1)
         #expect(model.departures.count == model.board.cats.count, "出た猫は全部、出た向きを覚えている")
         #expect(fixture.store.load(CatJamSnapshot.self, for: CatJamModel.gameID) == nil, "解いたら中断データは消す")
         #expect(fixture.model().stage == 2, "次に開くと続きの面から")
@@ -176,14 +181,71 @@ struct CatJamModelTests {
         #expect(!CatJamModule().hasResumableSnapshot(in: fixture.store))
     }
 
-    @Test("開いていない面は選べない（いちばん先の開いた面になる）")
-    func lockedStages() {
+    @Test("5 面とも最初から選べる。範囲の外は端の面に寄せる")
+    func allStagesOpen() {
         let fixture = Fixture()
         let model = fixture.model()
+        model.startStage(CatJamStages.count)
+        #expect(model.stage == CatJamStages.count)
+        #expect(model.board == CatJamStages.stage(CatJamStages.count).board)
         model.startStage(30)
-        #expect(model.stage == 1)
+        #expect(model.stage == CatJamStages.count)
         model.startStage(-1)
         #expect(model.stage == 1)
+    }
+
+    @Test("時計は面を開いたときから動き、制限時間を使い切ると時間切れで盤が止まる")
+    func timeLimit() throws {
+        let fixture = Fixture()
+        let model = fixture.model(stage: 1)
+        let manual = ManualClock()
+        model.clockNow = manual.now
+        model.resumeTimerIfNeeded()
+        #expect(model.isCounting, "1 手目を待たずに数える")
+        let move = try #require(model.board.legalMoves().first)
+        model.move(move.cat, move.direction, distance: move.distance)
+        manual.advance(by: .seconds(model.timeLimit - 5))
+        model.syncElapsed()
+        #expect(model.remainingSeconds == 5)
+        #expect(!model.isTimedOut)
+        manual.advance(by: .seconds(60))
+        model.syncElapsed()
+        #expect(model.isTimedOut)
+        #expect(model.isFinished)
+        #expect(model.remainingSeconds == 0)
+        #expect(model.elapsedSeconds == model.timeLimit, "制限時間より先へは数えない")
+        #expect(!model.isCounting)
+        #expect(!model.canUndo && !model.hasProgressToLose)
+        let next = try #require(model.board.legalMoves().first)
+        #expect(!model.move(next.cat, next.direction, distance: next.distance), "時間切れのあとは動かせない")
+        #expect(fixture.store.load(CatJamSnapshot.self, for: CatJamModel.gameID) == nil, "時間切れの盤は続きにしない")
+        #expect(model.bestSeconds(for: 1) == nil, "時間切れは記録しない")
+
+        model.restart()
+        #expect(!model.isTimedOut)
+        #expect(model.elapsedSeconds == 0 && model.moves == 0)
+        #expect(model.isCounting, "もう一回で時計は 0 から動き出す")
+    }
+
+    @Test("ベストはいちばん速いタイムだけ更新する")
+    func bestTimeKeepsFastest() throws {
+        let fixture = Fixture()
+        let model = fixture.model(stage: 1)
+        let manual = ManualClock()
+        model.clockNow = manual.now
+        model.resumeTimerIfNeeded()
+        manual.advance(by: .seconds(20))
+        try solve(model)
+        #expect(model.improvedBest && model.bestSeconds(for: 1) == 20)
+        model.restart()
+        manual.advance(by: .seconds(30))
+        try solve(model)
+        #expect(!model.improvedBest, "遅いタイムでは更新しない")
+        #expect(model.bestSeconds(for: 1) == 20)
+        model.restart()
+        manual.advance(by: .seconds(9))
+        try solve(model)
+        #expect(model.improvedBest && model.bestSeconds(for: 1) == 9)
     }
 
     @Test("ヒントは 1 面に 1 回無料。最短手順の 1 手目を光らせ、使い切ったら広告で足す")
@@ -221,31 +283,34 @@ struct CatJamModelTests {
 
 @Suite("ねこのおでかけの記録")
 struct CatJamProgressTests {
-    @Test("面ごとのいちばん少ない手数を残し、★の合計と開いた面を出す")
+    @Test("面ごとのいちばん速い秒を残し、クリアした面の数を出す。面は全部開いている")
     func record() throws {
         let suite = "CatJamProgressTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let progress = CatJamProgress(defaults: defaults)
-        let minimum = CatJamStages.stage(1).minimumMoves
-        // ★2 の上限（最短 + max(2, 最短の半分)）を 1 手超えると ★1。
-        let oneStar = minimum + max(2, minimum / 2) + 1
-        #expect(progress.unlockedStage == 1)
-        #expect(progress.record(stage: 1, moves: oneStar))
-        #expect(progress.stars(for: 1) == 1)
-        #expect(!progress.record(stage: 1, moves: oneStar + 1), "悪い手数では更新しない")
-        #expect(progress.record(stage: 1, moves: minimum))
-        #expect(progress.stars(for: 1) == 3)
-        #expect(progress.totalStars == 3)
-        #expect(progress.unlockedStage == 2)
-        #expect(progress.stars(for: 2) == 0)
+        #expect(progress.unlockedStage == CatJamStages.count)
+        #expect(progress.clearedCount == 0)
+        #expect(progress.record(stage: 1, seconds: 50))
+        #expect(!progress.record(stage: 1, seconds: 51), "遅いタイムでは更新しない")
+        #expect(!progress.record(stage: 1, seconds: 50), "同じタイムでは更新しない")
+        #expect(progress.record(stage: 1, seconds: 31))
+        #expect(progress.bestSeconds[1] == 31)
+        #expect(progress.record(stage: 4, seconds: 120))
+        #expect(progress.clearedCount == 2)
+        #expect(progress.bestSeconds[2] == nil)
     }
 
-    @Test("★は最短手数と比べる")
-    func stars() {
-        #expect(CatJamRating.stars(moves: 10, minimum: 10) == 3)
-        #expect(CatJamRating.stars(moves: 1, minimum: 10) == 3)
-        #expect(CatJamRating.stars(moves: 30, minimum: 10) == 1)
+    @Test("制限時間は最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる")
+    func timeLimits() {
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 10) == 60)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 18) == 100)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 43) == 200)
+        #expect(CatJamStages.all.map(\.timeLimit) == CatJamStages.all.map(\.timeLimit).sorted(), "後の面ほど長い")
+        #expect(CatJamClock.text(65) == "1:05")
+        #expect(CatJamClock.text(0) == "0:00")
+        #expect(CatJamStages.stage(1).sizeText == "4×4")
+        #expect(CatJamStages.stage(5).sizeText == "8×8")
     }
 
     @Test("登録口の ID は catjam")
@@ -286,6 +351,9 @@ struct CatJamSnapshotTests {
         var legacy = ok
         legacy.boardID = nil
         #expect(!CatJamSnapshot.isResumable(legacy))
+        var outOfTime = ok
+        outOfTime.elapsedSeconds = CatJamStages.stage(2).timeLimit
+        #expect(!CatJamSnapshot.isResumable(outOfTime), "制限時間を使い切った保存は続きにしない")
         #expect(CatJamStages.all.map(\.fingerprint).count == Set(CatJamStages.all.map(\.fingerprint)).count, "盤ごとに目印が違う")
     }
 }

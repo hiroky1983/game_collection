@@ -44,11 +44,11 @@ public struct CatJamSnapshot: Codable, Equatable, Sendable {
         board.positions.map { $0.map { $0.row * board.width + $0.column } ?? -1 }
     }
 
-    /// 復元した盤。面が無い・形が合わない・解けている・1 手も動かしていないなら nil。
+    /// 復元した盤。面が無い・形が合わない・解けている・1 手も動かしていない・制限時間を使い切っているなら nil。
     var restoredBoard: CatJamBoard? {
         guard (1...CatJamStages.count).contains(stage), moves > 0, history.count == moves else { return nil }
         let spec = CatJamStages.stage(stage)
-        guard boardID == spec.fingerprint else { return nil }
+        guard boardID == spec.fingerprint, elapsedSeconds < spec.timeLimit else { return nil }
         let start = spec.board
         guard let board = Self.board(start, positions: positions, turn: moves), !board.isCleared else { return nil }
         // 履歴も全部その面の正しい盤であること（壊れていたら「戻す」で崩れるので、続きにしない）。

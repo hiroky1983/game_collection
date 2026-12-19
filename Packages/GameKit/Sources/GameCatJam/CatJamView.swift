@@ -1,6 +1,5 @@
 import SwiftUI
 import Core
-import CoreOjisanPixel
 
 /// クリアの演出の段階。
 enum CatJamClearPhase: Equatable {
@@ -55,7 +54,7 @@ public struct CatJamView: View {
     public var body: some View {
         VStack(spacing: 10) {
             statusBar
-            CatJamBoardView(model: model, isLocked: hintRescue.isWatching)
+            CatJamBoardView(model: model, isLocked: hintRescue.isWatching || model.isTimedOut)
                 .overlay {
                     if case .garden(let start) = phase {
                         CatJamGardenScene(room: model.room,
@@ -65,10 +64,12 @@ public struct CatJamView: View {
                             .transition(.opacity)
                     }
                 }
-                // クリアは盤に重ねる共通のカードで示す（#1755・ほかのゲームと同じ大きさ・同じ置き方）。
-                // 載せる行は手数と★だけにして、盤の枠の中に収める。
-                .gameClearCard(isPresented: phase == .card, title: clearTitle, details: clearDetails,
-                               primaryAction: nextStageAction)
+                // クリアと時間切れは盤に重ねる共通のカードで示す（#1755・ほかのゲームと同じ大きさ・同じ置き方）。
+                // 載せる行はタイムとベストだけにして、盤の枠の中に収める。
+                .gameClearCard(isPresented: phase == .card || model.isTimedOut,
+                               title: model.isTimedOut ? tr("時間切れ") : clearTitle,
+                               details: model.isTimedOut ? timeOutDetails : clearDetails,
+                               primaryAction: model.isTimedOut ? retryAction : nextStageAction)
                 .layoutPriority(1)
             messageLine
             controls
@@ -78,7 +79,7 @@ public struct CatJamView: View {
         }
         .padding()
         .gameChrome(title: tr("ねこのおでかけ"), review: services.review,
-                    newGame: GameChromeNewGame(.restart, isDisabled: hintRescue.isWatching || (!model.hasProgressToLose && !model.isSolved),
+                    newGame: GameChromeNewGame(.restart, isDisabled: hintRescue.isWatching || (!model.hasProgressToLose && !model.isFinished),
                                                hasProgressToLose: model.hasProgressToLose) {
                         restart()
                     },
@@ -117,6 +118,9 @@ public struct CatJamView: View {
             if solved { playClear() } else { resetPhase() }
         }
         .onChange(of: model.stageSerial) { resetPhase() }
+        .onChange(of: model.isTimedOut) { _, timedOut in
+            if timedOut { AccessibilityNotification.Announcement(tr("時間切れ")).post() }
+        }
         .onChange(of: model.hintFailed) { _, failed in
             if failed { AccessibilityNotification.Announcement(hintFailedText).post() }
         }
@@ -126,7 +130,7 @@ public struct CatJamView: View {
             pause: { model.pauseTimer() },
             resume: { model.resumeTimerIfNeeded() }
         )
-        // 途中から再開した盤は手数が 1 以上なので、最初の 1 手で時計が動き出さない。開いた時点で動かす。
+        // 時計は面を開いた時点から動かす（制限時間の中で解く）。
         .task { model.resumeTimerIfNeeded() }
         .onDisappear { model.cancelHintSearch() }
         #if DEBUG
@@ -134,7 +138,7 @@ public struct CatJamView: View {
         #endif
     }
 
-    // MARK: - 上の段（面・部屋・手数・★の目安）
+    // MARK: - 上の段（面・部屋・残り時間）
 
     private var statusBar: some View {
         HStack(alignment: .center, spacing: 10) {
@@ -143,67 +147,43 @@ public struct CatJamView: View {
                     .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.ink)
                     .monospacedDigit()
-                Text(model.currentStage.isRest ? tr("%@・ひと休み", model.room.name) : model.room.name)
+                Text(tr("%1$@・%2$@", model.room.name, model.currentStage.sizeText))
                     .scaledFont(13, weight: .bold, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.inkSubText)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(tr("手数 %1$lld（最短 %2$lld）", model.moves, model.minimumMoves))
-                    .scaledFont(15, weight: .bold, design: .rounded, maxScale: 1.3)
-                    .foregroundStyle(Theme.ink)
+                Label(tr("残り %@", CatJamClock.text(model.remainingSeconds)), systemImage: "clock")
+                    .labelStyle(.titleAndIcon)
+                    .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
+                    .foregroundStyle(isHurrying ? Theme.coralText : Theme.ink)
                     .monospacedDigit()
-                HStack(spacing: 6) {
-                    Label(tr("あと %lld 匹", model.board.remainingCats), systemImage: "pawprint.fill")
-                        .labelStyle(.titleAndIcon)
-                        .scaledFont(12, weight: .bold, design: .rounded, maxScale: 1.3)
-                        .foregroundStyle(Theme.inkSubText)
-                        .monospacedDigit()
-                    starRow(model.isSolved || model.moves > 0 ? model.stars : 3, size: 12, dimmed: !model.isSolved)
-                }
+                Label(tr("あと %lld 匹", model.board.remainingCats), systemImage: "pawprint.fill")
+                    .labelStyle(.titleAndIcon)
+                    .scaledFont(12, weight: .bold, design: .rounded, maxScale: 1.3)
+                    .foregroundStyle(Theme.inkSubText)
+                    .monospacedDigit()
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .popCard(corner: Theme.cornerSmall)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("ステージ %1$lld、%2$@。手数 %3$lld、最短 %4$lld。部屋に残っているねこ %5$lld 匹",
-                               model.stage, model.room.name, model.moves, model.minimumMoves, model.board.remainingCats))
+        .accessibilityLabel(tr("ステージ %1$lld、%2$@。残り %3$@。部屋に残っているねこ %4$lld 匹",
+                               model.stage, model.room.name, CatJamClock.spoken(model.remainingSeconds),
+                               model.board.remainingCats))
     }
 
-    private func starRow(_ stars: Int, size: CGFloat, dimmed: Bool) -> some View {
-        HStack(spacing: 2) {
-            ForEach(0..<3, id: \.self) { index in
-                Image(systemName: index < stars ? "star.fill" : "star")
-                    .scaledFont(size, weight: .bold)
-                    .foregroundStyle(Color(hex: 0xE0A030).opacity(dimmed ? 0.55 : 1))
-            }
-        }
-        .accessibilityHidden(true)
-    }
+    /// 残り 10 秒を切ったら時計を赤くする。
+    private var isHurrying: Bool { !model.isFinished && model.remainingSeconds <= 10 }
 
     // MARK: - 盤の下の一言
 
-    /// クリアしたらおじさんの一言と★、ヒント・部屋の紹介・こつ。高さは常に確保して盤が跳ねないようにする。
+    /// ヒント・部屋の紹介・こつ。高さは常に確保して盤が跳ねないようにする。
     private var messageLine: some View {
         ZStack {
-            if model.isSolved {
-                HStack(spacing: 10) {
-                    OjisanPixel.faceImage(model.stars == 3 ? .cheer : .smile)
-                        .frame(width: 40, height: 37.5)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ojisanLine)
-                            .scaledFont(15, weight: .bold, design: .rounded, maxScale: 1.4)
-                            .foregroundStyle(Theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        starRow(model.stars, size: 13, dimmed: false)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .popCard(corner: Theme.cornerSmall)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(tr("%1$@ %2$@", ojisanLine, starsText(model.stars)))
-                .transition(.opacity)
+            if model.isFinished {
+                // クリア・時間切れのあとは何も出さない（カードと下の段のボタンだけ）。高さは保つ。
+                Color.clear
             } else if model.isFindingHint {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
@@ -269,21 +249,11 @@ public struct CatJamView: View {
         tr("次の一手をうまく見つけられなかった。少し動かしてから、もう一度ヒントを押してみて")
     }
 
-    private var ojisanLine: String {
-        switch model.stars {
-        case 3: tr("最短でみんなおでかけできたね！ 外はぽかぽかだ")
-        case 2: tr("いいおでかけ日和だねえ。もう少し近道もあるよ")
-        default: tr("ふう、みんな出られた。いってらっしゃい")
-        }
-    }
-
-    private func starsText(_ stars: Int) -> String { tr("★ %lld / 3", stars) }
-
     // MARK: - 操作の段
 
     /// クリア後はレコメンド（と難易度の階段）の枠も同じ場所に出す。連続日数の 1 行はクリアのカードが出すので二重にしない。
     private var controls: some View {
-        GameControlArea(isFinished: model.isSolved, services: services, showsPlayStreak: false) {
+        GameControlArea(isFinished: model.isFinished, services: services, showsPlayStreak: false) {
             HStack(spacing: 10) {
                 if model.hasNextStage {
                     Button { goToStage(model.stage + 1) } label: {
@@ -336,12 +306,26 @@ public struct CatJamView: View {
         model.stage == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("ステージ %lld クリア！", model.stage)
     }
 
-    /// クリアのカードの行。ほかのゲームと同じく 2 行（手数と★）だけにして、盤の枠の中に収める。
+    /// クリアのカードの行。タイム（制限時間）と、ベスト（更新したらその一言）。
     private var clearDetails: [String] {
-        [
-            tr("手数 %1$lld（最短 %2$lld）", model.moves, model.minimumMoves),
-            starsText(model.stars),
-        ]
+        var rows = [tr("タイム %1$@（制限 %2$@）", CatJamClock.text(model.elapsedSeconds), CatJamClock.text(model.timeLimit))]
+        if model.improvedBest {
+            rows.append(tr("ベスト更新！"))
+        } else if let best = model.bestSeconds(for: model.stage) {
+            rows.append(tr("ベスト %@", CatJamClock.text(best)))
+        }
+        return rows
+    }
+
+    /// 時間切れのカードの行。
+    private var timeOutDetails: [String] {
+        [tr("あと %lld 匹だった", model.board.remainingCats)]
+    }
+
+    private var retryAction: GameClearCard.PrimaryAction {
+        GameClearCard.PrimaryAction(title: tr("もう一回"), hint: tr("同じステージを最初から始めます")) {
+            restart()
+        }
     }
 
     private var nextStageAction: GameClearCard.PrimaryAction? {

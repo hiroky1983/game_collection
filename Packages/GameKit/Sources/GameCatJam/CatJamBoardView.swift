@@ -233,7 +233,7 @@ struct CatJamBoardView: View {
                              showsCharm: model.showsCharms, sleepingTurns: sleeping,
                              glowing: model.hint?.cat == index)
             .frame(width: frame.width, height: frame.height)
-            .scaleEffect(isDragging ? 1.05 : (departure == nil ? 1 : 0.9))
+            .scaleEffect(isDragging ? 1.05 : 1)
             .shadow(color: .black.opacity(isDragging ? 0.25 : 0.1), radius: isDragging ? 6 : 2, y: isDragging ? 4 : 1)
             // 動けない向きへ引いたら、ぷるっと首を振る（猫ごとに数えるので、ほかの猫が当たっても揺れない）。
             .keyframeAnimator(initialValue: CGFloat(0), trigger: shakes[index] ?? 0) { content, wobble in
@@ -512,7 +512,9 @@ struct CatJamBoardView: View {
             return
         }
         let exits = board.positions[last.cat] == nil
-        let animation: Animation = exits ? .easeIn(duration: 0.42) : .spring(response: 0.3, dampingFraction: 0.82)
+        // 外へ出る手は等速で滑らせ、指を離した勢いのままのれんをくぐらせる（出だしが遅い easeIn だと、離した所で一度止まって見える）。
+        // 長さはお庭を歩き出す猫（`CatJamWalker.slide`）と揃え、くぐり終える前から外の猫を重ねて出す。
+        let animation: Animation = exits ? .linear(duration: CatJamWalker.slide) : .spring(response: 0.3, dampingFraction: 0.82)
         withGameAnimation(animation) {
             for move in moves {
                 guard model.move(move.cat, move.direction, distance: move.distance) else { break }

@@ -7,7 +7,7 @@ import Core
 struct CatJamStage: Hashable, Sendable {
     /// 1 始まりの面番号。
     let number: Int
-    /// ソルバーで求めた最短手数（★3 の目安）。
+    /// ソルバーで求めた最短手数。
     let minimumMoves: Int
     /// ひと休みの面（直前より易しく、続けて解くと気持ちよく進める面）。
     let isRest: Bool
@@ -59,6 +59,14 @@ struct CatJamStage: Hashable, Sendable {
     }
 }
 
+extension CatJamStage {
+    /// この面の制限時間（秒）。
+    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves) }
+
+    /// 盤の大きさ（「4×4」）。面を選ぶ画面に出す。
+    var sizeText: String { "\(rows.first?.count ?? 0)×\(rows.count)" }
+}
+
 extension CatJamStages {
     static var count: Int { all.count }
 
@@ -68,12 +76,26 @@ extension CatJamStages {
     }
 }
 
-/// クリアの★（最短手数と比べる）。最短どおりで ★3、最短 + max(2, 最短の半分) 手までで ★2、それより多いと ★1。
-enum CatJamRating {
-    static func stars(moves: Int, minimum: Int) -> Int {
-        if moves <= minimum { return 3 }
-        if moves <= minimum + max(2, minimum / 2) { return 2 }
-        return 1
+/// 面ごとの制限時間（会長 2026-12-19: 手数ではなく時間制限で遊ばせる）。
+/// 最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる（最短 10・18・26・35・43 手で 60・100・130・160・200 秒）。
+enum CatJamTimeLimit {
+    static func seconds(minimumMoves: Int) -> Int {
+        let raw = minimumMoves * 4 + 20
+        return (raw + 9) / 10 * 10
+    }
+}
+
+/// 秒を「1:05」の形にする（制限時間・残り・クリアのタイム）。
+enum CatJamClock {
+    static func text(_ seconds: Int) -> String {
+        let total = max(0, seconds)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// 読み上げ用（「1分5秒」「45秒」）。
+    static func spoken(_ seconds: Int) -> String {
+        let total = max(0, seconds)
+        return total >= 60 ? tr("%1$lld分%2$lld秒", total / 60, total % 60) : tr("%lld秒", total)
     }
 }
 
