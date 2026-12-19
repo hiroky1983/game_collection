@@ -124,8 +124,9 @@ targets:
       - package: GameKit
         product: GameLudo
       - package: GameKit
-        product: GameCatSlide
         product: GameCatJam
+      - package: GameKit
+        product: GameCatSlide
       - package: GameKit
         product: MahjongTiles
       - package: GoogleMobileAds
