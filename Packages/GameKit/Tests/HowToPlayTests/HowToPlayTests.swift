@@ -64,6 +64,7 @@ import GameHanoi
 import GameYonmoku
 @testable import GameCatPuzzle
 @testable import GameLudo
+@testable import GameCatSlide
 @testable import GameCatJam
 @testable import GameShiritori
 import GameChess
@@ -114,6 +115,7 @@ private let registeredModules: [GameModule] = [
     YonmokuModule(),
     CatPuzzleModule(),
     LudoModule(),
+    CatSlideModule(),
     CatJamModule(),
 ]
 
@@ -607,6 +609,7 @@ struct LateIllustratedHowToFiguresTests {
             ("backgammon", .backgammon, BackgammonHowToFigures.items),
             ("speed", .speed, SpeedHowToFigures.items),
             ("ludo", .ludo, LudoHowToFigures.items),
+            ("catslide", .catSlide, CatSlideHowToFigures.items),
             ("catjam", .catJam, CatJamHowToFigures.items),
         ]
     }
@@ -631,6 +634,7 @@ struct LateIllustratedHowToFiguresTests {
             ("GameBackgammon/BackgammonView.swift", "HowToPlayGuide.backgammon.illustrated(BackgammonHowToFigures.items)", "backgammon"),
             ("GameSpeed/SpeedView.swift", "HowToPlayGuide.speed.illustrated(SpeedHowToFigures.items)", "speed"),
             ("GameLudo/LudoView.swift", "HowToPlayGuide.ludo.illustrated(LudoHowToFigures.items)", "ludo"),
+            ("GameCatSlide/CatSlideView.swift", "HowToPlayGuide.catSlide.illustrated(CatSlideHowToFigures.items)", "catslide"),
             ("GameCatJam/CatJamView.swift", "HowToPlayGuide.catJam.illustrated(CatJamHowToFigures.items)", "catjam"),
         ]
         for (path, expected, name) in files {

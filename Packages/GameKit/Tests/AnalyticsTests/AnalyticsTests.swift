@@ -30,6 +30,7 @@ import GameSpeed
 import GameTsunagi
 import GameYonmoku
 import GameLudo
+import GameCatSlide
 @testable import GameCatJam
 import GameHomerun
 import GameOjisanPuzzle
@@ -83,6 +84,7 @@ private func makeHubGameIDs() -> Set<String> {
         TsunagiModule(),
         YonmokuModule(),
         LudoModule(),
+        CatSlideModule(),
         CatJamModule(),
     ]
     return Set(GameRegistry(modules).modules.map(\.id))
@@ -517,7 +519,7 @@ struct GameAnalyticsTests {
 
     @Test("送信対象の gameID はハブの登録内容と一致する")
     func allowedGameIDsMatchHub() {
-        #expect(hubGameIDs.count == 35, "ハブに並ぶゲームは35本（v1.1.19 のねこのおでかけ #3569・企画倉庫のルドー #3376・四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
+        #expect(hubGameIDs.count == 36, "ハブに並ぶゲームは36本（v1.1.19 のねこの通り道 #3580・ねこのおでかけ #3569・企画倉庫のルドー #3376・四目並べ #1738・線つなぎ #2235・明かり消しパズル #1883・マンカラ #1626 を含む。v1.1.8 で並べる柵越えおじさん #1348・v1.1.11 で並べるおじさんの荷物運びパズル #1904 と、企画倉庫のくっつきフルーツ #1319・いろリレー #1320・ぱっと暗算 #1321・バックギャモン #1322・スピード #1323 を含む）")
         // 各 Model が使う gameID と、ハブのモジュールの id が食い違っていないこと。
         // 食い違うと、そのゲームのイベントだけ丸ごと捨てられて気付けない。
         let (services, spy) = makeServices()
@@ -1050,6 +1052,19 @@ struct AllGamesAnalyticsTests {
         model.resign()
         expectOnePair(spy, gameID: "ludo")
         #expect(spy.ends.first?.result == .loss)
+    }
+
+    @Test("ねこの通り道: 開いた時点で開始・猫を窓辺へ出して終局（win）")
+    func catSlide() throws {
+        let (services, spy) = makeServices()
+        let suite = "AnalyticsTests.catSlide.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = CatSlideModel(services: services, defaults: defaults, stage: 1)
+        // 1 面は猫を右へ滑らせるだけで出られる。
+        model.slide(CatSlideBoard.catIndex, by: CatSlideBoard.size)
+        #expect(model.isSolved)
+        expectOnePair(spy, gameID: "catslide")
     }
 
     @Test("ねこのおでかけ: 開いた時点で開始・全部の猫をお庭へ出して終局（win）")
