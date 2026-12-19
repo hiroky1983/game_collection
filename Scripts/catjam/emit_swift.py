@@ -65,13 +65,14 @@ def main():
         first, last = first_stages[r], (first_stages[r + 1] - 1) if r < 2 else len(stages)
         return f"{first} 面" if first == last else f"{first}〜{last} 面"
     room_spans = "、".join(f"{ROOM_NAMES[r]}（{span_of(r)}）" for r in range(3))
+    sizes = " → ".join(f'{len(stage["rows"][0])}×{len(stage["rows"])}' for stage in stages)
     text = f'''import Foundation
 
 /// ねこのおでかけの {len(stages)} 面（易 → 難）。`Scripts/catjam/emit_swift.py` が書く表なので手で直さない。
 ///
 /// 盤は `Scripts/catjam/mine.py`（ランダムな配置を解く）と `climb.py`（山登りで難しくする）がソルバーで解いて掘り、
-/// `select.py` が 60 面（stages60.json）を選んだ。いまはその中から、難しさの幅が分かる {len(stages)} 面を `trial.py` が抜いて遊ぶ
-/// （会長 2026-12-19: 60 面は一旦要らない、5 面ぐらいで難易度の幅が分かるように）。最短手数は {minimums} 手。盤は 7×7 まで。
+/// いまは難しさの幅が分かる {len(stages)} 面を、面ごとに盤が大きくなる並び（{sizes}）で `grow.py` が選んで遊ぶ
+/// （会長 2026-12-19: 5 面ぐらいで難易度の幅が分かるように・盤面の大きさ自体を増やしてほしい）。最短手数は {minimums} 手。盤は 8×8 まで。
 /// {room_spans}。居間は猫とのれんだけ、縁側はぐっすり猫、お座敷は子ねこが入る。
 /// `minimumMoves` はソルバーで確かめた最短手数で、テストが全面を解き直して一致を見る。
 /// 文字は `CatJamBoard.parse` の書式（`.` 空き・`#` 家具・`g k c h t b` が毛色、隣り合う同じ毛色は大文字で書き分ける）。

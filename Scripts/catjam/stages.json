@@ -1,23 +1,19 @@
 [
  {
-  "tier": "r1c",
+  "number": 1,
+  "minimum": 10,
+  "isRest": false,
+  "room": 0,
   "rows": [
-   ".g...",
-   ".g...",
-   ".cc..",
-   ".CC..",
-   ".kk.#"
+   ".gg#",
+   ".kk.",
+   ".KK.",
+   "...."
   ],
   "doors": [
    [
-    "left",
-    3,
-    2,
-    "g"
-   ],
-   [
     "up",
-    2,
+    1,
     2,
     "k"
    ],
@@ -25,271 +21,220 @@
     "down",
     1,
     2,
-    "c"
+    "g"
    ]
   ],
   "sleepers": [],
-  "minimum": 10,
-  "independent": 6,
-  "yielding": 4,
-  "sleepCost": 0,
-  "cats": 4,
-  "coats": 3,
-  "kittens": 0,
-  "width": 5,
-  "height": 5,
-  "number": 1,
-  "isRest": false,
-  "target": 10,
-  "source": 1,
-  "room": 0
+  "source": "r1b"
  },
  {
-  "tier": "r1d",
+  "number": 2,
+  "minimum": 18,
+  "isRest": false,
+  "room": 0,
   "rows": [
-   ".#.kk",
-   ".#...",
-   "cc#..",
-   "..hcc",
-   "..hgg"
+   ".....",
+   "kk...",
+   "gg.#.",
+   "...#.",
+   "gg.cc"
   ],
   "doors": [
    [
     "down",
-    0,
-    2,
-    "k"
-   ],
-   [
-    "down",
-    3,
-    2,
-    "c"
-   ],
-   [
-    "up",
     3,
     2,
     "g"
    ],
    [
-    "left",
+    "up",
+    1,
     2,
+    "c"
+   ],
+   [
+    "down",
+    1,
     2,
-    "h"
+    "k"
    ]
   ],
   "sleepers": [],
-  "minimum": 19,
-  "independent": 11,
-  "yielding": 8,
-  "sleepCost": 0,
-  "cats": 5,
-  "coats": 4,
-  "kittens": 0,
-  "width": 5,
-  "height": 5,
-  "number": 2,
-  "isRest": false,
-  "target": 19,
-  "source": 12,
-  "room": 0
+  "source": "r1c"
  },
  {
-  "tier": "r2c",
+  "number": 3,
+  "minimum": 26,
+  "isRest": false,
+  "room": 1,
   "rows": [
-   ".g.ht.",
-   ".g.ht.",
-   "h.cc#.",
-   "h.#..t",
-   "...#.t",
-   ".#..kk"
+   "..tt..",
+   "hh....",
+   ".ggk#.",
+   ".c.k..",
+   ".c....",
+   "..#bb."
   ],
   "doors": [
    [
     "right",
+    5,
+    1,
+    "t"
+   ],
+   [
+    "left",
+    1,
+    1,
+    "b"
+   ],
+   [
+    "right",
     3,
-    2,
+    1,
     "h"
    ],
    [
-    "down",
-    2,
-    2,
-    "k"
+    "right",
+    0,
+    1,
+    "g"
    ],
    [
     "down",
     0,
     1,
-    "t"
+    "k"
    ],
+   [
+    "down",
+    3,
+    1,
+    "c"
+   ]
+  ],
+  "sleepers": [
+   [
+    2,
+    1,
+    13
+   ],
+   [
+    2,
+    3,
+    9
+   ]
+  ],
+  "source": "c2"
+ },
+ {
+  "number": 4,
+  "minimum": 35,
+  "isRest": false,
+  "room": 1,
+  "rows": [
+   "...#kK.",
+   "....kK#",
+   "...#cc.",
+   "...hh.k",
+   "..ccgGk",
+   "....gG.",
+   "....#.."
+  ],
+  "doors": [
    [
     "up",
     2,
-    2,
-    "c"
+    1,
+    "g"
    ],
    [
     "up",
     5,
+    2,
+    "h"
+   ],
+   [
+    "left",
+    2,
+    2,
+    "k"
+   ],
+   [
+    "right",
+    0,
     1,
-    "g"
+    "c"
    ]
   ],
   "sleepers": [
    [
     0,
-    1,
-    5
+    5,
+    8
    ],
    [
-    0,
     4,
-    6
+    2,
+    12
    ]
   ],
-  "minimum": 25,
-  "independent": 17,
-  "yielding": 8,
-  "sleepCost": 1,
-  "cats": 7,
-  "coats": 5,
-  "kittens": 0,
-  "width": 6,
-  "height": 6,
-  "number": 3,
-  "isRest": false,
-  "target": 25,
-  "source": 33,
-  "room": 1
+  "source": "c2"
  },
  {
-  "tier": "c3",
+  "number": 5,
+  "minimum": 43,
+  "isRest": false,
+  "room": 2,
   "rows": [
-   ".k#...",
-   "gh#...",
-   "gh....",
-   "bbt.g.",
-   "#.ccg.",
-   ".#.tt."
+   "..#k....",
+   "...k.#.h",
+   ".cc....h",
+   "..g.#...",
+   "...#h...",
+   "..b.h...",
+   "g.bB.#..",
+   "g..tt..."
   ],
   "doors": [
    [
-    "down",
+    "right",
     2,
-    1,
-    "g"
+    2,
+    "k"
    ],
    [
-    "left",
-    3,
-    1,
+    "down",
+    2,
+    2,
     "c"
    ],
    [
-    "right",
-    4,
+    "left",
+    0,
     1,
     "t"
    ],
    [
-    "right",
-    2,
-    2,
+    "up",
+    4,
+    1,
     "h"
    ],
    [
     "up",
-    0,
-    2,
+    6,
+    1,
+    "g"
+   ],
+   [
+    "down",
+    6,
+    1,
     "b"
-   ],
-   [
-    "down",
-    3,
-    1,
-    "k"
-   ]
-  ],
-  "sleepers": [
-   [
-    3,
-    2,
-    14
-   ]
-  ],
-  "minimum": 31,
-  "independent": 17,
-  "yielding": 14,
-  "sleepCost": 8,
-  "cats": 8,
-  "coats": 6,
-  "kittens": 2,
-  "width": 6,
-  "height": 6,
-  "number": 4,
-  "isRest": false,
-  "target": 31,
-  "source": 53,
-  "room": 2
- },
- {
-  "tier": "c3",
-  "rows": [
-   "....g.",
-   "..h#g.",
-   "c.h#..",
-   "...g#.",
-   "t#kg..",
-   "..kcc."
-  ],
-  "doors": [
-   [
-    "up",
-    4,
-    1,
-    "k"
-   ],
-   [
-    "right",
-    1,
-    1,
-    "c"
-   ],
-   [
-    "right",
-    2,
-    2,
-    "h"
-   ],
-   [
-    "left",
-    0,
-    2,
-    "g"
-   ],
-   [
-    "up",
-    3,
-    1,
-    "t"
    ]
   ],
   "sleepers": [],
-  "minimum": 38,
-  "independent": 30,
-  "yielding": 8,
-  "sleepCost": 0,
-  "cats": 7,
-  "coats": 5,
-  "kittens": 2,
-  "width": 6,
-  "height": 6,
-  "number": 5,
-  "isRest": false,
-  "target": 38,
-  "source": 60,
-  "room": 2
+  "source": "c4"
  }
 ]

@@ -6,8 +6,9 @@ import Foundation
 struct CatJamProgress {
     /// 面の表を作り直して、同じ番号の面が別の盤になったら、キーの版を上げる（古い盤の手数で★を出さない）。
     /// v2: 2026-12-19 に 60 面から難しさの幅を見る 5 面にした（v1.1.19 の TestFlight 版で遊んだ記録は使わない）。
-    static let bestMovesKey = "catJamBestMoves.v2"
-    static let currentStageKey = "catJamStage.v2"
+    /// v3: 2026-12-19 に 5 面を「面ごとに盤が大きくなる」並び（4×4 → 8×8）に選び直した。
+    static let bestMovesKey = "catJamBestMoves.v3"
+    static let currentStageKey = "catJamStage.v3"
 
     private let defaults: UserDefaults
 

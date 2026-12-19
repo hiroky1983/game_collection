@@ -76,7 +76,7 @@ struct CatJamDragTests {
         #expect(CatJamDrag.axis(for: CGSize(width: 6, height: 2)) == .horizontal)
         #expect(CatJamDrag.axis(for: CGSize(width: 2, height: -6)) == .vertical)
         #expect(CatJamDrag.shouldSwitchAxis(along: 0.1, across: 0.6))
-        #expect(!CatJamDrag.shouldSwitchAxis(along: 0.8, across: 0.6))
+        #expect(CatJamDrag.shouldSwitchAxis(along: 0.8, across: 0.6))  // 動けない猫は、引きすぎていても選び直せる
         #expect(!CatJamDrag.shouldSwitchAxis(along: 0.1, across: 0.2))
     }
 
