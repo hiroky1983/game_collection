@@ -98,11 +98,13 @@ public enum LudoPieceLayout {
                 // 5 駒以上（別の色が同じ安全マスに入った）は格子に並べ直し、小さくして重ねない。
                 let cols = Int(Double(members.count).squareRoot().rounded(.up))
                 let rows = (members.count + cols - 1) / cols
-                let step = 0.8 / CGFloat(cols)
+                // 1 マスを cols 等分した間隔に、その 9 割の直径の駒を置く（直径 ≦ 間隔なので隣と重ならず、マスからもはみ出ない）。
+                let step = 1 / CGFloat(cols)
+                let scale = step * 0.9
                 for (i, (ref, center)) in members.enumerated() {
                     let dx = (CGFloat(i % cols) - CGFloat(cols - 1) / 2) * step
                     let dy = (CGFloat(i / cols) - CGFloat(rows - 1) / 2) * step
-                    result.append(Placed(ref: ref, center: CGPoint(x: center.x + dx, y: center.y + dy), scale: stackedScale * 0.8))
+                    result.append(Placed(ref: ref, center: CGPoint(x: center.x + dx, y: center.y + dy), scale: scale))
                 }
                 continue
             }

@@ -1,4 +1,5 @@
 import Testing
+import GameKitTestSupport
 import Foundation
 @testable import GameLudo
 
@@ -62,5 +63,22 @@ struct LudoMotionTests {
         let others = LudoMove(seat: .green, piece: 0, from: 3, to: 7, captures: [LudoPieceRef(seat: .blue, piece: 1)])
         #expect(LudoCatMood.reaction(to: others, human: .red) == nil)
         #expect(LudoCatMood.reaction(to: LudoMove(seat: .red, piece: 0, from: 3, to: 7), human: .red) == nil)
+    }
+
+    @Test("演出待ち: 手が確定していて演出が済んでいない間だけ true（CPU の自動進行も人間の追加ロールもこれで待つ・#3591）")
+    func walkPending() {
+        let a = LudoWalkKey(serial: 1, move: LudoMove(seat: .red, piece: 0, from: 3, to: 9))
+        let b = LudoWalkKey(serial: 1, move: LudoMove(seat: .red, piece: 1, from: 3, to: 9))
+        #expect(!LudoMotion.isWalkPending(pending: nil, finished: nil))
+        #expect(LudoMotion.isWalkPending(pending: a, finished: nil))
+        #expect(LudoMotion.isWalkPending(pending: b, finished: a))
+        #expect(!LudoMotion.isWalkPending(pending: a, finished: a))
+    }
+
+    @Test("CPU の自動進行の task は演出待ちの間は止まる（View の配線）")
+    func cpuTaskWaitsForWalk() throws {
+        let src = try SourceScan.packageSource("Sources/GameLudo/LudoView.swift")
+        #expect(src.contains("paused: isHowToPlayOpen || showNewGame || isWalkPending"))
+        #expect(src.contains("guard !isHowToPlayOpen, !showNewGame, !isWalkPending else { return }"))
     }
 }
