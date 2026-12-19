@@ -1,4 +1,5 @@
 import Testing
+import GameKitTestSupport
 import Foundation
 @testable import GameLudo
 
@@ -76,10 +77,7 @@ struct LudoMotionTests {
 
     @Test("CPU の自動進行の task は演出待ちの間は止まる（View の配線）")
     func cpuTaskWaitsForWalk() throws {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/GameLudo/LudoView.swift")
-        let src = try String(contentsOf: url, encoding: .utf8)
+        let src = try SourceScan.packageSource("Sources/GameLudo/LudoView.swift")
         #expect(src.contains("paused: isHowToPlayOpen || showNewGame || isWalkPending"))
         #expect(src.contains("guard !isHowToPlayOpen, !showNewGame, !isWalkPending else { return }"))
     }
