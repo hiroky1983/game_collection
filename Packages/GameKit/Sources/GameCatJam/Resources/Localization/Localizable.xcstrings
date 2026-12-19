@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
-    "%1$@ %2$@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
     "%1$@。ぐっすり寝ていて、あと %2$lld 手で起きる" : {
       "localizations" : {
         "en" : {
@@ -37,16 +27,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "from row %1$lld, column %2$lld"
-          }
-        }
-      }
-    },
-    "★ %lld / 3" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "★ %lld / 3"
           }
         }
       }
@@ -207,16 +187,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left"
-          }
-        }
-      }
-    },
-    "手数 %1$lld（最短 %2$lld）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moves: %1$lld (best %2$lld)"
           }
         }
       }
@@ -435,17 +405,6 @@
         }
       }
     },
-    "集めた★ %1$lld / %2$lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "★ collected %1$lld / %2$lld"
-          }
-        }
-      }
-    },
     "ほかの面を選ぶと、いまの面の途中は消えます" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -464,50 +423,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld–%2$lld"
-          }
-        }
-      }
-    },
-    "まだ開いていない部屋" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room not open yet"
-          }
-        }
-      }
-    },
-    "ステージ %1$lld、★%2$lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage %1$lld, ★%2$lld"
-          }
-        }
-      }
-    },
-    "ステージ %lld、まだクリアしていない" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage %lld, not cleared yet"
-          }
-        }
-      }
-    },
-    "ステージ %lld、まだ開いていない" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage %lld, not open yet"
           }
         }
       }
@@ -589,17 +504,6 @@
         }
       }
     },
-    "%@・ひと休み" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Breather"
-          }
-        }
-      }
-    },
     "あと %lld 匹" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -607,17 +511,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld to go"
-          }
-        }
-      }
-    },
-    "ステージ %1$lld、%2$@。手数 %3$lld、最短 %4$lld。部屋に残っているねこ %5$lld 匹" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage %1$lld, %2$@. Moves %3$lld, best possible %4$lld. Cats still in the room: %5$lld"
           }
         }
       }
@@ -684,39 +577,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I couldn't find the next move. Move a little, then try the hint again"
-          }
-        }
-      }
-    },
-    "最短でみんなおでかけできたね！ 外はぽかぽかだ" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Everyone's out in the fewest moves! It's warm and sunny outside"
-          }
-        }
-      }
-    },
-    "いいおでかけ日和だねえ。もう少し近道もあるよ" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nice day for an outing. There's a slightly shorter way, too"
-          }
-        }
-      }
-    },
-    "ふう、みんな出られた。いってらっしゃい" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phew, everyone made it out. Have fun out there"
           }
         }
       }
@@ -805,6 +665,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Everyone's out in the garden! Clear"
+          }
+        }
+      }
+    },
+    "%1$@・%2$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "残り %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left: %@"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld、%2$@。残り %3$@。部屋に残っているねこ %4$lld 匹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld, %2$@. Time left: %3$@. Cats still in the room: %4$lld"
+          }
+        }
+      }
+    },
+    "時間切れ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time's Up"
+          }
+        }
+      }
+    },
+    "タイム %1$@（制限 %2$@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time %1$@ (limit %2$@)"
+          }
+        }
+      }
+    },
+    "ベスト更新！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Best!"
+          }
+        }
+      }
+    },
+    "ベスト %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best %@"
+          }
+        }
+      }
+    },
+    "あと %lld 匹だった" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cats still inside: %lld"
+          }
+        }
+      }
+    },
+    "同じステージを最初から始めます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the same stage from the beginning"
+          }
+        }
+      }
+    },
+    "%1$lld分%2$lld秒" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min %2$lld sec"
+          }
+        }
+      }
+    },
+    "%lld秒" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sec"
+          }
+        }
+      }
+    },
+    "クリアした面 %1$lld / %2$lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stages cleared: %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld、%2$@、ベスト %3$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld, %2$@, best %3$@"
+          }
+        }
+      }
+    },
+    "ステージ %1$lld、%2$@、まだクリアしていない" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %1$lld, %2$@, not cleared yet"
           }
         }
       }

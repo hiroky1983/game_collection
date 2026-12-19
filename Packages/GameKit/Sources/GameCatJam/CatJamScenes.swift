@@ -3,7 +3,7 @@ import Core
 
 /// のれんをくぐった猫が、お庭へ出てきて歩いて去っていく姿（1 匹ぶん）。盤の上に重ねて描く。
 ///
-/// のれんの外で伸びをしながら顔を出し（`emerge`）、歩く向きへ足取りに合わせて弾みながら進み、
+/// のれんの外で伸びをしながら顔を出し（`appear`）、歩く向きへ足取りに合わせて弾みながら進み、
 /// お庭の端（盤の枠）で見えなくなる。時刻から位置を計算するので、途中で描き直されても動きは途切れない。
 /// 呼び出し側は `duration` が過ぎたら外す。
 struct CatJamWalker: View {
@@ -18,11 +18,14 @@ struct CatJamWalker: View {
     /// 動きを減らす設定のときは歩かず、のれんの外で顔を見せて薄れて消えるだけにする。
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// のれんの外へ顔を出すまで（猫がのれんへ滑り込む間）。
-    static let delay: TimeInterval = 0.32
-    static let emerge: TimeInterval = 0.28
-    static let walk: TimeInterval = 1.5
-    static var duration: TimeInterval { delay + emerge + walk }
+    /// 部屋の猫がのれんへ滑り込む時間（`CatJamBoardView` の出ていく動きと同じ長さ・等速）。
+    static let slide: TimeInterval = 0.26
+    /// のれんの外へ顔を出し始めるまで。滑り込む猫の体がのれんをくぐり終える少し前から重ねて出し、間を空けない。
+    static let delay: TimeInterval = slide * 0.7
+    /// 顔を出しきるまで（この間も歩き出しは止めない）。
+    static let appear: TimeInterval = 0.12
+    static let walk: TimeInterval = 1.4
+    static var duration: TimeInterval { delay + walk }
 
     var body: some View {
         // 伸びの絵は右向き。左へ歩くときは左右を反転する。
@@ -37,7 +40,7 @@ struct CatJamWalker: View {
                 .frame(width: width, height: size)
                 .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                 .scaleEffect(state.scale, anchor: .bottom)
-                .offset(y: -abs(CGFloat(sin(max(0, elapsed - Self.emerge) * 2 * .pi * 2.4))) * size * 0.08 * (state.progress > 0 ? 1 : 0))
+                .offset(y: -abs(CGFloat(sin(max(0, elapsed) * 2 * .pi * 2.4))) * size * 0.08 * (state.progress > 0 ? 1 : 0))
                 .rotationEffect(.degrees(state.progress > 0 ? 3 * sin(elapsed * 2 * .pi * 2.4) : 0), anchor: .bottom)
                 .opacity(state.opacity)
                 .position(point)
@@ -47,22 +50,17 @@ struct CatJamWalker: View {
     }
 
     /// 経過秒（顔を出し始めてから）から、進み具合（0〜1）・大きさ・不透明度を出す。
+    /// 部屋から滑り出た勢いのまま歩き出し（出だしが速く、だんだん歩く速さに落ちる）、最後の 3 割で薄れて消える。
+    /// 顔を出す間も止まらずに進むので、のれんの前で立ち止まって見えない。
     /// `still` のときは歩かず大きさも変えず、同じ時間で現れて消えるだけ。
     static func state(elapsed: TimeInterval, still: Bool = false) -> (progress: CGFloat, scale: CGFloat, opacity: Double) {
-        guard elapsed > 0 else { return (0, still ? 1 : 0.6, 0) }
-        if still {
-            let ratio = min(1, elapsed / (emerge + walk))
-            return (0, 1, ratio < 0.7 ? 1 : max(0, 1 - (ratio - 0.7) / 0.3))
-        }
-        if elapsed < emerge {
-            let ratio = elapsed / emerge
-            return (0, 0.6 + 0.4 * CGFloat(ratio), ratio)
-        }
-        let ratio = min(1, (elapsed - emerge) / walk)
-        // 歩き出しはゆっくり、だんだん足早に。最後の 3 割で薄れて消える。
-        let progress = CGFloat(ratio * ratio * 0.4 + ratio * 0.6)
+        guard elapsed > 0 else { return (0, still ? 1 : 0.92, 0) }
+        let ratio = min(1, elapsed / walk)
         let fade = ratio < 0.7 ? 1 : max(0, 1 - (ratio - 0.7) / 0.3)
-        return (progress, 1, fade)
+        if still { return (0, 1, fade) }
+        let shown = min(1, elapsed / appear)
+        let progress = CGFloat(1 - pow(1 - ratio, 1.6))
+        return (progress, 0.92 + 0.08 * CGFloat(shown), min(shown, fade))
     }
 }
 

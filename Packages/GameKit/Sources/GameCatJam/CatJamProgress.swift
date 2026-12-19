@@ -1,13 +1,13 @@
 import Foundation
 
-/// 面ごとのいちばん少ない手数（＝★）と、遊べる面の範囲を端末に残す。
+/// 面ごとのいちばん速いクリアの秒と、最後に遊んでいた面を端末に残す。
 ///
-/// 開ける面は「クリアした面の最大 + 1」まで（1 面目は最初から）。★は最短手数と比べてその場で出すので、手数だけを持つ。
+/// 5 面は最初から全部遊べる（会長 2026-12-19: 盤の大きさの幅を試せるように。前の面をクリアしないと開かない作りだと
+/// 7×7 までしか届かなかった）。
 struct CatJamProgress {
-    /// 面の表を作り直して、同じ番号の面が別の盤になったら、キーの版を上げる（古い盤の手数で★を出さない）。
-    /// v2: 2026-12-19 に 60 面から難しさの幅を見る 5 面にした（v1.1.19 の TestFlight 版で遊んだ記録は使わない）。
-    /// v3: 2026-12-19 に 5 面を「面ごとに盤が大きくなる」並び（4×4 → 8×8）に選び直した。
-    static let bestMovesKey = "catJamBestMoves.v3"
+    /// 面の表を作り直して、同じ番号の面が別の盤になったら、キーの版を上げる（古い盤の記録を使わない）。
+    /// v4: 2026-12-19 に手数と★をやめて、制限時間の中でのクリアの秒を残す形にした（手数の記録 v3 は使わない）。
+    static let bestSecondsKey = "catJamBestSeconds.v4"
     static let currentStageKey = "catJamStage.v3"
 
     private let defaults: UserDefaults
@@ -16,48 +16,39 @@ struct CatJamProgress {
         self.defaults = defaults
     }
 
-    /// 面番号 → いちばん少ない手数。
-    var bestMoves: [Int: Int] {
-        let raw = defaults.dictionary(forKey: Self.bestMovesKey) as? [String: Int] ?? [:]
+    /// 面番号 → いちばん速いクリアの秒。
+    var bestSeconds: [Int: Int] {
+        let raw = defaults.dictionary(forKey: Self.bestSecondsKey) as? [String: Int] ?? [:]
         var out: [Int: Int] = [:]
         for (key, value) in raw {
-            if let number = Int(key), (1...CatJamStages.count).contains(number), value > 0 { out[number] = value }
+            if let number = Int(key), (1...CatJamStages.count).contains(number), value >= 0 { out[number] = value }
         }
         return out
     }
+
+    /// クリアした面の数（記録とクリアのカードに出す）。
+    var clearedCount: Int { bestSeconds.count }
 
     /// 最後に遊んでいた面（次に開いたときの面）。
     var currentStage: Int {
         get {
             let saved = defaults.integer(forKey: Self.currentStageKey)
-            return min(max(saved, 1), unlockedStage)
+            return min(max(saved, 1), CatJamStages.count)
         }
         nonmutating set { defaults.set(newValue, forKey: Self.currentStageKey) }
     }
 
-    /// 遊べるいちばん先の面。
-    var unlockedStage: Int {
-        min((bestMoves.keys.max() ?? 0) + 1, CatJamStages.count)
-    }
+    /// 遊べるいちばん先の面（いまは全部）。
+    var unlockedStage: Int { CatJamStages.count }
 
-    func stars(for number: Int) -> Int {
-        guard let moves = bestMoves[number] else { return 0 }
-        return CatJamRating.stars(moves: moves, minimum: CatJamStages.stage(number).minimumMoves)
-    }
-
-    /// ★の合計（最大 3 × 面数）。記録とクリアのカードに出す。
-    var totalStars: Int {
-        bestMoves.keys.reduce(0) { $0 + stars(for: $1) }
-    }
-
-    /// クリアを書く。いちばん少ない手数を更新したら true。
+    /// クリアを書く。いちばん速い秒を更新したら true（初クリアも true）。
     @discardableResult
-    func record(stage number: Int, moves: Int) -> Bool {
-        var raw = defaults.dictionary(forKey: Self.bestMovesKey) as? [String: Int] ?? [:]
+    func record(stage number: Int, seconds: Int) -> Bool {
+        var raw = defaults.dictionary(forKey: Self.bestSecondsKey) as? [String: Int] ?? [:]
         let key = String(number)
-        if let old = raw[key], old <= moves { return false }
-        raw[key] = moves
-        defaults.set(raw, forKey: Self.bestMovesKey)
+        if let old = raw[key], old <= seconds { return false }
+        raw[key] = max(0, seconds)
+        defaults.set(raw, forKey: Self.bestSecondsKey)
         return true
     }
 }

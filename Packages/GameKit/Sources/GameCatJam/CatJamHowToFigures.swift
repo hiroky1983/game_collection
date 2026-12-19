@@ -8,7 +8,7 @@ enum CatJamHowToFigures {
     static let items: [@MainActor @Sendable () -> AnyView] = [
         { AnyView(SlideFigure()) },
         { AnyView(ExitFigure()) },
-        { AnyView(StarsFigure()) },
+        { AnyView(TimeFigure()) },
         { AnyView(GimmickFigure()) },
     ]
 
@@ -117,16 +117,19 @@ enum CatJamHowToFigures {
         }
     }
 
-    /// 少ない手数で全部のねこを出すほど★が増える。
-    private struct StarsFigure: View {
+    /// 時計が 0 になる前に全部のねこを出す。
+    private struct TimeFigure: View {
         var body: some View {
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { _ in
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 22, weight: .bold)) // fixed-size: 図の中の星。文字ではないので拡大しない
-                        .foregroundStyle(Color(hex: 0xE0A030))
-                }
+            HStack(spacing: 6) {
+                Image(systemName: "clock")
+                    .font(.system(size: 22, weight: .bold)) // fixed-size: 図の中の印。文字ではないので拡大しない
+                    .foregroundStyle(Theme.ink)
+                Text(verbatim: "1:00")
+                    .font(.system(size: 20, weight: .heavy, design: .rounded)) // fixed-size: 図の中の時計。文字の大きさは図に合わせる
+                    .foregroundStyle(Theme.ink)
+                    .monospacedDigit()
             }
+            .accessibilityHidden(true)
         }
     }
 

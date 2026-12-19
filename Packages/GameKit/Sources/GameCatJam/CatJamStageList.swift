@@ -1,7 +1,7 @@
 import SwiftUI
 import Core
 
-/// ステージを選ぶシート。部屋ごとに面を並べ、クリアした面は★、まだ開いていない面は鍵。
+/// ステージを選ぶシート。部屋ごとに面を並べ、盤の大きさと、クリアした面はいちばん速いタイムを出す。5 面とも最初から遊べる。
 struct CatJamStageList: View {
     let model: CatJamModel
     let onSelect: (Int) -> Void
@@ -39,7 +39,7 @@ struct CatJamStageList: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(tr("集めた★ %1$lld / %2$lld", model.totalStars, CatJamStages.count * 3))
+            Text(tr("クリアした面 %1$lld / %2$lld", model.clearedCount, CatJamStages.count))
                 .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
                 .foregroundStyle(Theme.ink)
             if model.hasProgressToLose {
@@ -52,7 +52,6 @@ struct CatJamStageList: View {
 
     private func section(_ room: CatJamRoom) -> some View {
         let numbers = CatJamStages.all.map(\.number).filter { CatJamRoom(stage: $0) == room }
-        let locked = (numbers.first ?? 1) > model.unlockedStage
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(room.name)
@@ -63,10 +62,6 @@ struct CatJamStageList: View {
                     .foregroundStyle(Theme.inkSubText)
                     .monospacedDigit()
                 Spacer()
-                if locked {
-                    Image(systemName: "lock.fill").foregroundStyle(Theme.inkSubText)
-                        .accessibilityLabel(tr("まだ開いていない部屋"))
-                }
             }
             Text(room.intro.title)
                 .scaledFont(12, weight: .semibold, design: .rounded, maxScale: 1.3)
@@ -80,36 +75,32 @@ struct CatJamStageList: View {
     }
 
     private func tile(_ number: Int) -> some View {
-        let unlocked = number <= model.unlockedStage
-        let stars = model.bestStars(for: number)
+        let spec = CatJamStages.stage(number)
+        let best = model.bestSeconds(for: number)
         let isCurrent = number == model.stage
+        // 床の色は明るい木目のままなので、ダークモードでも濃い字にする。
+        let ink = Color(hex: 0x4A3424)
         return Button {
             onSelect(number)
         } label: {
-            VStack(spacing: 2) {
-                if unlocked {
-                    Text("\(number)")
-                        .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
-                        // 床の色は明るい木目のままなので、ダークモードでも濃い字にする。
-                        .foregroundStyle(Color(hex: 0x4A3424))
-                        .monospacedDigit()
-                    HStack(spacing: 1) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Image(systemName: index < stars ? "star.fill" : "star")
-                                .scaledFont(8, weight: .bold, maxScale: 1.3)
-                                .foregroundStyle(Color(hex: 0xE0A030).opacity(stars > 0 ? 1 : 0.4))
-                        }
-                    }
-                } else {
-                    Image(systemName: "lock.fill")
-                        .scaledFont(15, weight: .bold, maxScale: 1.3)
-                        .foregroundStyle(Theme.inkSubText.opacity(0.6))
-                }
+            VStack(spacing: 1) {
+                Text("\(number)")
+                    .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
+                    .foregroundStyle(ink)
+                    .monospacedDigit()
+                Text(verbatim: spec.sizeText)
+                    .scaledFont(10, weight: .bold, design: .rounded, maxScale: 1.3)
+                    .foregroundStyle(ink.opacity(0.75))
+                    .monospacedDigit()
+                Text(verbatim: best.map(CatJamClock.text) ?? "—")
+                    .scaledFont(10, weight: .bold, design: .rounded, maxScale: 1.3)
+                    .foregroundStyle(ink.opacity(best == nil ? 0.4 : 0.9))
+                    .monospacedDigit()
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 60)
             .background(
                 RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
-                    .fill(unlocked ? CatJamRoom(stage: number).floor.top : Theme.fillMuted.opacity(0.25))
+                    .fill(CatJamRoom(stage: number).floor.top)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.cornerSmall, style: .continuous)
@@ -117,10 +108,8 @@ struct CatJamStageList: View {
             )
         }
         .buttonStyle(.pop)
-        .disabled(!unlocked)
-        .accessibilityLabel(unlocked
-            ? (stars > 0 ? tr("ステージ %1$lld、★%2$lld", number, stars) : tr("ステージ %lld、まだクリアしていない", number))
-            : tr("ステージ %lld、まだ開いていない", number))
+        .accessibilityLabel(best.map { tr("ステージ %1$lld、%2$@、ベスト %3$@", number, spec.sizeText, CatJamClock.spoken($0)) }
+            ?? tr("ステージ %1$lld、%2$@、まだクリアしていない", number, spec.sizeText))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

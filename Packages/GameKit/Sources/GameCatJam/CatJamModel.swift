@@ -27,9 +27,11 @@ public final class CatJamModel {
     public private(set) var stage: Int
     private(set) var board: CatJamBoard
     public private(set) var moves = 0
-    /// 1 手目を動かしてからの経過秒。
+    /// 面を開いてからの経過秒（制限時間と比べる）。
     public private(set) var elapsedSeconds = 0
     public private(set) var isSolved = false
+    /// 制限時間を使い切った（盤は動かせない。「もう一回」でやり直す）。
+    public private(set) var isTimedOut = false
     /// この面で使ったヒント（無料・広告の合計）。
     public private(set) var hintsUsed = 0
     /// 広告で足した、まだ使っていないヒント。
@@ -50,9 +52,9 @@ public final class CatJamModel {
     public private(set) var bumpCount = 0
     /// 最後に当たった猫。
     private(set) var lastBumper: Int?
-    /// 直近のクリアで確定した自己ベスト（★の合計）。
+    /// 直近のクリアで確定した自己ベスト（クリアした面の数）。
     public private(set) var recordResult: RecordResult?
-    /// 直近のクリアで面の手数を更新したか（初クリアも含む）。
+    /// 直近のクリアで面のいちばん速い秒を更新したか（初クリアも含む）。
     public private(set) var improvedBest = false
     /// 面が替わるたびに増える（View が演出の待ちを捨てる・広告の照合に使う）。
     public private(set) var stageSerial = 0
@@ -108,20 +110,25 @@ public final class CatJamModel {
     public var minimumMoves: Int { currentStage.minimumMoves }
     var room: CatJamRoom { currentStage.room }
 
-    /// いまの手数で解けたときの★（遊んでいる間は「このまま行けば」の目安）。
-    var stars: Int { CatJamRating.stars(moves: moves, minimum: minimumMoves) }
+    /// この面の制限時間（秒）。
+    public var timeLimit: Int { currentStage.timeLimit }
+    /// 残りの秒。
+    public var remainingSeconds: Int { max(0, timeLimit - elapsedSeconds) }
 
-    /// 遊べるいちばん先の面。
+    /// 遊べるいちばん先の面（いまは全部）。
     var unlockedStage: Int { progress.unlockedStage }
-    var totalStars: Int { progress.totalStars }
-    func bestStars(for number: Int) -> Int { progress.stars(for: number) }
-    func bestMoves(for number: Int) -> Int? { progress.bestMoves[number] }
+    /// クリアした面の数。
+    var clearedCount: Int { progress.clearedCount }
+    /// 面のいちばん速いクリアの秒（まだクリアしていなければ nil）。
+    func bestSeconds(for number: Int) -> Int? { progress.bestSeconds[number] }
 
     public var hasNextStage: Bool { stage < CatJamStages.count }
 
     /// 「＋」・面の切り替えで失われる進行があるか。
-    public var hasProgressToLose: Bool { moves > 0 && !isSolved }
-    public var canUndo: Bool { !history.isEmpty && !isSolved }
+    public var hasProgressToLose: Bool { moves > 0 && !isSolved && !isTimedOut }
+    public var canUndo: Bool { !history.isEmpty && !isSolved && !isTimedOut }
+    /// 決着した（クリアか時間切れ）。
+    public var isFinished: Bool { isSolved || isTimedOut }
 
     /// 無料・広告のぶんを合わせて、いま使えるヒント。
     var hintsRemaining: Int { max(0, Self.freeHintsPerStage - hintsUsed) + adHints }
@@ -135,7 +142,7 @@ public final class CatJamModel {
     /// `cat` を `direction` へ `distance` マス滑らせる（ぶつかるまでの距離 + 1 なら外へ出る）。指せない手なら何もしないで false。
     @discardableResult
     func move(_ cat: Int, _ direction: CatJamDirection, distance: Int) -> Bool {
-        guard !isSolved, board.positions.indices.contains(cat), let origin = board.positions[cat],
+        guard !isSolved, !isTimedOut, board.positions.indices.contains(cat), let origin = board.positions[cat],
               let next = board.applying(CatJamMove(cat: cat, direction: direction, distance: distance)) else { return false }
         history.append(board)
         let exits = next.positions[cat] == nil
@@ -151,7 +158,7 @@ public final class CatJamModel {
         moves += 1
         hint = nil
         hintFailed = false
-        if moves == 1 { startTimer() }
+        if !stopwatch.isRunning { startTimer() }
         services?.gameDidProgress(gameID: Self.gameID)
         if board.isCleared {
             finish()
@@ -176,7 +183,7 @@ public final class CatJamModel {
 
     /// 動かせない向きへ引いた・寝ていて動かなかった。View が揺らして知らせる。
     func bump(_ cat: Int) {
-        guard !isSolved, board.positions.indices.contains(cat) else { return }
+        guard !isSolved, !isTimedOut, board.positions.indices.contains(cat) else { return }
         lastBumper = cat
         bumpCount += 1
         services?.feedback.impact(.rigid)
@@ -202,28 +209,31 @@ public final class CatJamModel {
         }
     }
 
-    /// 同じ面を最初から（経過秒とヒントの残りはそのまま）。
+    /// 同じ面を最初から。時計も 0 からやり直す（ヒントの残りは、途中のやり直しならそのまま）。
     public func restart() {
-        guard moves > 0 || isSolved else { return }
-        let wasSolved = isSolved
+        guard moves > 0 || isSolved || isTimedOut else { return }
+        let wasFinished = isFinished
         stopwatch.stop()
         resetBoard()
-        if wasSolved {
-            // 解いた面のやり直しは新しいプレイ。
-            elapsedSeconds = 0
+        elapsedSeconds = 0
+        if wasFinished {
+            // 解いた面・時間切れの面のやり直しは新しいプレイ。
             hintsUsed = 0
             adHints = 0
             isSolved = false
+            isTimedOut = false
             recordResult = nil
+            improvedBest = false
             stageSerial += 1
             services?.gameDidRestart(gameID: Self.gameID, level: .stage(stage))
         } else {
             services?.gameDidUndoToStart(gameID: Self.gameID)
         }
         services?.snapshots.clear(for: Self.gameID)
+        startTimer()
     }
 
-    /// `number` の面を始める（開いていない面は開かない）。
+    /// `number` の面を始める。時計は開いたときから動く。
     public func startStage(_ number: Int) {
         let target = min(max(number, 1), unlockedStage)
         stopwatch.stop()
@@ -231,6 +241,7 @@ public final class CatJamModel {
         resetBoard()
         elapsedSeconds = 0
         isSolved = false
+        isTimedOut = false
         hintsUsed = 0
         adHints = 0
         recordResult = nil
@@ -239,6 +250,7 @@ public final class CatJamModel {
         progress.currentStage = target
         services?.snapshots.clear(for: Self.gameID)
         services?.gameDidRestart(gameID: Self.gameID, level: .stage(target))
+        startTimer()
     }
 
     private func resetBoard() {
@@ -270,13 +282,13 @@ public final class CatJamModel {
     /// 次の一手を裏で探して `hint` に出す。探している間に盤が動いたら、出さずに残りも減らさない。
     /// 探しきれなければ残りは減らさず `hintFailed`。
     func findHint() async {
-        guard !isSolved, hintsRemaining > 0, !isFindingHint else { return }
+        guard !isFinished, hintsRemaining > 0, !isFindingHint else { return }
         isFindingHint = true
         defer { isFindingHint = false }
         let searched = board
         let serial = stageSerial
         let move = await Task.detached(priority: .userInitiated) { CatJamSolver.nextMove(searched) }.value
-        guard !Task.isCancelled, serial == stageSerial, board == searched, !isSolved else { return }
+        guard !Task.isCancelled, serial == stageSerial, board == searched, !isFinished else { return }
         guard let move else {
             hintFailed = true
             hint = nil
@@ -293,7 +305,7 @@ public final class CatJamModel {
     /// 広告を見終えたので 1 回足してすぐ使う。見ている間に面が替わっていたら足さない（false → 「出せませんでした」）。
     @discardableResult
     func grantAdHint(forGame serial: Int) -> Bool {
-        guard serial == stageSerial, !isSolved else { return false }
+        guard serial == stageSerial, !isFinished else { return false }
         adHints += 1
         useHint()
         return true
@@ -301,8 +313,9 @@ public final class CatJamModel {
 
     // MARK: - 計時
 
+    /// 画面が見えている間は時計を動かす（面を開いた時点から数える）。
     public func resumeTimerIfNeeded() {
-        guard moves > 0, !isSolved, !stopwatch.isRunning else { return }
+        guard !isFinished, !stopwatch.isRunning else { return }
         startTimer()
     }
 
@@ -315,9 +328,13 @@ public final class CatJamModel {
     public var isCounting: Bool { stopwatch.isRunning }
 
     func syncElapsed() {
-        guard let advanced = stopwatch.advance(from: elapsedSeconds) else { return }
-        elapsedSeconds = advanced.seconds
-        if advanced.crossedPersistBoundary { persist() }
+        guard !isFinished, let advanced = stopwatch.advance(from: elapsedSeconds) else { return }
+        elapsedSeconds = min(advanced.seconds, timeLimit)
+        if elapsedSeconds >= timeLimit {
+            timeOut()
+        } else if advanced.crossedPersistBoundary {
+            persist()
+        }
     }
 
     private func startTimer() {
@@ -327,24 +344,44 @@ public final class CatJamModel {
     // MARK: - 決着・保存
 
     private func finish() {
-        syncElapsed()
+        // 最後の 1 手と同じ瞬間に時間が尽きていても、解けたほうを採る（時計を読んでから止める）。
+        if let advanced = stopwatch.advance(from: elapsedSeconds) {
+            elapsedSeconds = min(advanced.seconds, timeLimit)
+        }
         stopwatch.stop()
         isSolved = true
         hint = nil
         services?.feedback.impact(.cat(.clear))
-        improvedBest = progress.record(stage: stage, moves: moves)
-        if hasNextStage { progress.currentStage = min(stage + 1, progress.unlockedStage) }
-        // 記録は★の合計（面を進める・★を集めるほど伸びる。区分は持たない）。
+        improvedBest = progress.record(stage: stage, seconds: elapsedSeconds)
+        if hasNextStage { progress.currentStage = stage + 1 }
+        // 記録はクリアした面の数（区分は持たない）。
         recordResult = services?.gameDidFinish(
             gameID: Self.gameID,
             outcome: .win,
-            score: GameScore(metric: .points, points: progress.totalStars, seconds: elapsedSeconds, moves: moves)
+            score: GameScore(metric: .points, points: progress.clearedCount, seconds: elapsedSeconds, moves: moves)
+        )
+        services?.snapshots.clear(for: Self.gameID)
+    }
+
+    /// 制限時間を使い切った。盤を止め、「もう一回」を待つ。
+    private func timeOut() {
+        stopwatch.stop()
+        isTimedOut = true
+        hint = nil
+        hintFailed = false
+        hintSearch?.cancel()
+        services?.feedback.impact(.rigid)
+        _ = services?.gameDidFinish(
+            gameID: Self.gameID,
+            outcome: .loss,
+            score: GameScore(metric: .points, points: progress.clearedCount, seconds: elapsedSeconds, moves: moves,
+                             isLeaderboardEligible: false)
         )
         services?.snapshots.clear(for: Self.gameID)
     }
 
     private func persist() {
-        guard moves > 0, !isSolved else { return }
+        guard moves > 0, !isFinished else { return }
         let snapshot = CatJamSnapshot(stage: stage, positions: CatJamSnapshot.encode(board),
                                       history: history.map(CatJamSnapshot.encode), moves: moves,
                                       elapsedSeconds: elapsedSeconds, hintsUsed: hintsUsed, adHints: adHints)

@@ -5908,17 +5908,6 @@
         }
       }
     },
-    "ねこを指で上下左右に滑らせます。何マス動かしても 1 手です。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide the cats up, down, left or right with your finger. However far a cat slides, it counts as 1 move."
-          }
-        }
-      }
-    },
     "壁ぎわで、同じ毛色・同じ幅ののれんの前に来たねこは、のれんをくぐってお庭へおでかけ。全部のねこが出たらクリアです。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5974,17 +5963,6 @@
         }
       }
     },
-    "最短の手数で解くと★3つ。少し多めなら★2つ、解ければ★1つです。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solve in the fewest moves for ★★★. A few extra moves gets ★★, and any solve gets ★."
-          }
-        }
-      }
-    },
     "寝ているねこは、ほかのねこを動かして手数が進むと起きます。子ねこは 1 マスなので、すき間をすり抜けられます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6014,6 +5992,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You get 1 hint per stage. After that, watch an ad to add one more each time."
+          }
+        }
+      }
+    },
+    "ねこを指で上下左右に滑らせます。面ごとに制限時間があります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide the cats up, down, left, or right with your finger. Each stage has a time limit."
+          }
+        }
+      }
+    },
+    "面ごとに制限時間があります。時計が 0 になる前に、全部のねこを出せばクリアです。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each stage has a time limit. Get every cat out before the clock reaches 0 to clear it."
           }
         }
       }
