@@ -76,23 +76,74 @@ struct CatJamDragTests {
         #expect(CatJamDrag.axis(for: CGSize(width: 6, height: 2)) == .horizontal)
         #expect(CatJamDrag.axis(for: CGSize(width: 2, height: -6)) == .vertical)
         #expect(CatJamDrag.shouldSwitchAxis(along: 0.1, across: 0.6))
-        #expect(!CatJamDrag.shouldSwitchAxis(along: 0.8, across: 0.9))
+        #expect(CatJamDrag.shouldSwitchAxis(along: 0.8, across: 0.6))  // 動けない猫は、引きすぎていても選び直せる
         #expect(!CatJamDrag.shouldSwitchAxis(along: 0.1, across: 0.2))
     }
 
-    @Test("つかんだまま角を曲がる: マスに収まった所で直角へ動かすと、そこまで進めて曲がる")
+    @Test("つかんだまま角を曲がる: 直角へはっきり動かすと、一番近いマスまで進めて曲がる（マスの途中でも）")
     func turnsAtCells() {
         // 下へ 2 マス進めた所で横へ動かす → 2 マス進めて曲がる。
         #expect(CatJamDrag.turn(along: 2.1, across: 0.5, room: open) == 2)
         // 左へ 1 マス（動ける端）で曲がる。
         #expect(CatJamDrag.turn(along: -0.9, across: -0.6, room: open) == -1)
-        // マスの途中では曲がらない。
-        #expect(CatJamDrag.turn(along: 1.5, across: 0.9, room: open) == nil)
-        // 直角の動きが小さいうちは曲がらない。
+        // マスの途中でも、直角の動きのほうが大きければ近いマスで曲がる（横→縦で引っかからない）。
+        #expect(CatJamDrag.turn(along: 1.4, across: 0.5, room: open) == 1)
+        #expect(CatJamDrag.turn(along: 1.5, across: 0.9, room: open) == 2)
+        // 直角の動きが小さいうちは曲がらない（横に引いている途中の、指のぶれでは曲がらない）。
         #expect(CatJamDrag.turn(along: 1.0, across: 0.2, room: open) == nil)
-        // 動ける幅を越えた先のマスでは曲がらない（ぶつかった所まで）。
-        #expect(CatJamDrag.turn(along: 3.0, across: 0.8, room: open) == nil)
+        #expect(CatJamDrag.turn(along: 1.45, across: 0.3, room: open) == nil)
+        // 端まで引いて指が行き過ぎていても、その端で曲がる（横→縦で引っかからない）。
+        #expect(CatJamDrag.turn(along: 3.0, across: 0.4, room: open) == 2)
+        #expect(CatJamDrag.turn(along: -2.5, across: 0.4, room: open) == -1)
+        #expect(CatJamDrag.turn(along: 3.0, across: 0.2, room: open) == nil)
         // 眠っている猫はその場で軸だけ選び直す。
         #expect(CatJamDrag.turn(along: 0.1, across: 0.6, room: CatJamDrag.Room(isAwake: false)) == 0)
+    }
+
+    @Test("曲がった先が壁・家具・猫でふさがっていれば曲がらず、いまの軸のまま指についていく")
+    func doesNotTurnIntoWalls() {
+        // 2 マス目からは下へ動けない。
+        let blocked: (Int, Bool) -> Bool = { steps, isPositive in !(steps == 2 && isPositive) }
+        #expect(CatJamDrag.turn(along: 2.0, across: 0.6, room: open, canTurn: blocked) == nil)
+        #expect(CatJamDrag.turn(along: 2.0, across: -0.6, room: open, canTurn: blocked) == 2)
+        #expect(CatJamDrag.turn(along: 1.0, across: 0.6, room: open, canTurn: blocked) == 1)
+    }
+
+    @Test("道のり: 同じ軸が続いたら 1 つにまとめ、行って戻っただけなら消す（手数を増やさない）")
+    func pathMergesLegs() {
+        var path = CatJamDrag.Path()
+        path.append(.horizontal, 2)
+        path.append(.vertical, 0)
+        path.append(.horizontal, 1)
+        #expect(path.legs == [.init(axis: .horizontal, steps: 3)])
+        path.append(.vertical, -2)
+        path.append(.horizontal, -1)
+        #expect(path.legs.map(\.direction) == [.right, .up, .left])
+        #expect(path.columns == 2 && path.rows == -2)
+        path.append(.horizontal, 1)
+        path.append(.vertical, 2)
+        #expect(path.legs == [.init(axis: .horizontal, steps: 3)])
+        #expect(path.moves(cat: 4) == [CatJamMove(cat: 4, direction: .right, distance: 3)])
+    }
+
+    @Test("道のりは離すまで盤を動かさず、つかんだときの盤へ順に指せる")
+    func pathAppliesToBoard() throws {
+        // 灰の猫（横 2 マス）を右へ 2 マス、上へ 1 マス進めると、上の壁の灰ののれんの前に来る。
+        let board = try #require(CatJamBoard.parse(["....", "gg..", "...."], doors: [CatJamDoor(.up, 2, width: 2, .gray)]))
+        var path = CatJamDrag.Path()
+        path.append(.horizontal, 2)
+        path.append(.vertical, -1)
+        let moved = try #require(path.applied(to: board, cat: 0))
+        #expect(moved.positions[0] == CatJamCell(row: 0, column: 2))
+        #expect(moved.turn == board.turn + 2)
+        // 上の壁ののれんへそのまま押し込めば外へ出る（同じ軸の続きとしてまとまる）。
+        path.append(.vertical, -1)
+        #expect(path.legs.count == 2)
+        let gone = try #require(path.applied(to: board, cat: 0))
+        #expect(gone.positions[0] == nil)
+        // 壁を突き抜ける道のりは指せない。
+        var wrong = CatJamDrag.Path()
+        wrong.append(.horizontal, 3)
+        #expect(wrong.applied(to: board, cat: 0) == nil)
     }
 }

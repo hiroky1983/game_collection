@@ -8,23 +8,27 @@ import Foundation
 /// その猫の見積もりは 1 手で高々 1 しか減らないので、見積もりは実際を超えず（許容的・単調）、見つかる手順は最短になる。
 ///
 /// 規則は `CatJamBoard`（`applying`）と同じだが、探索は速さのために自前の詰めた表で回す
-/// （猫 1 匹の置き場所を 6 ビット・外は 63 で 2 つの 64 ビット整数に詰める）。テストが、見つけた手順を
+/// （猫 1 匹の置き場所を 7 ビット・外は 127 で 2 つの 64 ビット整数に詰める。8×8 の 64 マスまで入る）。テストが、見つけた手順を
 /// `CatJamBoard.applying` で指し直してクリアになること・幅優先の結果と一致することを確かめる。
 /// 調べた状態が上限 `limit` を超えたら諦めて nil を返す。
 enum CatJamSolver {
-    /// 詰めた状態（猫 0〜9 が `low`、10〜19 が `high`、手数の頭打ちは `high` の上位 4 ビット）。
+    /// 詰めた状態（猫 0〜8 が `low`、9〜16 が `high`、手数の頭打ちは `high` の上位 4 ビット）。
     private struct Key: Hashable {
         var low: UInt64
         var high: UInt64
     }
 
-    private static let gone = 63
+    private static let bits = 7
+    private static let gone = (1 << bits) - 1
+    /// `low` に入る猫の数と、全部で入る猫の数（`high` は上位 4 ビットを手数に使う）。
+    private static let lowCats = 64 / bits
+    private static let maxCats = lowCats + 60 / bits
     private static let unreachable = 1_000
 
     static func solve(_ board: CatJamBoard, limit: Int = 1_500_000) -> [CatJamMove]? {
         if board.isCleared { return [] }
-        // 詰めた表に収まる盤だけ（置き場所は 6 ビット、ドアの表は壁沿い 8 マスまで、手数の頭打ちは 4 ビット）。
-        guard board.occupancy() != nil, board.cats.count <= 20, board.width * board.height < gone,
+        // 詰めた表に収まる盤だけ（置き場所は 7 ビット、ドアの表は壁沿い 8 マスまで、手数の頭打ちは 4 ビット）。
+        guard board.occupancy() != nil, board.cats.count <= maxCats, board.width * board.height < gone,
               board.width <= 8, board.height <= 8, board.latestWake < 16 else { return nil }
         let rules = Rules(board)
         let count = board.cats.count
@@ -34,7 +38,11 @@ enum CatJamSolver {
             var key = Key(low: 0, high: 0)
             for (index, position) in positions.enumerated() {
                 let value = UInt64(position)
-                if index < 10 { key.low |= value << UInt64(index * 6) } else { key.high |= value << UInt64((index - 10) * 6) }
+                if index < lowCats {
+                    key.low |= value << UInt64(index * bits)
+                } else {
+                    key.high |= value << UInt64((index - lowCats) * bits)
+                }
             }
             key.high |= UInt64(min(turn, latestWake)) << 60
             return key
@@ -42,9 +50,9 @@ enum CatJamSolver {
         func decode(_ key: Key) -> [Int] {
             var positions = [Int](repeating: 0, count: count)
             for index in 0..<count {
-                let word: UInt64 = index < 10 ? key.low : key.high
-                let shift = UInt64((index < 10 ? index : index - 10) * 6)
-                positions[index] = Int((word >> shift) & 63)
+                let word: UInt64 = index < lowCats ? key.low : key.high
+                let shift = UInt64((index < lowCats ? index : index - lowCats) * bits)
+                positions[index] = Int((word >> shift) & UInt64(gone))
             }
             return positions
         }

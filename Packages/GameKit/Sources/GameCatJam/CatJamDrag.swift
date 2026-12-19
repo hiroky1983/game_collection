@@ -102,52 +102,115 @@ enum CatJamDrag {
         return w >= h ? .horizontal : .vertical
     }
 
-    /// 曲がり角とみなす、マスの真ん中からのずれ（マス）。猫がマスにほぼ収まっているときだけ曲がれる。
-    static let turnSnap: CGFloat = 0.35
+    /// 直角の向きへ、指がこれだけ（マス）動いたら曲がる。
+    static let turnAcross: CGFloat = 0.25
+    /// 曲がった後、新しい軸へこれだけ（マス）動かす間に、猫を曲がった先の列（行）へなめらかに寄せる。
+    static let settle: CGFloat = 0.35
 
     /// いまの軸のまま続けるか。猫がほとんど動いていない（`along` が小さい）うちに、直角の向きへ大きく動いたら選び直す。
     static func shouldSwitchAxis(along: CGFloat, across: CGFloat) -> Bool {
         turn(along: along, across: across, room: Room(reachLow: 0, reachHigh: 0)) == 0
     }
 
-    /// つかんだまま向きを変えたか（縦に動かしてから横へ、など）。曲がるなら、いまの軸で先に進めておくマス数
+    /// つかんだまま向きを変えたか（横に動かしてから縦へ、など）。曲がるなら、いまの軸で先に進めておくマス数
     /// （0 なら、その場で軸だけ選び直す）を返す。曲がらないなら nil。
     ///
-    /// 猫がどこかのマスにほぼ収まっていて（`turnSnap` 以内）、直角の向きへはっきり動いたら曲がる。
-    /// 指が角を描くように動かしたとき、猫もその角で曲がってついてくる。
-    static func turn(along: CGFloat, across: CGFloat, room: Room) -> Int? {
+    /// 猫がマスの真ん中にいなくても、指が直角へ `turnAcross` より大きく、しかもいまの軸の半端なずれより大きく
+    /// 動いたら、一番近いマスで曲がる（端まで引いて指が行き過ぎていても、その端で曲がれる）。`canTurn(マス数, 正の向きか)` は、そのマスから直角のその向きへ動けるか
+    /// （動けない所では曲がらず、いまの軸のまま指についていく）。
+    static func turn(along: CGFloat, across: CGFloat, room: Room,
+                     canTurn: (Int, Bool) -> Bool = { _, _ in true }) -> Int? {
         let cellIndex = min(max(Int(along.rounded()), -room.reachLow), room.reachHigh)
-        let offCell = abs(along - CGFloat(cellIndex))
-        guard offCell < turnSnap, abs(across) > axisSwitch, abs(across) > offCell * 2 else { return nil }
+        // ぶつかる所を越えて引いていても、猫はぶつかった所にいる（越えた分は数えない）。
+        let pressed = min(max(along, -CGFloat(room.reachLow)), CGFloat(room.reachHigh))
+        let offCell = abs(pressed - CGFloat(cellIndex))
+        guard abs(across) > turnAcross, abs(across) > offCell else { return nil }
+        guard canTurn(cellIndex, across > 0) else { return nil }
         return cellIndex
+    }
+
+    /// つかんでから離すまでの道のり。軸ごとの区間（正が右・下のマス数）を並べ、同じ軸が続いたら 1 つにまとめる
+    /// （行って戻っただけなら消える）。**離すまで盤は動かさず**、離したときにまとめて指す（1 区間が 1 手）。
+    struct Path: Equatable, Sendable {
+        struct Leg: Equatable, Sendable {
+            var axis: CatJamAxis
+            var steps: Int
+
+            var direction: CatJamDirection {
+                axis == .horizontal ? (steps > 0 ? .right : .left) : (steps > 0 ? .down : .up)
+            }
+        }
+
+        private(set) var legs: [Leg] = []
+
+        mutating func append(_ axis: CatJamAxis, _ steps: Int) {
+            guard steps != 0 else { return }
+            if let last = legs.last, last.axis == axis {
+                legs.removeLast()
+                let sum = last.steps + steps
+                if sum != 0 { legs.append(Leg(axis: axis, steps: sum)) }
+            } else {
+                legs.append(Leg(axis: axis, steps: steps))
+            }
+        }
+
+        /// 区間を全部足した、横と縦のマス数。
+        var columns: Int { legs.filter { $0.axis == .horizontal }.reduce(0) { $0 + $1.steps } }
+        var rows: Int { legs.filter { $0.axis == .vertical }.reduce(0) { $0 + $1.steps } }
+
+        func moves(cat: Int) -> [CatJamMove] {
+            legs.map { CatJamMove(cat: cat, direction: $0.direction, distance: abs($0.steps)) }
+        }
+
+        /// `board` に区間を順に指した盤。指せない区間があれば nil。
+        func applied(to board: CatJamBoard, cat: Int) -> CatJamBoard? {
+            var board = board
+            for move in moves(cat: cat) {
+                guard let next = board.applying(move) else { return nil }
+                board = next
+            }
+            return board
+        }
     }
 }
 
 /// ドラッグ中の猫と、そのずれ。**指の動きは `offset` にだけ入れ、盤の本体からは読まない**
 /// （盤全体が指の動きのたびに描き直されてカクつくのを防ぐ。ソリティアの #521 と同じ作り）。
+/// 曲がり角でも本物の盤は動かさず、道のりだけを覚えておく（途中で盤を描き直さないので、曲がってもカクつかない）。
 @MainActor @Observable
 final class CatJamDragState {
     /// つかんでいる猫（つかんだ・離した瞬間にだけ変わる）。
     var cat: Int?
     /// 猫のずれ（pt）。ずらす小さなビュー（`CatJamDragShift`）だけが読む。
     var offset: CGSize = .zero
-    /// 決めた軸と、つかんだときに数えた動ける幅（毎フレーム数え直さない）。
+    /// 決めた軸と、いまの区間の起点で数えた動ける幅（毎フレーム数え直さない）。
     @ObservationIgnored var axis: CatJamAxis?
     @ObservationIgnored var rooms: [CatJamAxis: CatJamDrag.Room] = [:]
-    /// 曲がり角で先に進めた分の指の動き（pt）。以後の指の動きはここから数える。
+    /// つかんだときの盤と、そこから道のり（`path`）を指した盤。離すまで本物の盤は動かさない。
+    @ObservationIgnored var start: CatJamBoard?
+    @ObservationIgnored var board: CatJamBoard?
+    @ObservationIgnored var path = CatJamDrag.Path()
+    /// いまの区間の起点の指の動き（pt）。以後の指の動きはここから数える。
     @ObservationIgnored var base: CGSize = .zero
+    /// 曲がった瞬間の、猫の絵と曲がった先のマスとのずれ（pt）。新しい軸へ動かす間に `fade` で消していく。
+    @ObservationIgnored var residual: CGSize = .zero
+    @ObservationIgnored var fade: CGFloat = 1
+    @ObservationIgnored var fadeFrom: CGFloat = 0
     /// 最後に受けた指の動き（pt）。つかんでいる間に盤が変わったとき（「戻す」など）、ここから数え直す。
     @ObservationIgnored var lastTranslation: CGSize = .zero
-    /// この猫をつかんでいる間に、ドラッグ自身が進めた手の数を数えた後の、盤の手数。
-    @ObservationIgnored var expectedMoves: Int?
 
     func reset() {
         cat = nil
         offset = .zero
         axis = nil
         rooms = [:]
+        start = nil
+        board = nil
+        path = CatJamDrag.Path()
         base = .zero
+        residual = .zero
+        fade = 1
+        fadeFrom = 0
         lastTranslation = .zero
-        expectedMoves = nil
     }
 }

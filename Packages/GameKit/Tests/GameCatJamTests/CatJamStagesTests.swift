@@ -78,11 +78,11 @@ struct CatJamStagesTests {
         #expect(CatJamSolver.solve(wide) == nil)
     }
 
-    @Test("盤は 7×7 まで（iPhone SE でも 1 マスが指でつかめる大きさ）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...5))
+    @Test("盤は 8×8 まで（iPhone SE でも猫が指でつかめる大きさ）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...5))
     func boardsNeedYielding(stage: Int) {
         let spec = CatJamStages.stage(stage)
         let board = spec.board
-        #expect(board.width <= 7 && board.height <= 7)
+        #expect(board.width <= 8 && board.height <= 8)
         // 猫を 1 匹ずつ出すだけの手数（ほかの猫がいないとき）より、最短手数が多い。
         let independent = CatJamSolver.independentMoves(board) ?? .max
         #expect(spec.minimumMoves > independent, "ステージ \(stage) は譲り合いが要らない")
@@ -91,6 +91,9 @@ struct CatJamStagesTests {
     @Test("易 → 難: 面を追うごとに最短手数が伸び、部屋は居間・縁側・お座敷の順。1 面目から考えどころがあり、おしまいは 35 手以上")
     func difficultyRises() {
         let all = CatJamStages.all
+        // 面を追うごとに盤そのものが大きくなる（会長 2026-12-19: 盤面が同じ大きさなのが気になる）。
+        let areas = all.map { $0.board.width * $0.board.height }
+        #expect(zip(areas, areas.dropFirst()).allSatisfy { $0 < $1 }, "盤が面ごとに大きくなっていない: \(areas)")
         let minimums = all.map(\.minimumMoves)
         #expect(zip(minimums, minimums.dropFirst()).allSatisfy { $0 < $1 }, "最短手数が面ごとに伸びていない: \(minimums)")
         let rooms = all.map(\.room.rawValue)
