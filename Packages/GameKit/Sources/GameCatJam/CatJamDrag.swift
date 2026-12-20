@@ -134,8 +134,9 @@ enum CatJamDrag {
         let intoLow = room.exitLow ? -along - CGFloat(room.reachLow) : -.infinity
         guard max(intoHigh, intoLow) < exitCommit else { return nil }
         // のれんの前の壁ぎわでは、はっきり直角へ動かしたときだけ曲がる。
-        let atDoor = (room.exitHigh && cellIndex == room.reachHigh && along > 0)
-            || (room.exitLow && cellIndex == -room.reachLow && along < 0)
+        // （出口の前からつかんだ `reach == 0` の `along == 0` も壁ぎわに含める）
+        let atDoor = (room.exitHigh && cellIndex == room.reachHigh && along >= 0)
+            || (room.exitLow && cellIndex == -room.reachLow && along <= 0)
         let needed = atDoor ? exitTurnAcross : turnAcross
         guard abs(across) > needed, abs(across) > offCell else { return nil }
         guard canTurn(cellIndex, across > 0) else { return nil }
