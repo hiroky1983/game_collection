@@ -119,6 +119,13 @@ struct CatJamDragTests {
         let left = CatJamDrag.Room(reachLow: 2, reachHigh: 1, exitLow: true)
         #expect(CatJamDrag.turn(along: -2.4, across: -0.6, room: left) == nil)
         #expect(CatJamDrag.turn(along: -2.0, across: -0.4, room: left) == nil)
+        // 出口の前からつかんだ（along == 0 が壁ぎわ）ときも同じ。
+        let atWall = CatJamDrag.Room(reachLow: 2, reachHigh: 0, exitHigh: true)
+        #expect(CatJamDrag.turn(along: 0, across: 0.4, room: atWall) == nil)
+        #expect(CatJamDrag.turn(along: 0, across: 0.6, room: atWall) == 0)
+        let atWallLow = CatJamDrag.Room(reachLow: 0, reachHigh: 2, exitLow: true)
+        #expect(CatJamDrag.turn(along: 0, across: 0.4, room: atWallLow) == nil)
+        #expect(CatJamDrag.turn(along: 0, across: 0.6, room: atWallLow) == 0)
         // 頭を入れて離せば外へ出る。
         #expect(CatJamDrag.resolve(pulled: 2.5, velocity: 0, room: door) == .slide(positive: true, distance: 3))
     }
