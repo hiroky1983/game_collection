@@ -278,9 +278,9 @@ struct CatJamProgressTests {
     func timeLimits() {
         #expect(CatJamTimeLimit.seconds(minimumMoves: 10, side: 4) == 15)
         #expect(CatJamTimeLimit.seconds(minimumMoves: 22, side: 6) == 20)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 43, side: 8) == 40)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 49, side: 10) == 45)
-        #expect(CatJamStages.all.map(\.timeLimit) == [20, 30, 35, 40, 45])
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 37, side: 8) == 30, "8×8 は 30 秒でいける（会長 2026-12-20）")
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 46, side: 10) == 45)
+        #expect(CatJamStages.all.map(\.timeLimit) == [20, 25, 30, 35, 45])
         #expect(CatJamStages.all.allSatisfy { $0.timeLimit <= 60 }, "どの面も 1 分以内")
         #expect(CatJamStages.all.map(\.timeLimit) == CatJamStages.all.map(\.timeLimit).sorted(), "後の面ほど長い")
         #expect(CatJamClock.text(65) == "1:05")

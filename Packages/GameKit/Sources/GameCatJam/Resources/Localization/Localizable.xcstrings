@@ -328,13 +328,13 @@
         }
       }
     },
-    "ねこを同じ毛色ののれんへ滑らせよう。体の幅とのれんの幅がぴったりなら、お庭へおでかけ" : {
+    "ねこを同じ毛色ののれんへ滑らせよう。体がのれんの幅に収まれば、お庭へおでかけ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide each cat to the curtain of its coat. If its body is exactly as wide as the curtain, out to the garden it goes"
+            "value" : "Slide each cat to the curtain of its coat. If its body fits within the curtain, out to the garden it goes"
           }
         }
       }
@@ -372,13 +372,13 @@
         }
       }
     },
-    "子ねこは 1 マス。幅 1 ののれんなら、どの向きからでも出られる" : {
+    "子ねこは 1 マス。同じ毛色ののれんなら、どの壁からでも出られる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kittens fill just 1 square. They can go out through any 1-wide curtain, from any side"
+            "value" : "Kittens fill just 1 square. They can go out through any curtain of their coat, on any wall"
           }
         }
       }

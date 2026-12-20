@@ -170,7 +170,7 @@ struct CatJamBoardView: View {
         let span = direction.isVertical ? Set(body.map(\.column)) : Set(body.map(\.row))
         let low = span.min() ?? 0
         return model.board.doors.first { door in
-            door.side == direction && door.coat == cat.coat && door.offset == low && door.width == span.count
+            door.side == direction && door.coat == cat.coat && door.covers(low: low, span: span.count)
         }
     }
 

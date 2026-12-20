@@ -159,7 +159,7 @@ enum CatJamSolver {
         let kitten: [Bool]
         let coats: [Int]
         let wake: [Int]
-        /// [向き][毛色][壁沿いの始まり][幅 - 1] にドアがあるか。
+        /// [向き][毛色][体の壁沿いの始まり][体の幅 - 1] の体が通れるドアがあるか。
         var doors: [Bool]
         /// distance[猫][置き場所] = ほかの猫がいないとして外へ出るまでの最短手数（出られなければ unreachable）。
         var distance: [[Int]] = []
@@ -175,9 +175,14 @@ enum CatJamSolver {
             coats = board.cats.map(\.coat.rawValue)
             wake = board.cats.map(\.wakeAfter)
             doors = Array(repeating: false, count: 4 * CatJamCoat.allCases.count * maxSide * 2)
+            // 体がのれんの中に収まれば出られるので、ドアが覆う（始まり, 幅）を全部 true にする（幅 2 ののれんには幅 1 の体も入る）。
             for door in board.doors where door.offset + door.width <= maxSide {
-                doors[Self.doorIndex(CatJamDirection.allCases.firstIndex(of: door.side)!, door.coat.rawValue,
-                                     door.offset, door.width - 1)] = true
+                for span in 1...2 {
+                    for low in door.offset...max(door.offset, door.offset + door.width - span) where door.covers(low: low, span: span) {
+                        doors[Self.doorIndex(CatJamDirection.allCases.firstIndex(of: door.side)!, door.coat.rawValue,
+                                             low, span - 1)] = true
+                    }
+                }
             }
             distance = board.cats.indices.map(singleCatDistances)
         }

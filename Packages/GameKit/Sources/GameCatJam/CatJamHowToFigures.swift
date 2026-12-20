@@ -89,7 +89,7 @@ enum CatJamHowToFigures {
         }
     }
 
-    /// 同じ毛色で、体の幅とのれんの幅がそろえば、のれんをくぐってお庭へ。
+    /// 同じ毛色で、体がのれんの幅に収まれば、のれんをくぐってお庭へ。
     private struct ExitFigure: View {
         var body: some View {
             HStack(spacing: 0) {
