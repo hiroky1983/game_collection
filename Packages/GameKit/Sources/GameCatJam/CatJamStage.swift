@@ -61,7 +61,7 @@ struct CatJamStage: Hashable, Sendable {
 
 extension CatJamStage {
     /// この面の制限時間（秒）。
-    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves) }
+    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves, side: max(rows.count, rows.first?.count ?? 0)) }
 
     /// 盤の大きさ（「4×4」）。面を選ぶ画面に出す。
     var sizeText: String { "\(rows.first?.count ?? 0)×\(rows.count)" }
@@ -77,11 +77,14 @@ extension CatJamStages {
 }
 
 /// 面ごとの制限時間（会長 2026-12-19: 手数ではなく時間制限で遊ばせる）。
-/// 2026-12-20 に会長が 43 手・3分20秒の面を 20 秒で解いたので、実際の速さ（1 手 0.5 秒ほど）に合わせて詰めた。
-/// 最短手数 × 0.6 秒 + 5 秒を 5 秒単位に切り上げる（22 手で 20 秒・45 手で 35 秒）。
+/// 2026-12-20 に会長が 8×8・43 手の面を 20 秒で解いた（1 手 0.5 秒ほど）。一方、10×10・35 秒には「短いかも」と言われた
+/// （会長 2026-12-20）。盤が広いとマスが小さく、猫を探して引くのに時間がかかるので、1 手の秒数を盤の一辺で増やす。
+/// 1 手 0.6 秒（一辺 6 以下）に一辺 1 増えるごとに 0.05 秒足し、5 秒を足して 5 秒単位に切り上げる
+/// （6×6・23 手で 20 秒、10×10・49 手で 45 秒）。
 enum CatJamTimeLimit {
-    static func seconds(minimumMoves: Int) -> Int {
-        let raw = (minimumMoves * 6 + 9) / 10 + 5
+    static func seconds(minimumMoves: Int, side: Int) -> Int {
+        let twentiethsPerMove = 12 + max(0, side - 6)
+        let raw = (minimumMoves * twentiethsPerMove + 19) / 20 + 5
         return (raw + 4) / 5 * 5
     }
 }
