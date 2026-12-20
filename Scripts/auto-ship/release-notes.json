@@ -6,6 +6,10 @@
     "1.1.18": {
       "ja": "新しいゲーム「ルドー」を追加しました。サイコロを振って、4つのコマを先にゴールへ運んだ人の勝ちです。ほかにも、いくつかのゲームの不具合を直しました。",
       "en-US": "New game: Ludo! Roll the dice and race all four of your tokens home first. We also fixed bugs in several games."
+    },
+    "1.1.19": {
+      "ja": "新しいゲーム「ねこのおでかけ」を追加しました。ねこを同じ毛色ののれんへ滑らせて、時間内にみんなをお庭へおでかけさせましょう。ほかに、ルドーでコマが重なって見える不具合を直しました。",
+      "en-US": "New game: Cats Go Out! Slide each cat to the curtain of its coat and get everyone out to the garden before time runs out. We also fixed overlapping tokens in Ludo."
     }
   }
 }
