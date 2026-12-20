@@ -1,58 +1,74 @@
 import Foundation
 
 /// 最短手順を探す（1 匹を何マス滑らせても 1 手・外へ出るのも 1 手）。ステージの検証（テスト）と、
-/// ヒント（次の一手）・動作確認の自動再生に使う。面の表は `Scripts/catjam/` の生成器（同じ規則の Python 版）が書く。
+/// 動作確認の自動再生（次の一手）とテストに使う。面の表は `Scripts/catjam/` の生成器（同じ規則の Python 版）が書く。
 ///
 /// 猫が上下左右に自由に滑るので、幅優先だと 6×6 の盤でも状態が数百万になる。そこで A* で探す:
 /// 見積もりは「ほかの猫がいないとして、その猫 1 匹が外へ出るまでの最短手数」の合計。1 手で動くのは 1 匹だけで、
 /// その猫の見積もりは 1 手で高々 1 しか減らないので、見積もりは実際を超えず（許容的・単調）、見つかる手順は最短になる。
 ///
 /// 規則は `CatJamBoard`（`applying`）と同じだが、探索は速さのために自前の詰めた表で回す
-/// （猫 1 匹の置き場所を 7 ビット・外は 127 で 2 つの 64 ビット整数に詰める。8×8 の 64 マスまで入る）。テストが、見つけた手順を
+/// （猫 1 匹の置き場所を 8 ビット・外は 255 で 4 つの 64 ビット整数に詰める。16×16 未満・254 マスまで入る）。テストが、見つけた手順を
 /// `CatJamBoard.applying` で指し直してクリアになること・幅優先の結果と一致することを確かめる。
 /// 調べた状態が上限 `limit` を超えたら諦めて nil を返す。
 enum CatJamSolver {
-    /// 詰めた状態（猫 0〜8 が `low`、9〜16 が `high`、手数の頭打ちは `high` の上位 4 ビット）。
+    /// 詰めた状態（猫 0〜7 が `w0`、8〜15 が `w1`、16〜23 が `w2`、24〜30 が `w3`。手数の頭打ちは `w3` の上位 8 ビット）。
     private struct Key: Hashable {
-        var low: UInt64
-        var high: UInt64
+        var w0: UInt64 = 0
+        var w1: UInt64 = 0
+        var w2: UInt64 = 0
+        var w3: UInt64 = 0
+
+        func word(_ index: Int) -> UInt64 {
+            switch index {
+            case 0: w0
+            case 1: w1
+            case 2: w2
+            default: w3
+            }
+        }
+
+        mutating func set(_ index: Int, _ value: UInt64) {
+            switch index {
+            case 0: w0 |= value
+            case 1: w1 |= value
+            case 2: w2 |= value
+            default: w3 |= value
+            }
+        }
     }
 
-    private static let bits = 7
+    private static let bits = 8
     private static let gone = (1 << bits) - 1
-    /// `low` に入る猫の数と、全部で入る猫の数（`high` は上位 4 ビットを手数に使う）。
-    private static let lowCats = 64 / bits
-    private static let maxCats = lowCats + 60 / bits
+    /// 1 語に入る猫の数と、全部で入る猫の数（最後の語は上位 8 ビットを手数に使う）。
+    private static let catsPerWord = 64 / bits
+    private static let maxCats = catsPerWord * 4 - 1
+    /// 壁沿いの位置の上限（ドアの表の大きさ）。
+    private static let maxSide = 16
     private static let unreachable = 1_000
 
     static func solve(_ board: CatJamBoard, limit: Int = 1_500_000) -> [CatJamMove]? {
         if board.isCleared { return [] }
-        // 詰めた表に収まる盤だけ（置き場所は 7 ビット、ドアの表は壁沿い 8 マスまで、手数の頭打ちは 4 ビット）。
+        // 詰めた表に収まる盤だけ（置き場所は 8 ビット、ドアの表は壁沿い 16 マスまで、手数の頭打ちは 8 ビット）。
         guard board.occupancy() != nil, board.cats.count <= maxCats, board.width * board.height < gone,
-              board.width <= 8, board.height <= 8, board.latestWake < 16 else { return nil }
+              board.width <= maxSide, board.height <= maxSide, board.latestWake < 256 else { return nil }
         let rules = Rules(board)
         let count = board.cats.count
         let latestWake = board.latestWake
 
         func encode(_ positions: [Int], _ turn: Int) -> Key {
-            var key = Key(low: 0, high: 0)
+            var key = Key()
             for (index, position) in positions.enumerated() {
-                let value = UInt64(position)
-                if index < lowCats {
-                    key.low |= value << UInt64(index * bits)
-                } else {
-                    key.high |= value << UInt64((index - lowCats) * bits)
-                }
+                key.set(index / catsPerWord, UInt64(position) << UInt64((index % catsPerWord) * bits))
             }
-            key.high |= UInt64(min(turn, latestWake)) << 60
+            key.set(3, UInt64(min(turn, latestWake)) << 56)
             return key
         }
         func decode(_ key: Key) -> [Int] {
             var positions = [Int](repeating: 0, count: count)
             for index in 0..<count {
-                let word: UInt64 = index < lowCats ? key.low : key.high
-                let shift = UInt64((index < lowCats ? index : index - lowCats) * bits)
-                positions[index] = Int((word >> shift) & UInt64(gone))
+                let shift = UInt64((index % catsPerWord) * bits)
+                positions[index] = Int((key.word(index / catsPerWord) >> shift) & UInt64(gone))
             }
             return positions
         }
@@ -128,7 +144,7 @@ enum CatJamSolver {
         solve(board)?.count
     }
 
-    /// ヒント: いまの盤からの最短手順の最初の一手（解けている・探しきれないなら nil）。
+    /// 動作確認の自動再生用: いまの盤からの最短手順の最初の一手（解けている・探しきれないなら nil）。
     static func nextMove(_ board: CatJamBoard, limit: Int = 1_500_000) -> CatJamMove? {
         solve(board, limit: limit)?.first
     }
@@ -158,8 +174,8 @@ enum CatJamSolver {
             kitten = board.cats.map(\.isKitten)
             coats = board.cats.map(\.coat.rawValue)
             wake = board.cats.map(\.wakeAfter)
-            doors = Array(repeating: false, count: 4 * CatJamCoat.allCases.count * 8 * 2)
-            for door in board.doors where door.offset + door.width <= 8 {
+            doors = Array(repeating: false, count: 4 * CatJamCoat.allCases.count * maxSide * 2)
+            for door in board.doors where door.offset + door.width <= maxSide {
                 doors[Self.doorIndex(CatJamDirection.allCases.firstIndex(of: door.side)!, door.coat.rawValue,
                                      door.offset, door.width - 1)] = true
             }
@@ -167,7 +183,7 @@ enum CatJamSolver {
         }
 
         static func doorIndex(_ side: Int, _ coat: Int, _ offset: Int, _ widthMinusOne: Int) -> Int {
-            ((side * CatJamCoat.allCases.count + coat) * 8 + offset) * 2 + widthMinusOne
+            ((side * CatJamCoat.allCases.count + coat) * maxSide + offset) * 2 + widthMinusOne
         }
 
         /// `cat` が `position`（左上）から `direction` へ滑れる歩数（`occupied` は自分以外で埋まっているか）。
@@ -199,7 +215,7 @@ enum CatJamSolver {
             case .left: atWall = c == 0; low = r; span = rows
             case .right: atWall = c + columns - 1 == width - 1; low = r; span = rows
             }
-            guard atWall, low + span <= 8 else { return false }
+            guard atWall, low + span <= maxSide else { return false }
             let side = CatJamDirection.allCases.firstIndex(of: direction)!
             return doors[Self.doorIndex(side, coats[cat], low, span - 1)]
         }

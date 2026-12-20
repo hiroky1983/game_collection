@@ -43,9 +43,9 @@ def main():
         board, start = catjam.parse(stage["rows"], [tuple(d) for d in stage["doors"]],
                                     {(r, c): v for r, c, v in stage["sleepers"]})
         began = time.time()
-        result = catjam.evaluate(board, start, limit=2_000_000)
-        if result is None or result["minimum"] != stage["minimum"]:
-            raise SystemExit(f'stage {stage["number"]}: minimum mismatch {result and result["minimum"]} != {stage["minimum"]}')
+        minimum = catjam.fast_minimum(board, start, 0, limit=2_000_000)
+        if minimum != stage["minimum"]:
+            raise SystemExit(f'stage {stage["number"]}: minimum mismatch {minimum} != {stage["minimum"]}')
         print(f'{stage["number"]:2} ok {stage["minimum"]:2} ({time.time() - began:.2f}s)', file=sys.stderr)
 
     # 部屋: stages.json の "room"（trial.py が付ける）。無ければ 20 面ずつ。
@@ -72,7 +72,8 @@ def main():
 ///
 /// 盤は `Scripts/catjam/mine.py`（ランダムな配置を解く）と `climb.py`（山登りで難しくする）がソルバーで解いて掘り、
 /// いまは難しさの幅が分かる {len(stages)} 面を、面ごとに盤が大きくなる並び（{sizes}）で `grow.py` が選んで遊ぶ
-/// （会長 2026-12-19: 5 面ぐらいで難易度の幅が分かるように・盤面の大きさ自体を増やしてほしい）。最短手数は {minimums} 手。盤は 8×8 まで。
+/// （会長 2026-12-19: 5 面ぐらいで難易度の幅が分かるように・盤面の大きさ自体を増やしてほしい、
+/// 2026-12-20: 8×8 だと少ない）。最短手数は {minimums} 手。盤は 10×10 まで。
 /// {room_spans}。居間は猫とのれんだけ、縁側はぐっすり猫、お座敷は子ねこが入る。
 /// `minimumMoves` はソルバーで確かめた最短手数で、テストが全面を解き直して一致を見る。
 /// 文字は `CatJamBoard.parse` の書式（`.` 空き・`#` 家具・`g k c h t b` が毛色、隣り合う同じ毛色は大文字で書き分ける）。

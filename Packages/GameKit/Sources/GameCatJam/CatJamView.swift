@@ -28,8 +28,6 @@ public struct CatJamView: View {
     @State private var showsConfirmRestart = false
     /// 遊び方を開いている間（時計を止める）。
     @State private var isHowToPlayOpen = false
-    /// ヒントの広告（無料の 1 回を使い切ったあと）。
-    @State private var hintRescue = RewardedRescue()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(services: GameServices) {
@@ -54,7 +52,7 @@ public struct CatJamView: View {
     public var body: some View {
         VStack(spacing: 10) {
             statusBar
-            CatJamBoardView(model: model, isLocked: hintRescue.isWatching || model.isTimedOut)
+            CatJamBoardView(model: model, isLocked: model.isTimedOut)
                 .overlay {
                     if case .garden(let start) = phase {
                         CatJamGardenScene(room: model.room,
@@ -79,12 +77,12 @@ public struct CatJamView: View {
         }
         .padding()
         .gameChrome(title: tr("ねこのおでかけ"), review: services.review,
-                    newGame: GameChromeNewGame(.restart, isDisabled: hintRescue.isWatching || (!model.hasProgressToLose && !model.isFinished),
+                    newGame: GameChromeNewGame(.restart, isDisabled: !model.hasProgressToLose && !model.isFinished,
                                                hasProgressToLose: model.hasProgressToLose) {
                         restart()
                     },
                     actions: [
-                        GameChromeAction(tr("ステージを選ぶ"), systemImage: "square.grid.3x3.fill", isDisabled: hintRescue.isWatching) {
+                        GameChromeAction(tr("ステージを選ぶ"), systemImage: "square.grid.3x3.fill") {
                             showsStageList = true
                         },
                     ])
@@ -106,14 +104,6 @@ public struct CatJamView: View {
                 Text(tr("ねこがみんな部屋に戻ります。"))
             }
         }
-        .rewardedRescueAlerts(
-            hintRescue,
-            notEarned: tr("ヒントを使えませんでした"),
-            unavailable: RewardUnavailableAlert(
-                title: tr("ヒントを出せませんでした"),
-                message: tr("広告を見ているあいだに面が替わったため、ヒントを出せませんでした。")
-            )
-        )
         .onChange(of: model.isSolved) { _, solved in
             if solved { playClear() } else { resetPhase() }
         }
@@ -121,18 +111,13 @@ public struct CatJamView: View {
         .onChange(of: model.isTimedOut) { _, timedOut in
             if timedOut { AccessibilityNotification.Announcement(tr("時間切れ")).post() }
         }
-        .onChange(of: model.hintFailed) { _, failed in
-            if failed { AccessibilityNotification.Announcement(hintFailedText).post() }
-        }
         .gameTimerLifecycle(
-            rescues: [hintRescue],
             isHeld: showsStageList || showsConfirmRestart || isHowToPlayOpen,
             pause: { model.pauseTimer() },
             resume: { model.resumeTimerIfNeeded() }
         )
         // 時計は面を開いた時点から動かす（制限時間の中で解く）。
         .task { model.resumeTimerIfNeeded() }
-        .onDisappear { model.cancelHintSearch() }
         #if DEBUG
         .task { await autoplayIfRequested() }
         #endif
@@ -178,24 +163,12 @@ public struct CatJamView: View {
 
     // MARK: - 盤の下の一言
 
-    /// ヒント・部屋の紹介・こつ。高さは常に確保して盤が跳ねないようにする。
+    /// 部屋の紹介・こつ。高さは常に確保して盤が跳ねないようにする。
     private var messageLine: some View {
         ZStack {
             if model.isFinished {
                 // クリア・時間切れのあとは何も出さない（カードと下の段のボタンだけ）。高さは保つ。
                 Color.clear
-            } else if model.isFindingHint {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(tr("次の一手を考え中…"))
-                        .scaledFont(14, weight: .bold, design: .rounded, maxScale: 1.3)
-                        .foregroundStyle(Theme.ink)
-                }
-                .accessibilityElement(children: .combine)
-            } else if model.hintFailed {
-                notice(hintFailedText, systemImage: "questionmark.circle.fill", tint: Color(hex: 0xD9822B))
-            } else if model.hint != nil {
-                notice(tr("光っているねこを、矢印の向きへ動かそう"), systemImage: "lightbulb.fill", tint: Color(hex: 0xE0A030))
             } else if model.currentStage.opensRoom && model.moves == 0 {
                 let intro = model.room.intro
                 VStack(spacing: 2) {
@@ -220,17 +193,6 @@ public struct CatJamView: View {
         .frame(minHeight: 48)
     }
 
-    private func notice(_ text: String, systemImage: String, tint: Color) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: systemImage).foregroundStyle(tint)
-            Text(text)
-                .scaledFont(14, weight: .bold, design: .rounded, maxScale: 1.3)
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     /// こつ。寝ている猫がいる間はその話、毛色が多い面は首輪の印の話、ふだんはのれんの幅の話。
     private var tipText: String {
         let board = model.board
@@ -241,12 +203,6 @@ public struct CatJamView: View {
             return tr("首輪の印と、のれんの印が同じところへ出そう")
         }
         return tr("同じ毛色ののれんへ。のれんの幅に、ねこの体をそろえて滑らせよう")
-    }
-
-    private var hintFailedText: String {
-        // 猫を滑らせる手はいつでも逆向きに戻せ、出た猫は邪魔を減らすだけなので、解けない形にはならない。
-        // ここに来るのは、探す量の上限に届いたとき（ヒントの回数は減らしていない）。
-        tr("次の一手をうまく見つけられなかった。少し動かしてから、もう一度ヒントを押してみて")
     }
 
     // MARK: - 操作の段
@@ -272,27 +228,17 @@ public struct CatJamView: View {
             GameOverflowBar(
                 menuItems: [
                     GameControlMenuItem(id: "restart", title: tr("はじめから"), systemImage: "arrow.counterclockwise",
-                                        isDestructive: true, isEnabled: model.hasProgressToLose && !hintRescue.isWatching) {
+                                        isDestructive: true, isEnabled: model.hasProgressToLose) {
                         showsConfirmRestart = true
                     },
-                    GameControlMenuItem(id: "stages", title: tr("ステージを選ぶ"), systemImage: "square.grid.3x3.fill",
-                                        isEnabled: !hintRescue.isWatching) {
+                    GameControlMenuItem(id: "stages", title: tr("ステージを選ぶ"), systemImage: "square.grid.3x3.fill") {
                         showsStageList = true
                     },
                 ],
                 actions: [
                     GameActionItem(id: "undo", title: tr("戻す"), systemImage: "arrow.uturn.backward", role: .undo,
-                                   isEnabled: model.canUndo && !hintRescue.isWatching) {
+                                   isEnabled: model.canUndo) {
                         withGameAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { model.undo() }
-                    },
-                    GameActionItem(id: "hint", title: tr("ヒント"), systemImage: "lightbulb.fill", role: .hint,
-                                   badge: model.needsAdForHint ? .ad() : .count(model.hintsRemaining),
-                                   isEnabled: !hintRescue.isWatching && !model.isFindingHint,
-                                   accessibilityLabel: model.needsAdForHint
-                                       ? tr("ヒント、無料の回数は使い切りました。広告を見ると1回追加")
-                                       : tr("ヒント、あと%lld回", model.hintsRemaining),
-                                   accessibilityHint: tr("次に動かすねこと向きを光らせます")) {
-                        requestHint()
                     },
                 ],
                 verticalPadding: 4
@@ -343,18 +289,6 @@ public struct CatJamView: View {
 
     private func restart() {
         withGameAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { model.restart() }
-    }
-
-    private func requestHint() {
-        guard !hintRescue.isWatching, !model.isSolved, !model.isFindingHint else { return }
-        guard model.needsAdForHint else {
-            withGameAnimation { model.useHint() }
-            return
-        }
-        let serial = model.stageSerial
-        hintRescue.request(services, gameID: CatJamModel.gameID, purpose: .hint, guardedBy: .checkedByGrant) {
-            withGameAnimation { model.grantAdHint(forGame: serial) }
-        }
     }
 
     /// クリアの演出（最後の 1 匹がお庭を歩いて去る → みんなでひなたぼっこ → カード）。

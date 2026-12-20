@@ -77,11 +77,12 @@ extension CatJamStages {
 }
 
 /// 面ごとの制限時間（会長 2026-12-19: 手数ではなく時間制限で遊ばせる）。
-/// 最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる（最短 10・18・26・35・43 手で 60・100・130・160・200 秒）。
+/// 2026-12-20 に会長が 43 手・3分20秒の面を 20 秒で解いたので、実際の速さ（1 手 0.5 秒ほど）に合わせて詰めた。
+/// 最短手数 × 0.6 秒 + 5 秒を 5 秒単位に切り上げる（22 手で 20 秒・45 手で 35 秒）。
 enum CatJamTimeLimit {
     static func seconds(minimumMoves: Int) -> Int {
-        let raw = minimumMoves * 4 + 20
-        return (raw + 9) / 10 * 10
+        let raw = (minimumMoves * 6 + 9) / 10 + 5
+        return (raw + 4) / 5 * 5
     }
 }
 

@@ -67,9 +67,6 @@ struct CatJamBoardView: View {
                     CatJamFurnitureView(cell: metrics.cell, variant: spot.row * 7 + spot.column * 3)
                         .position(cellCenter(spot, metrics))
                 }
-                if let hint = model.hint, !model.isSolved {
-                    hintMarks(hint, metrics)
-                }
                 // 猫は部屋（壁の外側の縁）で切り抜く。のれんを抜けた猫は壁の向こうへ消え、お庭の歩く猫に替わる。
                 ZStack(alignment: .topLeading) {
                     // 外へ出た猫は、出ていく動き（`departures`）がある間だけ描く。途中から再開した盤で
@@ -161,7 +158,7 @@ struct CatJamBoardView: View {
 
     private func doorView(_ door: CatJamDoor, _ m: Metrics) -> some View {
         CatJamDoorView(door: door, cell: m.cell, depth: m.wall * 0.86, showsCharm: model.showsCharms,
-                       glowing: model.isSolved || hintDoor == door, flutter: flutters[door] ?? 0)
+                       glowing: model.isSolved, flutter: flutters[door] ?? 0)
             .position(doorCenter(door, m))
     }
 
@@ -230,8 +227,7 @@ struct CatJamBoardView: View {
         let isDragging = drag.cat == index
         let sleeping = model.board.positions[index] == nil ? 0 : model.board.turnsUntilAwake(index)
         return CatJamCatView(coat: cat.coat, axis: cat.axis, length: cat.length, cell: m.cell,
-                             showsCharm: model.showsCharms, sleepingTurns: sleeping,
-                             glowing: model.hint?.cat == index)
+                             showsCharm: model.showsCharms, sleepingTurns: sleeping)
             .frame(width: frame.width, height: frame.height)
             .scaleEffect(isDragging ? 1.05 : 1)
             .shadow(color: .black.opacity(isDragging ? 0.25 : 0.1), radius: isDragging ? 6 : 2, y: isDragging ? 4 : 1)
@@ -283,51 +279,6 @@ struct CatJamBoardView: View {
         }
         return CatJamWalker(coat: cat.coat, isKitten: cat.isKitten, from: from, to: to, height: height,
                             start: walker.departure.date)
-    }
-
-    // MARK: - ヒント
-
-    /// ヒントの手で外へ出る猫が向かうのれん。
-    private var hintDoor: CatJamDoor? {
-        guard let hint = model.hint, let grid = model.board.occupancy() else { return nil }
-        guard hint.distance > model.board.reach(hint.cat, hint.direction, grid: grid) else { return nil }
-        return model.board.exitDoor(hint.cat, hint.direction, grid: grid)
-    }
-
-    /// ヒント: 動かす猫を光らせ（猫の座布団）、行き先の点線の枠と向きの矢印を出す。外へ出る手はのれんを光らせる。
-    @ViewBuilder
-    private func hintMarks(_ hint: CatJamMove, _ m: Metrics) -> some View {
-        if let origin = model.board.positions[hint.cat] {
-            let frame = catFrame(hint.cat, origin: origin, m)
-            let arrow = arrowName(hint.direction)
-            if hintDoor == nil {
-                let target = catFrame(hint.cat, origin: origin.moved(hint.direction, by: hint.distance), m)
-                RoundedRectangle(cornerRadius: m.cell * 0.25, style: .continuous)
-                    .strokeBorder(Color(hex: 0xE0A030), style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
-                    .frame(width: target.width - 4, height: target.height - 4)
-                    .position(x: target.midX, y: target.midY)
-                    .allowsHitTesting(false)
-            }
-            Image(systemName: arrow)
-                .resizable().scaledToFit()
-                .foregroundStyle(Color(hex: 0xE0A030))
-                .shadow(color: .white, radius: 2)
-                .frame(width: m.cell * 0.42, height: m.cell * 0.42)
-                .position(x: frame.midX + CGFloat(hint.direction.columnStep) * (frame.width / 2 + m.cell * 0.25),
-                          y: frame.midY + CGFloat(hint.direction.rowStep) * (frame.height / 2 + m.cell * 0.25))
-                .zIndex(3)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func arrowName(_ direction: CatJamDirection) -> String {
-        switch direction {
-        case .up: "arrowshape.up.fill"
-        case .down: "arrowshape.down.fill"
-        case .left: "arrowshape.left.fill"
-        case .right: "arrowshape.right.fill"
-        }
     }
 
     // MARK: - ドラッグ
