@@ -1059,6 +1059,8 @@ struct AllGamesAnalyticsTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let model = CatJamModel(services: services, defaults: defaults, stage: 1)
+        // 1 面の制限時間は 20 秒。CI が待たされて時間切れにならないよう、時計は手で進める。
+        model.clockNow = ManualClock().now
         // 1 面の最短の手順どおりに滑らせると、最後の 1 匹がのれんから出てクリア。
         for move in try #require(CatJamSolver.solve(model.board)) {
             #expect(model.move(move.cat, move.direction, distance: move.distance))

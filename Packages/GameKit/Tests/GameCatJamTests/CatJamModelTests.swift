@@ -239,52 +239,18 @@ struct CatJamModelTests {
         let manual = ManualClock()
         model.clockNow = manual.now
         model.resumeTimerIfNeeded()
-        manual.advance(by: .seconds(20))
+        manual.advance(by: .seconds(10))
         try solve(model)
-        #expect(model.improvedBest && model.bestSeconds(for: 1) == 20)
+        #expect(model.improvedBest && model.bestSeconds(for: 1) == 10)
         model.restart()
-        manual.advance(by: .seconds(30))
+        manual.advance(by: .seconds(15))
         try solve(model)
         #expect(!model.improvedBest, "遅いタイムでは更新しない")
-        #expect(model.bestSeconds(for: 1) == 20)
+        #expect(model.bestSeconds(for: 1) == 10)
         model.restart()
-        manual.advance(by: .seconds(9))
+        manual.advance(by: .seconds(6))
         try solve(model)
-        #expect(model.improvedBest && model.bestSeconds(for: 1) == 9)
-    }
-
-    @Test("ヒントは 1 面に 1 回無料。最短手順の 1 手目を光らせ、使い切ったら広告で足す")
-    func hints() async throws {
-        let fixture = Fixture()
-        let model = fixture.model(stage: 1)
-        #expect(model.hintsRemaining == 1)
-        #expect(!model.needsAdForHint)
-        await model.findHint()
-        let hint = try #require(model.hint)
-        #expect(hint == CatJamSolver.nextMove(model.board))
-        #expect(!model.hintFailed)
-        #expect(model.hintsRemaining == 0)
-        #expect(model.needsAdForHint)
-        await model.findHint()
-        #expect(model.hintsUsed == 1, "残りが無いと使えない")
-        #expect(!model.grantAdHint(forGame: model.stageSerial + 1), "見ている間に面が替わったら足さない")
-        #expect(model.adHints == 0)
-        model.move(hint.cat, hint.direction, distance: hint.distance)
-        #expect(model.hint == nil, "動かしたらヒントは消える")
-    }
-
-    @Test("ヒントを探している間に盤が動いたら、出さずに回数も減らさない")
-    func staleHintIsDropped() async throws {
-        let fixture = Fixture()
-        let model = fixture.model(stage: 1)
-        let move = try #require(model.board.legalMoves().first)
-        let search = Task { await model.findHint() }
-        model.move(move.cat, move.direction, distance: move.distance)
-        await search.value
-        // 探し始める前に動いたなら普通にヒントが出る。探している最中に動いたなら出ない。どちらでも数は合う。
-        // CI が止まって実時間で制限時間（面 1 は 60 秒）を過ぎると、出したヒントが時間切れで消えるので、そのときは見ない。
-        guard !model.isTimedOut else { return }
-        #expect(model.hintsUsed == (model.hint == nil ? 0 : 1))
+        #expect(model.improvedBest && model.bestSeconds(for: 1) == 6)
     }
 }
 
@@ -308,16 +274,16 @@ struct CatJamProgressTests {
         #expect(progress.bestSeconds[2] == nil)
     }
 
-    @Test("制限時間は最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる")
+    @Test("制限時間は最短手数 × 0.6 秒 + 5 秒を 5 秒単位に切り上げる（会長が 43 手を 20 秒で解く速さに合わせる）")
     func timeLimits() {
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 10) == 60)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 18) == 100)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 43) == 200)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 10) == 15)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 22) == 20)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 43) == 35)
+        #expect(CatJamStages.all.allSatisfy { $0.timeLimit <= 60 }, "どの面も 1 分以内")
         #expect(CatJamStages.all.map(\.timeLimit) == CatJamStages.all.map(\.timeLimit).sorted(), "後の面ほど長い")
         #expect(CatJamClock.text(65) == "1:05")
         #expect(CatJamClock.text(0) == "0:00")
-        #expect(CatJamStages.stage(1).sizeText == "4×4")
-        #expect(CatJamStages.stage(5).sizeText == "8×8")
+        #expect(CatJamStages.all.map(\.sizeText) == ["6×6", "7×7", "8×8", "9×9", "10×10"])
     }
 
     @Test("登録口の ID は catjam")
@@ -335,7 +301,7 @@ struct CatJamSnapshotTests {
         let move = try #require(start.legalMoves().first)
         let next = try #require(start.applying(move))
         let ok = CatJamSnapshot(stage: 2, positions: CatJamSnapshot.encode(next), history: [CatJamSnapshot.encode(start)],
-                                moves: 1, elapsedSeconds: 3, hintsUsed: 0, adHints: 0)
+                                moves: 1, elapsedSeconds: 3)
         #expect(CatJamSnapshot.isResumable(ok))
         var untouched = ok
         untouched.moves = 0
