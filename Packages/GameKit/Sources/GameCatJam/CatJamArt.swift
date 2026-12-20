@@ -100,10 +100,11 @@ extension CatJamCoat {
 
     /// のれんと座布団の色（毛の色の中ほど）。色合い（黄・橙・緑・青）と明るさ（黒・灰）をはっきり離す。
     /// `choco` は茶色 → 桜色 → 緑（ミント）にした（会長 2026-12-19: 桜色と茶トラの橙が見分けにくい）。
+    /// サバ白は暗めの壁に沈まないよう明るい灰にした（会長 2026-12-20: 色合いが見にくい）。
     /// case 名は盤のデータに合わせてそのまま。
     var doorColor: Color {
         switch self {
-        case .gray: Color(hex: 0x8F8C8A)
+        case .gray: Color(hex: 0xA9AEB5)
         case .kuro: Color(hex: 0x2E2A30)
         case .cream: Color(hex: 0xF2C200)
         case .choco: Color(hex: 0x22A845)
@@ -205,7 +206,8 @@ struct CatJamCatView: View {
     private var cushion: some View {
         let shape = RoundedRectangle(cornerRadius: cell * (isKitten ? 0.36 : 0.3), style: .continuous)
         return shape
-            .fill(coat.doorColor.opacity(0.28))
+            // 座布団の色をはっきり出す（会長 2026-12-20: 色合いが見にくい。前は 0.28 で白っぽかった）。
+            .fill(coat.doorColor.opacity(0.5))
             .background(shape.fill(Color(hex: 0xFFF6E6)))
             .overlay(shape.strokeBorder(glowing ? Color(hex: 0xFFC83A) : coat.doorColor,
                                         lineWidth: glowing ? max(3, cell * 0.1) : max(2, cell * 0.07)))
@@ -319,7 +321,7 @@ struct CatJamDoorView: View {
             }
         }
         .overlay(RoundedRectangle(cornerRadius: depth * 0.3, style: .continuous)
-            .strokeBorder(glowing ? Color(hex: 0xFFC83A) : Color.black.opacity(0.35), lineWidth: glowing ? 3 : 1.5))
+            .strokeBorder(glowing ? Color(hex: 0xFFC83A) : Color.white.opacity(0.9), lineWidth: glowing ? 3 : 2))
         .shadow(color: glowing ? Color(hex: 0xFFC83A).opacity(0.8) : .clear, radius: glowing ? 6 : 0)
         .frame(width: horizontal ? along : depth, height: horizontal ? depth : along)
         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : flutter) { content, bulge in
@@ -369,42 +371,6 @@ struct CatJamRoomFloor: View {
         }
         .frame(width: floorWidth + wall * 2, height: floorHeight + wall * 2, alignment: .topLeading)
         .accessibilityHidden(true)
-    }
-}
-
-/// 部屋のまわりのお庭（草の色・ところどころの草と花）。猫はここを歩いて去っていく。
-struct CatJamGardenBackdrop: View {
-    let room: CatJamRoom
-
-    var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [room.garden.top, room.garden.bottom], startPoint: .top, endPoint: .bottom)
-                ForEach(0..<14, id: \.self) { index in
-                    let spot = Self.spot(index)
-                    Image(systemName: index.isMultiple(of: 3) ? "camera.macro" : "leaf.fill")
-                        .resizable().scaledToFit()
-                        .foregroundStyle(index.isMultiple(of: 3) ? Color(hex: 0xF29BB0).opacity(0.75) : room.garden.accent.opacity(0.55))
-                        .frame(width: 10, height: 10)
-                        .rotationEffect(.degrees(index.isMultiple(of: 2) ? -18 : 14))
-                        .position(x: size.width * spot.x, y: size.height * spot.y)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// 草・花を置く所（盤の外周寄りに散らす。決まった並びなので描き直しても動かない）。
-    private static func spot(_ index: Int) -> CGPoint {
-        let points: [CGPoint] = [
-            CGPoint(x: 0.04, y: 0.1), CGPoint(x: 0.03, y: 0.45), CGPoint(x: 0.05, y: 0.8),
-            CGPoint(x: 0.96, y: 0.18), CGPoint(x: 0.97, y: 0.55), CGPoint(x: 0.95, y: 0.92),
-            CGPoint(x: 0.2, y: 0.03), CGPoint(x: 0.55, y: 0.02), CGPoint(x: 0.82, y: 0.04),
-            CGPoint(x: 0.3, y: 0.97), CGPoint(x: 0.66, y: 0.98), CGPoint(x: 0.12, y: 0.96),
-            CGPoint(x: 0.9, y: 0.75), CGPoint(x: 0.08, y: 0.28),
-        ]
-        return points[index % points.count]
     }
 }
 

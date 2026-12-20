@@ -22,9 +22,9 @@ struct CatJamBoardView: View {
     @State private var shakes: [Int: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 壁の厚みと、まわりのお庭の幅（1 マスに対する割合）。
+    /// 壁の厚み（1 マスに対する割合）。まわりのお庭（草むら）は描かず、盤をそのぶん大きくする
+    /// （会長 2026-12-20: 外の草むらのディテール要らないから遊ぶ画面自体を広く）。外へ出た猫は盤の外を歩いて去る。
     static let wallRatio: CGFloat = 0.38
-    static let gardenRatio: CGFloat = 1.0
 
     private struct Walker: Identifiable {
         let cat: Int
@@ -35,7 +35,6 @@ struct CatJamBoardView: View {
     private struct Metrics {
         let cell: CGFloat
         let wall: CGFloat
-        let garden: CGFloat
         let columns: Int
         let rows: Int
 
@@ -43,23 +42,18 @@ struct CatJamBoardView: View {
             CGSize(width: cell * CGFloat(columns) + wall * 2, height: cell * CGFloat(rows) + wall * 2)
         }
 
-        var size: CGSize {
-            CGSize(width: roomSize.width + garden * 2, height: roomSize.height + garden * 2)
-        }
+        var size: CGSize { roomSize }
 
         /// 床の左上（盤の座標）。
-        var floorOrigin: CGPoint { CGPoint(x: garden + wall, y: garden + wall) }
+        var floorOrigin: CGPoint { CGPoint(x: wall, y: wall) }
     }
 
     var body: some View {
         GeometryReader { geo in
             let metrics = metrics(for: geo.size)
             ZStack(alignment: .topLeading) {
-                CatJamGardenBackdrop(room: model.room)
-                    .frame(width: metrics.size.width, height: metrics.size.height)
                 CatJamRoomFloor(room: model.room, columns: metrics.columns, rows: metrics.rows,
                                 cell: metrics.cell, wall: metrics.wall)
-                    .offset(x: metrics.garden, y: metrics.garden)
                 ForEach(Array(model.board.doors.enumerated()), id: \.offset) { _, door in
                     doorView(door, metrics)
                 }
@@ -77,19 +71,25 @@ struct CatJamBoardView: View {
                 }
                 .frame(width: metrics.roomSize.width, height: metrics.roomSize.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: metrics.wall * 0.8, style: .continuous))
-                .offset(x: metrics.garden, y: metrics.garden)
-                ForEach(walkers) { walker in
-                    walkerView(walker, metrics)
-                }
-                if let last = model.lastDeparture {
-                    CatJamCheer(size: metrics.cell * 0.5)
-                        .position(doorPoint(last.departure, cat: last.cat, metrics))
-                        .id(last.departure.serial)
-                }
             }
             .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .compositingGroup()
             .shadow(color: .black.opacity(0.12), radius: 8, y: 5)
+            // 外へ出た猫とハートは盤の外へはみ出して描く（切り抜かない）。
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(walkers) { walker in
+                        walkerView(walker, metrics)
+                    }
+                    if let last = model.lastDeparture {
+                        CatJamCheer(size: metrics.cell * 0.5)
+                            .position(doorPoint(last.departure, cat: last.cat, metrics))
+                            .id(last.departure.serial)
+                    }
+                }
+                .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
+                .allowsHitTesting(false)
+            }
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .frame(minHeight: 240)
@@ -129,10 +129,10 @@ struct CatJamBoardView: View {
 
     private func metrics(for size: CGSize) -> Metrics {
         let columns = model.board.width, rows = model.board.height
-        let extra = (Self.wallRatio + Self.gardenRatio) * 2
+        let extra = Self.wallRatio * 2
         let cell = max(16, min(72, floor(min(size.width / (CGFloat(columns) + extra),
                                              size.height / (CGFloat(rows) + extra)))))
-        return Metrics(cell: cell, wall: floor(cell * Self.wallRatio), garden: floor(cell * Self.gardenRatio),
+        return Metrics(cell: cell, wall: floor(cell * Self.wallRatio),
                        columns: columns, rows: rows)
     }
 
@@ -174,16 +174,16 @@ struct CatJamBoardView: View {
         }
     }
 
-    /// 出ていった猫の、のれんの外側（ハートが浮く所・歩く猫が顔を出す所）。
+    /// 出ていった猫の、のれんの外側（ハートが浮く所・歩く猫が顔を出す所。盤の外へ半マスほど）。
     private func doorPoint(_ departure: CatJamDeparture, cat: Int, _ m: Metrics) -> CGPoint {
         let center = catFrame(cat, origin: departure.origin, m)
         let o = m.floorOrigin
         let floorWidth = CGFloat(m.columns) * m.cell, floorHeight = CGFloat(m.rows) * m.cell
         switch departure.direction {
-        case .up: return CGPoint(x: center.midX, y: o.y - m.wall - m.garden * 0.45)
-        case .down: return CGPoint(x: center.midX, y: o.y + floorHeight + m.wall + m.garden * 0.45)
-        case .left: return CGPoint(x: o.x - m.wall - m.garden * 0.45, y: center.midY)
-        case .right: return CGPoint(x: o.x + floorWidth + m.wall + m.garden * 0.45, y: center.midY)
+        case .up: return CGPoint(x: center.midX, y: o.y - m.wall - m.cell * 0.45)
+        case .down: return CGPoint(x: center.midX, y: o.y + floorHeight + m.wall + m.cell * 0.45)
+        case .left: return CGPoint(x: o.x - m.wall - m.cell * 0.45, y: center.midY)
+        case .right: return CGPoint(x: o.x + floorWidth + m.wall + m.cell * 0.45, y: center.midY)
         }
     }
 
@@ -215,9 +215,9 @@ struct CatJamBoardView: View {
         let departure = model.departures[index]
         let origin = model.board.positions[index] ?? departure?.origin ?? CatJamCell(row: 0, column: 0)
         let frame = catFrame(index, origin: origin, m)
-        // 切り抜きの枠（部屋）の座標に直す。
-        var x = frame.midX - m.garden
-        var y = frame.midY - m.garden
+        // 切り抜きの枠（部屋）は盤と同じ座標。
+        var x = frame.midX
+        var y = frame.midY
         if let departure {
             // 壁の外まで（体の長さ + 壁 + 少し）滑り出る。
             let out = m.cell * (CGFloat(cat.length) + 0.6) + m.wall
