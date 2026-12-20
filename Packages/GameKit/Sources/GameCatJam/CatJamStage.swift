@@ -138,25 +138,26 @@ enum CatJamRoom: Int, CaseIterable, Sendable {
         }
     }
 
-    /// 床（上・下）と、板の目の線の色。
+    /// 床（上・下）と、板の目の線の色。猫と座布団・のれんの 6 色が浮くよう、どの部屋もほぼ白の明るい無彩色にする
+    /// （会長 2026-12-20: 色合いが見にくい。前は床がベージュや畳の緑で、黄色の猫や緑の猫が床に沈んでいた）。
     var floor: (top: Color, bottom: Color, line: Color) {
         switch self {
-        case .livingRoom: (Color(hex: 0xF3DDB8), Color(hex: 0xE6C796), Color(hex: 0xC9A26A))
-        case .engawa: (Color(hex: 0xE9CFA2), Color(hex: 0xD8B47C), Color(hex: 0xB48A50))
-        case .zashiki: (Color(hex: 0xDCE3B4), Color(hex: 0xC8D29A), Color(hex: 0xA2AE6E))
+        case .livingRoom: (Color(hex: 0xFBF8F2), Color(hex: 0xF1ECE2), Color(hex: 0xB3A994))
+        case .engawa: (Color(hex: 0xFAF6EE), Color(hex: 0xEFE8DA), Color(hex: 0xB0A189))
+        case .zashiki: (Color(hex: 0xF7F8F3), Color(hex: 0xECEEE5), Color(hex: 0xA6AB98))
         }
     }
 
-    /// 壁（上・下）の色。
+    /// 壁（上・下）の色。のれんの色がはっきり見えるよう、暗めで色みの少ない茶にする（のれんには白い縁を付ける）。
     var wall: (top: Color, bottom: Color) {
         switch self {
-        case .livingRoom: (Color(hex: 0xC79A6B), Color(hex: 0xA97A4E))
-        case .engawa: (Color(hex: 0xB78A5C), Color(hex: 0x946A40))
-        case .zashiki: (Color(hex: 0xA88C6A), Color(hex: 0x86694A))
+        case .livingRoom: (Color(hex: 0x7E6A58), Color(hex: 0x625140))
+        case .engawa: (Color(hex: 0x7A6248), Color(hex: 0x5E4A35))
+        case .zashiki: (Color(hex: 0x6A6256), Color(hex: 0x524B41))
         }
     }
 
-    /// お庭（盤のまわり・猫が歩いて去る所）の色。
+    /// お庭（クリアのあとの景色）の色。
     var garden: (top: Color, bottom: Color, accent: Color) {
         switch self {
         case .livingRoom: (Color(hex: 0xE8F5D8), Color(hex: 0xCFE8B4), Color(hex: 0x8FC46A))
