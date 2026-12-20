@@ -137,7 +137,7 @@ static int can_exit(int cat, int stop, int side) {
     }
     if (!at) return 0;
     for (int d = 0; d < NDOORS; d++)
-        if (DSIDE[d] == side && DOFF[d] == low && DWID[d] == span && DCOAT[d] == COAT[cat]) return 1;
+        if (DSIDE[d] == side && DOFF[d] <= low && low + span <= DOFF[d] + DWID[d] && DCOAT[d] == COAT[cat]) return 1;
     return 0;
 }
 

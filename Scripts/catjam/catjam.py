@@ -4,7 +4,8 @@
 規則は Swift の `CatJamBoard`・`CatJamSolver` と同じ（テストが 60 面を Swift のソルバーで解き直して最短手数の一致を見る）:
   - 床は width × height のマス。`#` は動かない家具。猫は 2 マス（横か縦）、子ねこは 1 マス。
   - 1 手 = 1 匹を上下左右の 1 方向へ何マスか滑らせる（ぶつかる手前まで。何マスでも 1 手）。
-  - 壁際まで滑った猫は、その壁の同じ毛色ののれん（ドア）と体の幅・位置がぴったり合えば、もう 1 歩で外へ出る（これも 1 手）。
+  - 壁際まで滑った猫は、その壁の同じ毛色ののれん（ドア）の幅に体が収まる位置なら、もう 1 歩で外へ出る（これも 1 手）。
+    幅 2 ののれんには幅 1 の体も入る（会長 2026-12-20。それまでは幅がぴったりのときだけ）。
   - ぐっすり猫（wake > 0）は、盤全体の手数が wake に届くまで動かない。
   - 全員が外へ出たらクリア。
 
@@ -96,7 +97,8 @@ class Board:
             at_wall, low, span = col == 0, r, rows
         else:
             at_wall, low, span = col + cols - 1 == self.width - 1, r, rows
-        return at_wall and (side, low, span, c.coat) in self.door_set
+        return at_wall and any(ds == side and dc == c.coat and do <= low and low + span <= do + dw
+                               for ds, do, dw, dc in self.door_set)
 
     def _single_cat_distances(self, cat):
         n = self.width * self.height
@@ -299,13 +301,14 @@ def render(board, state):
 # ---- ランダムな盤 ----
 
 def door_fits(cat, door):
-    """猫がそののれんの幅で出られる形か（上下の壁なら横向きは 2・縦向きは 1、左右の壁ならその逆。子ねこは 1）。"""
+    """猫の体がそののれんの幅に収まる形か（上下の壁なら横向きは 2・縦向きは 1、左右の壁ならその逆。子ねこは 1。
+    幅 2 ののれんには幅 1 の体も入る。会長 2026-12-20）。"""
     side, _, width, _ = door
     if cat.length == 1:
-        return width == 1
+        return width >= 1
     if side in ("up", "down"):
-        return width == (2 if cat.horizontal else 1)
-    return width == (1 if cat.horizontal else 2)
+        return width >= (2 if cat.horizontal else 1)
+    return width >= (1 if cat.horizontal else 2)
 
 
 def random_board(rng, spec):

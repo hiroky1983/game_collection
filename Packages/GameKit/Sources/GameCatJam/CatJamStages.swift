@@ -5,7 +5,7 @@ import Foundation
 /// 盤は `Scripts/catjam/mine.py`（ランダムな配置を解く）と `climb.py`（山登りで難しくする）がソルバーで解いて掘り、
 /// いまは難しさの幅が分かる 5 面を、面ごとに盤が大きくなる並び（6×6 → 7×7 → 8×8 → 9×9 → 10×10）で `grow.py` が選んで遊ぶ
 /// （会長 2026-12-19: 5 面ぐらいで難易度の幅が分かるように・盤面の大きさ自体を増やしてほしい、
-/// 2026-12-20: 8×8 だと少ない）。最短手数は 23・31・37・42・49 手。盤は 10×10 まで。
+/// 2026-12-20: 8×8 だと少ない）。最短手数は 23・31・37・42・46 手。盤は 10×10 まで。
 /// 居間（1 面）、縁側（2 面）、お座敷（3〜5 面）。居間は猫とのれんだけ、縁側はぐっすり猫、お座敷は子ねこが入る。
 /// `minimumMoves` はソルバーで確かめた最短手数で、テストが全面を解き直して一致を見る。
 /// 文字は `CatJamBoard.parse` の書式（`.` 空き・`#` 家具・`g k c h t b` が毛色、隣り合う同じ毛色は大文字で書き分ける）。
@@ -52,7 +52,7 @@ enum CatJamStages {
             "...k#.b..",
             ".........",
         ], doors: [CatJamDoor(.right, 5, width: 1, .chatora), CatJamDoor(.down, 7, width: 1, .blue), CatJamDoor(.right, 0, width: 1, .blue), CatJamDoor(.up, 4, width: 2, .gray), CatJamDoor(.up, 2, width: 1, .choco), CatJamDoor(.up, 0, width: 1, .choco), CatJamDoor(.left, 1, width: 1, .cream), CatJamDoor(.left, 6, width: 2, .cream), CatJamDoor(.right, 4, width: 1, .kuro)]),
-        CatJamStage(number: 5, minimumMoves: 49, isRest: false, rows: [
+        CatJamStage(number: 5, minimumMoves: 46, isRest: false, rows: [
             "..cc.h.ttk",
             ".CCHHhH..k",
             "....k.H.tt",

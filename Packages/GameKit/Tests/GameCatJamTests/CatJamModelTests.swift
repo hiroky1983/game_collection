@@ -274,11 +274,13 @@ struct CatJamProgressTests {
         #expect(progress.bestSeconds[2] == nil)
     }
 
-    @Test("制限時間は最短手数 × 0.6 秒 + 5 秒を 5 秒単位に切り上げる（会長が 43 手を 20 秒で解く速さに合わせる）")
+    @Test("制限時間は 1 手 0.6 秒に盤の一辺で 0.05 秒ずつ足し、5 秒を足して 5 秒単位に切り上げる（会長 2026-12-20: 10×10 の 35 秒は短い）")
     func timeLimits() {
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 10) == 15)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 22) == 20)
-        #expect(CatJamTimeLimit.seconds(minimumMoves: 43) == 35)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 10, side: 4) == 15)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 22, side: 6) == 20)
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 37, side: 8) == 30, "8×8 は 30 秒でいける（会長 2026-12-20）")
+        #expect(CatJamTimeLimit.seconds(minimumMoves: 46, side: 10) == 45)
+        #expect(CatJamStages.all.map(\.timeLimit) == [20, 25, 30, 35, 45])
         #expect(CatJamStages.all.allSatisfy { $0.timeLimit <= 60 }, "どの面も 1 分以内")
         #expect(CatJamStages.all.map(\.timeLimit) == CatJamStages.all.map(\.timeLimit).sorted(), "後の面ほど長い")
         #expect(CatJamClock.text(65) == "1:05")
