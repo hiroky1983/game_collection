@@ -151,7 +151,7 @@ enum CatJamRoom: Int, CaseIterable, Sendable {
         }
     }
 
-    /// 壁（上・下）の色。のれんの色がはっきり見えるよう、暗めで色みの少ない茶にする（のれんには白い縁を付ける）。
+    /// 壁（上・下）の色。のれんの色がはっきり見えるよう、暗めで色みの少ない茶にする。動かない障害物も同じ色で描く。
     var wall: (top: Color, bottom: Color) {
         switch self {
         case .livingRoom: (Color(hex: 0x7E6A58), Color(hex: 0x625140))

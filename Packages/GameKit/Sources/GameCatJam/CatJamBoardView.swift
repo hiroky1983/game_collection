@@ -58,7 +58,7 @@ struct CatJamBoardView: View {
                     doorView(door, metrics)
                 }
                 ForEach(Array(model.board.furniture.sorted { ($0.row, $0.column) < ($1.row, $1.column) }), id: \.self) { spot in
-                    CatJamFurnitureView(cell: metrics.cell, variant: spot.row * 7 + spot.column * 3)
+                    CatJamFurnitureView(room: model.room, cell: metrics.cell)
                         .position(cellCenter(spot, metrics))
                 }
                 // 猫は部屋（壁の外側の縁）で切り抜く。のれんを抜けた猫は壁の向こうへ消え、お庭の歩く猫に替わる。
@@ -143,22 +143,27 @@ struct CatJamBoardView: View {
 
     // MARK: - のれん
 
+    /// のれんが壁から床へはみ出す幅（白い床の上でも毛色の帯が見えるように。会長 2026-12-21）。
+    private static let doorInsetRatio: CGFloat = 0.16
+
     private func doorCenter(_ door: CatJamDoor, _ m: Metrics) -> CGPoint {
         let floorWidth = CGFloat(m.columns) * m.cell, floorHeight = CGFloat(m.rows) * m.cell
         let start = CGFloat(door.offset) * m.cell
         let along = CGFloat(door.width) * m.cell
         let o = m.floorOrigin
+        // 布の真ん中は、壁の厚みと床へのはみ出しを合わせた帯の真ん中。
+        let middle = (m.wall - m.cell * Self.doorInsetRatio) / 2
         switch door.side {
-        case .up: return CGPoint(x: o.x + start + along / 2, y: o.y - m.wall / 2)
-        case .down: return CGPoint(x: o.x + start + along / 2, y: o.y + floorHeight + m.wall / 2)
-        case .left: return CGPoint(x: o.x - m.wall / 2, y: o.y + start + along / 2)
-        case .right: return CGPoint(x: o.x + floorWidth + m.wall / 2, y: o.y + start + along / 2)
+        case .up: return CGPoint(x: o.x + start + along / 2, y: o.y - middle)
+        case .down: return CGPoint(x: o.x + start + along / 2, y: o.y + floorHeight + middle)
+        case .left: return CGPoint(x: o.x - middle, y: o.y + start + along / 2)
+        case .right: return CGPoint(x: o.x + floorWidth + middle, y: o.y + start + along / 2)
         }
     }
 
     private func doorView(_ door: CatJamDoor, _ m: Metrics) -> some View {
-        CatJamDoorView(door: door, cell: m.cell, depth: m.wall * 0.86, showsCharm: model.showsCharms,
-                       glowing: model.isSolved, flutter: flutters[door] ?? 0)
+        CatJamDoorView(door: door, cell: m.cell, depth: m.wall + m.cell * Self.doorInsetRatio,
+                       showsCharm: model.showsCharms, glowing: model.isSolved, flutter: flutters[door] ?? 0)
             .position(doorCenter(door, m))
     }
 

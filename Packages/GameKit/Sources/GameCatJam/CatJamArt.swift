@@ -246,45 +246,43 @@ struct CatJamCatView: View {
     }
 }
 
-/// 動かない家具 1 マス（観葉植物・段ボール・本を場所で回す）。読み上げは盤の側で付ける。
+/// 動かない障害物 1 マス。壁と同じ暗い色・同じ木目で床にはめ込み、猫（明るい色の座布団）と見た目を分ける
+/// （会長 2026-12-21: 障害物オブジェクトも動かせそうに見える）。前は色付きの角丸タイルに絵を載せていて、猫と同じ
+/// 「動かせる駒」に見えた。いまは隙間なくマスを埋めるので、並んだ障害物は 1 つの壁のかたまりに見える。
+/// 読み上げは盤の側で付ける。
 struct CatJamFurnitureView: View {
+    let room: CatJamRoom
     let cell: CGFloat
-    let variant: Int
 
     var body: some View {
-        let corner = cell * 0.18
+        let line = max(1, cell * 0.035)
         ZStack {
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(LinearGradient(colors: [palette.top, palette.bottom], startPoint: .top, endPoint: .bottom))
-            RoundedRectangle(cornerRadius: corner * 0.7, style: .continuous)
-                .fill(palette.inner)
-                .padding(cell * 0.12)
-            Image(systemName: symbol)
-                .resizable().scaledToFit()
-                .foregroundStyle(palette.symbol)
-                .frame(width: cell * 0.44, height: cell * 0.44)
+            Rectangle()
+                .fill(LinearGradient(colors: [room.wall.top, room.wall.bottom], startPoint: .top, endPoint: .bottom))
+            // 板張りの目（横 3 段・段ごとに継ぎ目をずらす）。動かない壁の一部だと分かる模様にする。
+            Path { path in
+                for row in 1..<3 {
+                    let y = cell * CGFloat(row) / 3
+                    path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: cell, y: y))
+                }
+                for row in 0..<3 {
+                    let x = cell * (row % 2 == 0 ? 0.35 : 0.7)
+                    path.move(to: CGPoint(x: x, y: cell * CGFloat(row) / 3))
+                    path.addLine(to: CGPoint(x: x, y: cell * CGFloat(row + 1) / 3))
+                }
+            }
+            .stroke(Color.black.opacity(0.22), lineWidth: line)
+            // 床より一段高い角（上と左に明るい縁）。
+            Rectangle()
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: line)
         }
-        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
-            .strokeBorder(palette.bottom.opacity(0.9), lineWidth: max(1.5, cell * 0.04)))
-        .padding(cell * 0.05)
         .frame(width: cell, height: cell)
         .accessibilityHidden(true)
     }
-
-    private var symbol: String {
-        ["leaf.fill", "shippingbox.fill", "books.vertical.fill"][variant % 3]
-    }
-
-    private var palette: (top: Color, bottom: Color, inner: Color, symbol: Color) {
-        switch variant % 3 {
-        case 0: (Color(hex: 0x7FB3A3), Color(hex: 0x4E8775), Color(hex: 0x9CC8BA), .white.opacity(0.9))
-        case 1: (Color(hex: 0xD9A866), Color(hex: 0xAF7D3E), Color(hex: 0xE6BE84), Color(hex: 0x7A5420))
-        default: (Color(hex: 0xA97A52), Color(hex: 0x7A5233), Color(hex: 0xC4976C), .white.opacity(0.85))
-        }
-    }
 }
 
-/// 壁ののれん（毛色の布）。`along` は壁沿いの長さ、`depth` は壁の厚み。
+/// 壁ののれん（毛色の布）。`along` は壁沿いの長さ、`depth` は布の厚み（壁の厚みより少し床へはみ出させ、
+/// 白い床の上でも毛色が見えるようにする）。白い縁は付けない（会長 2026-12-21: 白枠でぱっと見わからん）。
 /// のれんの切れ目は壁と直角に入れ、真ん中に肉球（2 色以上の盤では首輪と同じ形の目印）を出す。
 /// 猫がくぐるたびに `flutter` が増え、布がふわっと外へふくらんで戻る（Reduce Motion では揺らさない）。
 struct CatJamDoorView: View {
@@ -299,29 +297,31 @@ struct CatJamDoorView: View {
     var body: some View {
         let along = cell * CGFloat(door.width) - cell * 0.08
         let horizontal = door.side.isVertical
+        let corner = min(depth * 0.3, cell * 0.14)
         ZStack {
-            RoundedRectangle(cornerRadius: depth * 0.3, style: .continuous)
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .fill(LinearGradient(colors: [door.coat.doorColor.opacity(0.92), door.coat.doorColor],
                                      startPoint: .top, endPoint: .bottom))
+                .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Color.white))
             // のれんの切れ目（半マスごと）。
             ForEach(1..<(door.width * 2), id: \.self) { index in
                 let at = along * CGFloat(index) / CGFloat(door.width * 2)
                 Rectangle()
-                    .fill(Color.white.opacity(0.35))
+                    .fill(Color.black.opacity(0.2))
                     .frame(width: horizontal ? 1.5 : depth, height: horizontal ? depth : 1.5)
                     .position(x: horizontal ? at : depth / 2, y: horizontal ? depth / 2 : at)
             }
             if showsCharm {
-                CatJamCharm(coat: door.coat, diameter: max(11, min(depth * 0.9, cell * 0.34)))
+                CatJamCharm(coat: door.coat, diameter: max(11, min(depth * 0.8, cell * 0.34)))
             } else {
                 Image(systemName: "pawprint.fill")
                     .resizable().scaledToFit()
                     .foregroundStyle(.white.opacity(0.9))
-                    .frame(width: depth * 0.55, height: depth * 0.55)
+                    .frame(width: depth * 0.5, height: depth * 0.5)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: depth * 0.3, style: .continuous)
-            .strokeBorder(glowing ? Color(hex: 0xFFC83A) : Color.white.opacity(0.9), lineWidth: glowing ? 3 : 2))
+        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
+            .strokeBorder(glowing ? Color(hex: 0xFFC83A) : Color.black.opacity(0.25), lineWidth: glowing ? 3 : 1.5))
         .shadow(color: glowing ? Color(hex: 0xFFC83A).opacity(0.8) : .clear, radius: glowing ? 6 : 0)
         .frame(width: horizontal ? along : depth, height: horizontal ? depth : along)
         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : flutter) { content, bulge in
