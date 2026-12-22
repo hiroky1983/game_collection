@@ -328,13 +328,13 @@
         }
       }
     },
-    "ねこを同じ毛色ののれんへ滑らせよう。体の幅とのれんの幅がぴったりなら、お庭へおでかけ" : {
+    "ねこを同じ毛色ののれんへ滑らせよう。体がのれんの幅に収まれば、お庭へおでかけ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide each cat to the curtain of its coat. If its body is exactly as wide as the curtain, out to the garden it goes"
+            "value" : "Slide each cat to the curtain of its coat. If its body fits within the curtain, out to the garden it goes"
           }
         }
       }
@@ -372,13 +372,13 @@
         }
       }
     },
-    "子ねこは 1 マス。幅 1 ののれんなら、どの向きからでも出られる" : {
+    "子ねこは 1 マス。同じ毛色ののれんなら、どの壁からでも出られる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kittens fill just 1 square. They can go out through any 1-wide curtain, from any side"
+            "value" : "Kittens fill just 1 square. They can go out through any curtain of their coat, on any wall"
           }
         }
       }
@@ -471,39 +471,6 @@
         }
       }
     },
-    "ヒントを使えませんでした" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't use the hint"
-          }
-        }
-      }
-    },
-    "ヒントを出せませんでした" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't show a hint"
-          }
-        }
-      }
-    },
-    "広告を見ているあいだに面が替わったため、ヒントを出せませんでした。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The stage changed while the ad was playing, so no hint could be shown."
-          }
-        }
-      }
-    },
     "あと %lld 匹" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -511,28 +478,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld to go"
-          }
-        }
-      }
-    },
-    "次の一手を考え中…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thinking of the next move…"
-          }
-        }
-      }
-    },
-    "光っているねこを、矢印の向きへ動かそう" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the glowing cat the way the arrow points"
           }
         }
       }
@@ -570,17 +515,6 @@
         }
       }
     },
-    "次の一手をうまく見つけられなかった。少し動かしてから、もう一度ヒントを押してみて" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I couldn't find the next move. Move a little, then try the hint again"
-          }
-        }
-      }
-    },
     "戻す" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -588,50 +522,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Undo"
-          }
-        }
-      }
-    },
-    "ヒント" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hint"
-          }
-        }
-      }
-    },
-    "ヒント、無料の回数は使い切りました。広告を見ると1回追加" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hint. Free hints used up. Watch an ad to add 1"
-          }
-        }
-      }
-    },
-    "ヒント、あと%lld回" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hint, %lld left"
-          }
-        }
-      }
-    },
-    "次に動かすねこと向きを光らせます" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lights up the next cat to move and its direction"
           }
         }
       }

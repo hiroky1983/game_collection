@@ -78,7 +78,7 @@ struct CatJamBoardTests {
         #expect(moved.applying(CatJamMove(cat: 1, direction: .down, distance: 2)) == nil)
     }
 
-    @Test("同じ毛色・ぴったりの幅のドアへ滑り込むと外へ出る（1 手）")
+    @Test("同じ毛色で、体が幅に収まるドアへ滑り込むと外へ出る（1 手）")
     func exitsThroughMatchingDoor() throws {
         // サバ白は上へ 1 マスで壁。上の壁の 1〜2 列目にサバ白のドア（幅 2）→ 外へ出られる。
         #expect(sample.exitDoor(1, .up) == CatJamDoor(.up, 1, width: 2, .gray))
@@ -92,7 +92,7 @@ struct CatJamBoardTests {
         #expect(kuroOut.positions[0] == nil)
     }
 
-    @Test("ドアの位置がずれている・幅が合わない・毛色が違う・壁まで届かないと出られない")
+    @Test("ドアから体がはみ出す・毛色が違う・壁まで届かないと出られない")
     func doesNotExitThroughWrongDoor() throws {
         // サバ白が左へ 1 マス（0〜1 列）ずれると、上のドア（1〜2 列）と合わない。
         let shifted = try #require(sample.applying(CatJamMove(cat: 1, direction: .left, distance: 1)))
@@ -105,6 +105,12 @@ struct CatJamBoardTests {
         let side = try #require(CatJamBoard.parse(["....", ".gg."], doors: [CatJamDoor(.left, 1, width: 1, .gray)]))
         #expect(side.exitDoor(0, .left) != nil)
         #expect(side.exitDoor(0, .right) == nil)
+        // 幅 2 ののれんには、体の幅 1 の向きでも入れる（会長 2026-12-20）。上下どちらの行に掛かっていても出られる。
+        let wide = try #require(CatJamBoard.parse(["....", ".gg.", "...."], doors: [CatJamDoor(.left, 0, width: 2, .gray),
+                                                                           CatJamDoor(.right, 1, width: 2, .gray)]))
+        #expect(wide.exitDoor(0, .left) == CatJamDoor(.left, 0, width: 2, .gray))
+        #expect(wide.exitDoor(0, .right) == CatJamDoor(.right, 1, width: 2, .gray))
+        #expect(wide.applying(CatJamMove(cat: 0, direction: .left, distance: 2))?.isCleared == true)
         // 毛色が違うドア。
         let wrongCoat = try #require(CatJamBoard.parse(["gg..", "kk.."],
                                                        doors: [CatJamDoor(.up, 0, width: 2, .kuro), CatJamDoor(.down, 0, width: 2, .gray)]))
@@ -150,7 +156,7 @@ struct CatJamBoardTests {
         }
     }
 
-    @Test("1 マスの子ねこは、幅 1 ののれんならどの向きからでも出られ、幅 2 ののれんからは出られない")
+    @Test("1 マスの子ねこは、同じ毛色ののれんなら幅 1 でも幅 2 でも、どの壁からでも出られる")
     func kittenFitsWidthOneDoors() throws {
         let board = try #require(CatJamBoard.parse(["....", ".t..", "...."],
                                                    doors: [CatJamDoor(.up, 1, width: 1, .chatora), CatJamDoor(.left, 1, width: 1, .chatora),
@@ -159,7 +165,7 @@ struct CatJamBoardTests {
         #expect(board.cats[0].isKitten && board.cats[0].length == 1)
         #expect(board.exitDoor(0, .up) == CatJamDoor(.up, 1, width: 1, .chatora))
         #expect(board.exitDoor(0, .left) == CatJamDoor(.left, 1, width: 1, .chatora))
-        #expect(board.exitDoor(0, .down) == nil, "幅 2 ののれんには体の幅が合わない")
+        #expect(board.exitDoor(0, .down) == CatJamDoor(.down, 0, width: 2, .chatora), "幅 2 ののれんにも収まる")
         #expect(board.exitDoor(0, .right) == nil, "右の壁にのれんが無い")
         let out = try #require(board.applying(CatJamMove(cat: 0, direction: .up, distance: 2)))
         #expect(out.isCleared)

@@ -61,7 +61,7 @@ struct CatJamStage: Hashable, Sendable {
 
 extension CatJamStage {
     /// この面の制限時間（秒）。
-    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves) }
+    var timeLimit: Int { CatJamTimeLimit.seconds(minimumMoves: minimumMoves, side: max(rows.count, rows.first?.count ?? 0)) }
 
     /// 盤の大きさ（「4×4」）。面を選ぶ画面に出す。
     var sizeText: String { "\(rows.first?.count ?? 0)×\(rows.count)" }
@@ -77,11 +77,15 @@ extension CatJamStages {
 }
 
 /// 面ごとの制限時間（会長 2026-12-19: 手数ではなく時間制限で遊ばせる）。
-/// 最短手数 × 4 秒 + 20 秒を 10 秒単位に切り上げる（最短 10・18・26・35・43 手で 60・100・130・160・200 秒）。
+/// 2026-12-20 に会長が 8×8・43 手の面を 20 秒で解いた（1 手 0.5 秒ほど）。一方、10×10・35 秒には「短いかも」と言われた
+/// （会長 2026-12-20）。盤が広いとマスが小さく、猫を探して引くのに時間がかかるので、1 手の秒数を盤の一辺で増やす。
+/// 8×8 は 30 秒でいける（会長 2026-12-20）ので、一辺 8 までは 1 手 0.6 秒のまま。一辺が 8 を超える分は 1 増えるごとに
+/// 1 手あたり 0.1 秒足し、5 秒を足して 5 秒単位に切り上げる（6×6・23 手で 20 秒、8×8・37 手で 30 秒、10×10・46 手で 45 秒）。
 enum CatJamTimeLimit {
-    static func seconds(minimumMoves: Int) -> Int {
-        let raw = minimumMoves * 4 + 20
-        return (raw + 9) / 10 * 10
+    static func seconds(minimumMoves: Int, side: Int) -> Int {
+        let twentiethsPerMove = 12 + max(0, side - 8) * 2
+        let raw = (minimumMoves * twentiethsPerMove + 19) / 20 + 5
+        return (raw + 4) / 5 * 5
     }
 }
 
@@ -129,33 +133,34 @@ enum CatJamRoom: Int, CaseIterable, Sendable {
     var intro: (title: String, line: String) {
         switch self {
         case .livingRoom:
-            (tr("のれんの色と幅に合わせよう"), tr("ねこを同じ毛色ののれんへ滑らせよう。体の幅とのれんの幅がぴったりなら、お庭へおでかけ"))
+            (tr("のれんの色と幅に合わせよう"), tr("ねこを同じ毛色ののれんへ滑らせよう。体がのれんの幅に収まれば、お庭へおでかけ"))
         case .engawa:
             (tr("新しい仕掛け: ぐっすり猫"), tr("札の数だけ手が進むまで起きない。先にほかのねこを動かそう"))
         case .zashiki:
-            (tr("新しい仕掛け: 子ねこ"), tr("子ねこは 1 マス。幅 1 ののれんなら、どの向きからでも出られる"))
+            (tr("新しい仕掛け: 子ねこ"), tr("子ねこは 1 マス。同じ毛色ののれんなら、どの壁からでも出られる"))
         }
     }
 
-    /// 床（上・下）と、板の目の線の色。
+    /// 床（上・下）と、板の目の線の色。猫と座布団・のれんの 6 色が浮くよう、どの部屋もほぼ白の明るい無彩色にする
+    /// （会長 2026-12-20: 色合いが見にくい。前は床がベージュや畳の緑で、黄色の猫や緑の猫が床に沈んでいた）。
     var floor: (top: Color, bottom: Color, line: Color) {
         switch self {
-        case .livingRoom: (Color(hex: 0xF3DDB8), Color(hex: 0xE6C796), Color(hex: 0xC9A26A))
-        case .engawa: (Color(hex: 0xE9CFA2), Color(hex: 0xD8B47C), Color(hex: 0xB48A50))
-        case .zashiki: (Color(hex: 0xDCE3B4), Color(hex: 0xC8D29A), Color(hex: 0xA2AE6E))
+        case .livingRoom: (Color(hex: 0xFBF8F2), Color(hex: 0xF1ECE2), Color(hex: 0xB3A994))
+        case .engawa: (Color(hex: 0xFAF6EE), Color(hex: 0xEFE8DA), Color(hex: 0xB0A189))
+        case .zashiki: (Color(hex: 0xF7F8F3), Color(hex: 0xECEEE5), Color(hex: 0xA6AB98))
         }
     }
 
-    /// 壁（上・下）の色。
+    /// 壁（上・下）の色。のれんの色がはっきり見えるよう、暗めで色みの少ない茶にする。動かない障害物も同じ色で描く。
     var wall: (top: Color, bottom: Color) {
         switch self {
-        case .livingRoom: (Color(hex: 0xC79A6B), Color(hex: 0xA97A4E))
-        case .engawa: (Color(hex: 0xB78A5C), Color(hex: 0x946A40))
-        case .zashiki: (Color(hex: 0xA88C6A), Color(hex: 0x86694A))
+        case .livingRoom: (Color(hex: 0x7E6A58), Color(hex: 0x625140))
+        case .engawa: (Color(hex: 0x7A6248), Color(hex: 0x5E4A35))
+        case .zashiki: (Color(hex: 0x6A6256), Color(hex: 0x524B41))
         }
     }
 
-    /// お庭（盤のまわり・猫が歩いて去る所）の色。
+    /// お庭（クリアのあとの景色）の色。
     var garden: (top: Color, bottom: Color, accent: Color) {
         switch self {
         case .livingRoom: (Color(hex: 0xE8F5D8), Color(hex: 0xCFE8B4), Color(hex: 0x8FC46A))

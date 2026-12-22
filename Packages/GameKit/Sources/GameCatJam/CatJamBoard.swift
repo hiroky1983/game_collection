@@ -87,7 +87,8 @@ struct CatJamCat: Identifiable, Hashable, Sendable {
 }
 
 /// 壁の猫ドア。`side` の壁の `offset` マス目（上下の壁なら列、左右の壁なら行）から `width` マスぶん開いている。
-/// 同じ毛色の猫が、体の幅がドアの幅とぴったり重なる向き・位置でドアへ滑ってくると外へ出る。
+/// 同じ毛色の猫が、体の幅がドアの中に収まる向き・位置でドアへ滑ってくると外へ出る（会長 2026-12-20:
+/// 幅 2 ののれんに幅 1 の体が入らないのは分かりにくい。それまでは幅がぴったりのときだけ出られた）。
 struct CatJamDoor: Hashable, Sendable {
     let side: CatJamDirection
     let offset: Int
@@ -99,6 +100,11 @@ struct CatJamDoor: Hashable, Sendable {
         self.offset = offset
         self.width = width
         self.coat = coat
+    }
+
+    /// 壁沿いに `low` マス目から `span` マスぶんの体が、このドアの中に収まるか。
+    func covers(low: Int, span: Int) -> Bool {
+        offset <= low && low + span <= offset + width
     }
 }
 
@@ -212,7 +218,7 @@ struct CatJamBoard: Hashable, Sendable {
         let span = direction.isVertical ? Set(body.map(\.column)) : Set(body.map(\.row))
         let low = span.min() ?? 0
         return doors.first { door in
-            door.side == direction && door.coat == cats[cat].coat && door.offset == low && door.width == span.count
+            door.side == direction && door.coat == cats[cat].coat && door.covers(low: low, span: span.count)
         }
     }
 

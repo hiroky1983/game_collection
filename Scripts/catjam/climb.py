@@ -30,9 +30,13 @@ TIERS = {
            "sleepers": (0, 1), "wake": (3, 8)},
     # 8×8 の大きい盤（会長 2026-12-19: 難しさで盤の大きさ自体を増やしてほしい）。子ねこ入り。
     "c4": {"size": [(8, 8)], "cats": (9, 13), "coats": (5, 6), "furniture": (2, 5), "kittens": (2, 3)},
+    # 9×9・10×10（会長 2026-12-20: 8×8 だと狭い）。子ねこ入り。
+    "c5": {"size": [(9, 9)], "cats": (12, 16), "coats": (5, 6), "furniture": (2, 5), "kittens": (2, 4), "cover": True, "limit": 200_000},
+    "c6": {"size": [(10, 10)], "cats": (14, 19), "coats": (5, 6), "furniture": (2, 5), "kittens": (2, 4), "cover": True, "limit": 200_000},
 }
 
-# 1 回の解き直しで調べる状態の上限（アプリのヒントの探索が 1.5M なので、それより十分小さく）。
+# 1 回の解き直しで調べる状態の上限（アプリのソルバーの上限 1.5M より十分小さく。大きい盤は段ごとの limit）。
+# 探索は fastsolve.c（catjam.solve と同じ答え。無ければ Python の solve に戻る）。
 LIMIT = 400_000
 
 
@@ -45,7 +49,7 @@ def draw_spec(rng, tier):
         "width": width, "height": height, "cats": cats,
         "coats": min(pick("coats"), cats), "furniture": pick("furniture"),
         "sleepers": min(pick("sleepers"), cats), "kittens": min(pick("kittens"), cats),
-        "wake": t.get("wake", (2, 5)),
+        "wake": t.get("wake", (2, 5)), "cover": t.get("cover", False),
     }
 
 
@@ -153,17 +157,18 @@ def mutate(rng, board, start):
 
 def measure(board, start, tier):
     """手ごたえ。解けない・規則に合わない盤は None。"""
-    result = catjam.evaluate(board, start, LIMIT)
+    limit = TIERS[tier].get("limit", LIMIT)
+    result = catjam.fast_evaluate(board, start, limit)
     if result is None or result["yielding"] < 1:
         return None
     sleep_cost = 0
     if board.latest_wake:
         if board.latest_wake >= 16:
             return None
-        plain = catjam.solve(wakeless(board), start, 0, LIMIT)
+        plain = catjam.fast_minimum(wakeless(board), start, 0, limit)
         if plain is None:
             return None
-        sleep_cost = result["minimum"] - len(plain)
+        sleep_cost = result["minimum"] - plain
         if sleep_cost < 1:
             return None
     result["sleepCost"] = sleep_cost

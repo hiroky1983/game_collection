@@ -6,6 +6,8 @@ import Testing
 struct CatJamDragTests {
     /// 右へ 2 マス・左へ 1 マス動ける猫（右の壁に合うのれん）。
     private let open = CatJamDrag.Room(reachLow: 1, reachHigh: 2, exitLow: false, exitHigh: true)
+    /// のれんの無い通り（角を曲がるテスト用。のれんの前では曲がりにくくしてある）。
+    private let lane = CatJamDrag.Room(reachLow: 1, reachHigh: 2)
 
     @Test("動ける幅の中では、猫は指と同じだけ動く")
     func followsFingerInsideRoom() {
@@ -83,30 +85,58 @@ struct CatJamDragTests {
     @Test("つかんだまま角を曲がる: 直角へはっきり動かすと、一番近いマスまで進めて曲がる（マスの途中でも）")
     func turnsAtCells() {
         // 下へ 2 マス進めた所で横へ動かす → 2 マス進めて曲がる。
-        #expect(CatJamDrag.turn(along: 2.1, across: 0.5, room: open) == 2)
+        #expect(CatJamDrag.turn(along: 2.1, across: 0.5, room: lane) == 2)
         // 左へ 1 マス（動ける端）で曲がる。
-        #expect(CatJamDrag.turn(along: -0.9, across: -0.6, room: open) == -1)
+        #expect(CatJamDrag.turn(along: -0.9, across: -0.6, room: lane) == -1)
         // マスの途中でも、直角の動きのほうが大きければ近いマスで曲がる（横→縦で引っかからない）。
-        #expect(CatJamDrag.turn(along: 1.4, across: 0.5, room: open) == 1)
-        #expect(CatJamDrag.turn(along: 1.5, across: 0.9, room: open) == 2)
+        #expect(CatJamDrag.turn(along: 1.4, across: 0.5, room: lane) == 1)
+        #expect(CatJamDrag.turn(along: 1.5, across: 0.9, room: lane) == 2)
         // 直角の動きが小さいうちは曲がらない（横に引いている途中の、指のぶれでは曲がらない）。
-        #expect(CatJamDrag.turn(along: 1.0, across: 0.2, room: open) == nil)
-        #expect(CatJamDrag.turn(along: 1.45, across: 0.3, room: open) == nil)
+        #expect(CatJamDrag.turn(along: 1.0, across: 0.2, room: lane) == nil)
+        #expect(CatJamDrag.turn(along: 1.45, across: 0.3, room: lane) == nil)
         // 端まで引いて指が行き過ぎていても、その端で曲がる（横→縦で引っかからない）。
-        #expect(CatJamDrag.turn(along: 3.0, across: 0.4, room: open) == 2)
-        #expect(CatJamDrag.turn(along: -2.5, across: 0.4, room: open) == -1)
-        #expect(CatJamDrag.turn(along: 3.0, across: 0.2, room: open) == nil)
+        #expect(CatJamDrag.turn(along: 3.0, across: 0.4, room: lane) == 2)
+        #expect(CatJamDrag.turn(along: -2.5, across: 0.4, room: lane) == -1)
+        #expect(CatJamDrag.turn(along: 3.0, across: 0.2, room: lane) == nil)
         // 眠っている猫はその場で軸だけ選び直す。
         #expect(CatJamDrag.turn(along: 0.1, across: 0.6, room: CatJamDrag.Room(isAwake: false)) == 0)
+    }
+
+    @Test("のれんへ向かって引いているときは、指が少しぶれても曲がらず外へ出せる（会長 2026-12-20）")
+    func exitWinsOverTurns() {
+        // 右へ 2 マスでのれんの前、もう 1 歩で外。
+        let door = CatJamDrag.Room(reachLow: 1, reachHigh: 2, exitHigh: true)
+        // のれんへ頭を入れている（壁を越えている）間は、直角に大きく動いても曲がらない。
+        #expect(CatJamDrag.turn(along: 2.3, across: 0.4, room: door) == nil)
+        #expect(CatJamDrag.turn(along: 2.6, across: 0.8, room: door) == nil)
+        // のれんの前の壁ぎわでは、指のぶれ（0.5 マスまで）では曲がらない。はっきり直角へ動かせば曲がれる。
+        #expect(CatJamDrag.turn(along: 2.0, across: 0.4, room: door) == nil)
+        #expect(CatJamDrag.turn(along: 2.05, across: 0.7, room: door) == 2)
+        // のれんの無い向き・のれんの手前のマスでは、これまでどおり曲がる。
+        #expect(CatJamDrag.turn(along: -1.0, across: 0.3, room: door) == -1)
+        #expect(CatJamDrag.turn(along: 1.0, across: 0.3, room: door) == 1)
+        // 左ののれんでも同じ。
+        let left = CatJamDrag.Room(reachLow: 2, reachHigh: 1, exitLow: true)
+        #expect(CatJamDrag.turn(along: -2.4, across: -0.6, room: left) == nil)
+        #expect(CatJamDrag.turn(along: -2.0, across: -0.4, room: left) == nil)
+        // 出口の前からつかんだ（along == 0 が壁ぎわ）ときも同じ。
+        let atWall = CatJamDrag.Room(reachLow: 2, reachHigh: 0, exitHigh: true)
+        #expect(CatJamDrag.turn(along: 0, across: 0.4, room: atWall) == nil)
+        #expect(CatJamDrag.turn(along: 0, across: 0.6, room: atWall) == 0)
+        let atWallLow = CatJamDrag.Room(reachLow: 0, reachHigh: 2, exitLow: true)
+        #expect(CatJamDrag.turn(along: 0, across: 0.4, room: atWallLow) == nil)
+        #expect(CatJamDrag.turn(along: 0, across: 0.6, room: atWallLow) == 0)
+        // 頭を入れて離せば外へ出る。
+        #expect(CatJamDrag.resolve(pulled: 2.5, velocity: 0, room: door) == .slide(positive: true, distance: 3))
     }
 
     @Test("曲がった先が壁・家具・猫でふさがっていれば曲がらず、いまの軸のまま指についていく")
     func doesNotTurnIntoWalls() {
         // 2 マス目からは下へ動けない。
         let blocked: (Int, Bool) -> Bool = { steps, isPositive in !(steps == 2 && isPositive) }
-        #expect(CatJamDrag.turn(along: 2.0, across: 0.6, room: open, canTurn: blocked) == nil)
-        #expect(CatJamDrag.turn(along: 2.0, across: -0.6, room: open, canTurn: blocked) == 2)
-        #expect(CatJamDrag.turn(along: 1.0, across: 0.6, room: open, canTurn: blocked) == 1)
+        #expect(CatJamDrag.turn(along: 2.0, across: 0.6, room: lane, canTurn: blocked) == nil)
+        #expect(CatJamDrag.turn(along: 2.0, across: -0.6, room: lane, canTurn: blocked) == 2)
+        #expect(CatJamDrag.turn(along: 1.0, across: 0.6, room: lane, canTurn: blocked) == 1)
     }
 
     @Test("道のり: 同じ軸が続いたら 1 つにまとめ、行って戻っただけなら消す（手数を増やさない）")

@@ -1,145 +1,59 @@
 [
  {
   "number": 1,
-  "minimum": 10,
+  "minimum": 23,
   "isRest": false,
   "room": 0,
   "rows": [
-   ".gg#",
-   ".kk.",
-   ".KK.",
-   "...."
-  ],
-  "doors": [
-   [
-    "up",
-    1,
-    2,
-    "k"
-   ],
-   [
-    "down",
-    1,
-    2,
-    "g"
-   ]
-  ],
-  "sleepers": [],
-  "source": "r1b"
- },
- {
-  "number": 2,
-  "minimum": 18,
-  "isRest": false,
-  "room": 0,
-  "rows": [
-   ".....",
-   "kk...",
-   "gg.#.",
-   "...#.",
-   "gg.cc"
-  ],
-  "doors": [
-   [
-    "down",
-    3,
-    2,
-    "g"
-   ],
-   [
-    "up",
-    1,
-    2,
-    "c"
-   ],
-   [
-    "down",
-    1,
-    2,
-    "k"
-   ]
-  ],
-  "sleepers": [],
-  "source": "r1c"
- },
- {
-  "number": 3,
-  "minimum": 26,
-  "isRest": false,
-  "room": 1,
-  "rows": [
-   "..tt..",
-   "hh....",
-   ".ggk#.",
-   ".c.k..",
-   ".c....",
-   "..#bb."
+   ".#....",
+   "..#...",
+   ".g#c..",
+   "#gCc#k",
+   "h.C..k",
+   "h....."
   ],
   "doors": [
    [
     "right",
+    1,
+    2,
+    "g"
+   ],
+   [
+    "up",
     5,
-    1,
-    "t"
-   ],
-   [
-    "left",
-    1,
-    1,
-    "b"
-   ],
-   [
-    "right",
-    3,
     1,
     "h"
    ],
    [
-    "right",
+    "up",
     0,
-    1,
-    "g"
-   ],
-   [
-    "down",
-    0,
-    1,
-    "k"
-   ],
-   [
-    "down",
-    3,
     1,
     "c"
-   ]
-  ],
-  "sleepers": [
-   [
-    2,
-    1,
-    13
    ],
    [
+    "left",
+    4,
     2,
-    3,
-    9
+    "k"
    ]
   ],
-  "source": "c2"
+  "sleepers": [],
+  "source": "c1"
  },
  {
-  "number": 4,
-  "minimum": 35,
+  "number": 2,
+  "minimum": 31,
   "isRest": false,
   "room": 1,
   "rows": [
    "...#kK.",
    "....kK#",
-   "...#cc.",
-   "...hh.k",
-   "..ccgGk",
+   "...#hh.",
+   "...cc.k",
+   "..CCgGk",
    "....gG.",
-   "....#.."
+   "......."
   ],
   "doors": [
    [
@@ -176,42 +90,42 @@
    [
     4,
     2,
-    12
+    10
    ]
   ],
   "source": "c2"
  },
  {
-  "number": 5,
-  "minimum": 43,
+  "number": 3,
+  "minimum": 37,
   "isRest": false,
   "room": 2,
   "rows": [
-   "..#k....",
-   "...k.#.h",
-   ".cc....h",
+   "..hk....",
+   "..hk.#..",
+   "#cc.....",
    "..g.#...",
    "...#h...",
-   "..b.h...",
-   "g.bB.#..",
-   "g..tt..."
+   "g.b.h...",
+   "g.b.b#..",
+   "...tt..."
   ],
   "doors": [
    [
     "right",
-    2,
+    0,
     2,
     "k"
    ],
    [
     "down",
-    2,
+    4,
     2,
     "c"
    ],
    [
-    "left",
-    0,
+    "right",
+    2,
     1,
     "t"
    ],
@@ -236,5 +150,156 @@
   ],
   "sleepers": [],
   "source": "c4"
+ },
+ {
+  "number": 4,
+  "minimum": 42,
+  "isRest": false,
+  "room": 2,
+  "rows": [
+   ".ccbbB#..",
+   "bb..cBtt.",
+   ".h..cC...",
+   "..gg.C.h.",
+   "...h.tth.",
+   "b.....#..",
+   "b..#..b..",
+   "...k#.b..",
+   "........."
+  ],
+  "doors": [
+   [
+    "right",
+    5,
+    1,
+    "t"
+   ],
+   [
+    "down",
+    7,
+    1,
+    "b"
+   ],
+   [
+    "right",
+    0,
+    1,
+    "b"
+   ],
+   [
+    "up",
+    4,
+    2,
+    "g"
+   ],
+   [
+    "up",
+    2,
+    1,
+    "h"
+   ],
+   [
+    "up",
+    0,
+    1,
+    "h"
+   ],
+   [
+    "left",
+    1,
+    1,
+    "c"
+   ],
+   [
+    "left",
+    6,
+    2,
+    "c"
+   ],
+   [
+    "right",
+    4,
+    1,
+    "k"
+   ]
+  ],
+  "sleepers": [],
+  "source": "c5"
+ },
+ {
+  "number": 5,
+  "minimum": 46,
+  "isRest": false,
+  "room": 2,
+  "rows": [
+   "..cc.h.ttk",
+   ".CCHHhH..k",
+   "....k.H.tt",
+   "...gk..#..",
+   "..g....k..",
+   "t.g......#",
+   "t.GG......",
+   "...tt#kt..",
+   "..#....t..",
+   ".........."
+  ],
+  "doors": [
+   [
+    "left",
+    5,
+    2,
+    "k"
+   ],
+   [
+    "left",
+    3,
+    1,
+    "k"
+   ],
+   [
+    "right",
+    7,
+    1,
+    "h"
+   ],
+   [
+    "left",
+    8,
+    2,
+    "h"
+   ],
+   [
+    "right",
+    1,
+    1,
+    "g"
+   ],
+   [
+    "down",
+    4,
+    1,
+    "g"
+   ],
+   [
+    "up",
+    5,
+    1,
+    "t"
+   ],
+   [
+    "right",
+    6,
+    1,
+    "t"
+   ],
+   [
+    "down",
+    5,
+    2,
+    "c"
+   ]
+  ],
+  "sleepers": [],
+  "source": "c6"
  }
 ]

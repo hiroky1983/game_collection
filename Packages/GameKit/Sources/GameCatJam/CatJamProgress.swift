@@ -7,7 +7,8 @@ import Foundation
 struct CatJamProgress {
     /// 面の表を作り直して、同じ番号の面が別の盤になったら、キーの版を上げる（古い盤の記録を使わない）。
     /// v4: 2026-12-19 に手数と★をやめて、制限時間の中でのクリアの秒を残す形にした（手数の記録 v3 は使わない）。
-    static let bestSecondsKey = "catJamBestSeconds.v4"
+    /// v5: 2026-12-20 に盤を 6×6〜10×10 に作り直した（v4 の秒は別の盤の記録）。
+    static let bestSecondsKey = "catJamBestSeconds.v5"
     static let currentStageKey = "catJamStage.v3"
 
     private let defaults: UserDefaults

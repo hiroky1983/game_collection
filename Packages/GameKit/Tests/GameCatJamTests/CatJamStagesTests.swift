@@ -46,10 +46,13 @@ struct CatJamStagesTests {
         #expect(replay.isCleared)
     }
 
-    @Test("小さい盤（1 面）は、A* の最短手数が素直な幅優先と一致する", arguments: [1])
-    func aStarMatchesBreadthFirst(stage: Int) {
-        let board = CatJamStages.stage(stage).board
-        #expect(CatJamSolver.minimumMoves(board) == breadthFirstMinimum(board))
+    @Test("小さい盤（4×4・10 手）は、A* の最短手数が素直な幅優先と一致する")
+    func aStarMatchesBreadthFirst() throws {
+        // 2026-12-19 版の 1 面（いまの面は 6×6 からで、幅優先では重い）。
+        let board = try #require(CatJamBoard.parse([".gg#", ".kk.", ".KK.", "...."],
+                                                   doors: [CatJamDoor(.up, 1, width: 2, .kuro), CatJamDoor(.down, 1, width: 2, .gray)]))
+        #expect(CatJamSolver.minimumMoves(board) == 10)
+        #expect(breadthFirstMinimum(board) == 10)
     }
 
     @Test("ぐっすり猫の盤も、A* と幅優先が一致する（起きるまで待つ手が要る盤）")
@@ -72,23 +75,24 @@ struct CatJamStagesTests {
         #expect(minimum == breadthFirstMinimum(board))
     }
 
-    @Test("詰めた表に収まらない大きな盤（壁沿い 9 マス以上）は、間違った答えを返さず諦める")
+    @Test("詰めた表に収まらない大きな盤（壁沿い 17 マス以上）は、間違った答えを返さず諦める")
     func solverRefusesOversizedBoards() throws {
-        let wide = try #require(CatJamBoard.parse(["kk.......", "........."], doors: [CatJamDoor(.up, 7, width: 2, .kuro)]))
+        let wide = try #require(CatJamBoard.parse(["kk...............", "................."],
+                                                  doors: [CatJamDoor(.up, 15, width: 2, .kuro)]))
         #expect(CatJamSolver.solve(wide) == nil)
     }
 
-    @Test("盤は 8×8 まで（iPhone SE でも猫が指でつかめる大きさ）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...5))
+    @Test("盤は 10×10 まで（会長 2026-12-20: 8×8 だと少ない）、どの面も猫どうしの譲り合いが要る", arguments: Array(1...5))
     func boardsNeedYielding(stage: Int) {
         let spec = CatJamStages.stage(stage)
         let board = spec.board
-        #expect(board.width <= 8 && board.height <= 8)
+        #expect(board.width <= 10 && board.height <= 10)
         // 猫を 1 匹ずつ出すだけの手数（ほかの猫がいないとき）より、最短手数が多い。
         let independent = CatJamSolver.independentMoves(board) ?? .max
         #expect(spec.minimumMoves > independent, "ステージ \(stage) は譲り合いが要らない")
     }
 
-    @Test("易 → 難: 面を追うごとに最短手数が伸び、部屋は居間・縁側・お座敷の順。1 面目から考えどころがあり、おしまいは 35 手以上")
+    @Test("易 → 難: 面を追うごとに最短手数が伸び、部屋は居間・縁側・お座敷の順。1 面目から考えどころがあり、おしまいは 45 手以上")
     func difficultyRises() {
         let all = CatJamStages.all
         // 面を追うごとに盤そのものが大きくなる（会長 2026-12-19: 盤面が同じ大きさなのが気になる）。
@@ -100,9 +104,9 @@ struct CatJamStagesTests {
         #expect(rooms == rooms.sorted() && Set(rooms) == Set(CatJamRoom.allCases.map(\.rawValue)))
         #expect(CatJamStages.roomFirstStages.map { CatJamRoom(stage: $0).rawValue } == CatJamRoom.allCases.map(\.rawValue))
         #expect(all.allSatisfy { !$0.isRest })
-        // 1 面目から考えどころがある（会長 QA 2026-12-18: 易しすぎてテストにならない）。おしまいは 35 手以上。
-        #expect((8...12).contains(minimums.first!), "1 面目は 10 手前後")
-        #expect(minimums.last! >= 35, "おしまいの面は 35 手以上")
+        // 1 面目から考えどころがある（会長 QA 2026-12-18: 易しすぎてテストにならない）。おしまいは 45 手以上。
+        #expect((18...28).contains(minimums.first!), "1 面目は 20 手ほど")
+        #expect(minimums.last! >= 45, "おしまいの面は 45 手以上")
     }
 
     @Test("仕掛けは部屋ごと: 居間はのれんと猫だけ、縁側は全面にぐっすり猫、お座敷は全面に子ねこ")
@@ -121,11 +125,11 @@ struct CatJamStagesTests {
             }
         }
         // 毛色は 1 面で始め少なく、首輪の目印が出る面がある。
-        #expect(CatJamStages.stage(1).board.coatCount <= 3)
+        #expect(CatJamStages.stage(1).board.coatCount <= 4)
         #expect(CatJamStages.all.contains { $0.board.coatCount >= CatJamArt.charmCoatThreshold })
     }
 
-    @Test("ぐっすり猫の面は、寝ていなければ解き方が変わる（仕掛けが効いている）", arguments: [3])
+    @Test("ぐっすり猫の面は、寝ていなければ解き方が変わる（仕掛けが効いている）", arguments: [2])
     func sleeperMatters(stage: Int) throws {
         let spec = CatJamStages.stage(stage)
         let awake = try #require(CatJamBoard.parse(spec.rows, doors: spec.doors))

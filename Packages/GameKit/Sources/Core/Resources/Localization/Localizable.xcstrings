@@ -6095,17 +6095,6 @@
         }
       }
     },
-    "ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You get 1 hint per stage. After that, watch an ad to add one more each time."
-          }
-        }
-      }
-    },
     "ねこを指で上下左右に滑らせます。面ごとに制限時間があります。" : {
       "localizations" : {
         "en" : {

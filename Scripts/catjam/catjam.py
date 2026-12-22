@@ -4,7 +4,8 @@
 規則は Swift の `CatJamBoard`・`CatJamSolver` と同じ（テストが 60 面を Swift のソルバーで解き直して最短手数の一致を見る）:
   - 床は width × height のマス。`#` は動かない家具。猫は 2 マス（横か縦）、子ねこは 1 マス。
   - 1 手 = 1 匹を上下左右の 1 方向へ何マスか滑らせる（ぶつかる手前まで。何マスでも 1 手）。
-  - 壁際まで滑った猫は、その壁の同じ毛色ののれん（ドア）と体の幅・位置がぴったり合えば、もう 1 歩で外へ出る（これも 1 手）。
+  - 壁際まで滑った猫は、その壁の同じ毛色ののれん（ドア）の幅に体が収まる位置なら、もう 1 歩で外へ出る（これも 1 手）。
+    幅 2 ののれんには幅 1 の体も入る（会長 2026-12-20。それまでは幅がぴったりのときだけ）。
   - ぐっすり猫（wake > 0）は、盤全体の手数が wake に届くまで動かない。
   - 全員が外へ出たらクリア。
 
@@ -96,7 +97,8 @@ class Board:
             at_wall, low, span = col == 0, r, rows
         else:
             at_wall, low, span = col + cols - 1 == self.width - 1, r, rows
-        return at_wall and (side, low, span, c.coat) in self.door_set
+        return at_wall and any(ds == side and dc == c.coat and do <= low and low + span <= do + dw
+                               for ds, do, dw, dc in self.door_set)
 
     def _single_cat_distances(self, cat):
         n = self.width * self.height
@@ -298,6 +300,17 @@ def render(board, state):
 
 # ---- ランダムな盤 ----
 
+def door_fits(cat, door):
+    """猫の体がそののれんの幅に収まる形か（上下の壁なら横向きは 2・縦向きは 1、左右の壁ならその逆。子ねこは 1。
+    幅 2 ののれんには幅 1 の体も入る。会長 2026-12-20）。"""
+    side, _, width, _ = door
+    if cat.length == 1:
+        return width >= 1
+    if side in ("up", "down"):
+        return width >= (2 if cat.horizontal else 1)
+    return width >= (1 if cat.horizontal else 2)
+
+
 def random_board(rng, spec):
     """spec: width height cats coats kittens sleepers furniture wake(range)。解けるかは見ない。None なら作り直し。"""
     w, h = spec["width"], spec["height"]
@@ -366,6 +379,23 @@ def random_board(rng, spec):
             break
         else:
             return None
+        # 大きい盤（spec の cover）では、のれんの幅に合わない猫が残ったら、その猫に合うのれんをもう 1 つ掛ける。
+        if spec.get("cover"):
+            for m in members:
+                if any(door_fits(m, d) for d in doors if d[3] == coat):
+                    continue
+                for _ in range(40):
+                    side = rng.choice(SIDES)
+                    along = w if side in ("up", "down") else h
+                    width = 1 if m.length == 1 else ((2 if m.horizontal else 1) if side in ("up", "down")
+                                                     else (1 if m.horizontal else 2))
+                    offset = rng.randrange(0, along - width + 1)
+                    span = set(range(offset, offset + width))
+                    if span & used[side]:
+                        continue
+                    used[side] |= span
+                    doors.append((side, offset, width, coat))
+                    break
     # ぐっすり猫（起きる手数）。
     for i in rng.sample(range(ncats), spec.get("sleepers", 0)):
         lo, hi = spec.get("wake", (2, 5))
@@ -385,3 +415,50 @@ def evaluate(board, start, limit=400_000):
     if sol is None:
         return None
     return {"minimum": len(sol), "independent": indep, "yielding": len(sol) - indep, "solution": sol}
+
+
+# ---- 速い探索（fastsolve.c。大きい盤の候補を掘るとき climb.py が使う） ----
+
+_FAST = None
+
+
+def _fast_lib():
+    global _FAST
+    if _FAST is None:
+        import ctypes
+        import os
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fastsolve.so")
+        _FAST = ctypes.CDLL(path) if os.path.exists(path) else False
+    return _FAST
+
+
+def fast_minimum(board, start, turn=0, limit=400_000):
+    """最短手数（solve と同じ答え）を C で探す。解けない・上限を超えたら None。fastsolve.so が無ければ solve に戻る。"""
+    lib = _fast_lib()
+    if not lib:
+        sol = solve(board, start, turn, limit)
+        return None if sol is None else len(sol)
+    import ctypes
+    ints = lambda xs: (ctypes.c_int * max(1, len(xs)))(*xs)
+    n = len(board.cats)
+    blocked = (ctypes.c_ubyte * (board.width * board.height))(*[1 if b else 0 for b in board.blocked])
+    dist = [d for row in board.distance for d in row]
+    result = lib.cj_solve(
+        board.width, board.height, blocked, n,
+        ints([1 if c.horizontal else 0 for c in board.cats]), ints([c.length for c in board.cats]),
+        ints([COATS.index(c.coat) for c in board.cats]), ints([c.wake for c in board.cats]),
+        len(board.doors), ints([SIDES.index(d[0]) for d in board.doors]), ints([d[1] for d in board.doors]),
+        ints([d[2] for d in board.doors]), ints([COATS.index(d[3]) for d in board.doors]),
+        ints(dist), ints(list(start)), turn, board.latest_wake, limit)
+    return result if result >= 0 else None
+
+
+def fast_evaluate(board, start, limit=400_000):
+    """evaluate の速い版（手順は返さない）。"""
+    indep = board.independent(start)
+    if indep >= UNREACHABLE or any(board.distance[i][p] >= UNREACHABLE for i, p in enumerate(start)):
+        return None
+    minimum = fast_minimum(board, start, 0, limit)
+    if minimum is None:
+        return None
+    return {"minimum": minimum, "independent": indep, "yielding": minimum - indep}

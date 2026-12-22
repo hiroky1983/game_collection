@@ -22,9 +22,9 @@ struct CatJamBoardView: View {
     @State private var shakes: [Int: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 壁の厚みと、まわりのお庭の幅（1 マスに対する割合）。
+    /// 壁の厚み（1 マスに対する割合）。まわりのお庭（草むら）は描かず、盤をそのぶん大きくする
+    /// （会長 2026-12-20: 外の草むらのディテール要らないから遊ぶ画面自体を広く）。外へ出た猫は盤の外を歩いて去る。
     static let wallRatio: CGFloat = 0.38
-    static let gardenRatio: CGFloat = 1.0
 
     private struct Walker: Identifiable {
         let cat: Int
@@ -35,7 +35,6 @@ struct CatJamBoardView: View {
     private struct Metrics {
         let cell: CGFloat
         let wall: CGFloat
-        let garden: CGFloat
         let columns: Int
         let rows: Int
 
@@ -43,32 +42,24 @@ struct CatJamBoardView: View {
             CGSize(width: cell * CGFloat(columns) + wall * 2, height: cell * CGFloat(rows) + wall * 2)
         }
 
-        var size: CGSize {
-            CGSize(width: roomSize.width + garden * 2, height: roomSize.height + garden * 2)
-        }
+        var size: CGSize { roomSize }
 
         /// 床の左上（盤の座標）。
-        var floorOrigin: CGPoint { CGPoint(x: garden + wall, y: garden + wall) }
+        var floorOrigin: CGPoint { CGPoint(x: wall, y: wall) }
     }
 
     var body: some View {
         GeometryReader { geo in
             let metrics = metrics(for: geo.size)
             ZStack(alignment: .topLeading) {
-                CatJamGardenBackdrop(room: model.room)
-                    .frame(width: metrics.size.width, height: metrics.size.height)
                 CatJamRoomFloor(room: model.room, columns: metrics.columns, rows: metrics.rows,
                                 cell: metrics.cell, wall: metrics.wall)
-                    .offset(x: metrics.garden, y: metrics.garden)
                 ForEach(Array(model.board.doors.enumerated()), id: \.offset) { _, door in
                     doorView(door, metrics)
                 }
                 ForEach(Array(model.board.furniture.sorted { ($0.row, $0.column) < ($1.row, $1.column) }), id: \.self) { spot in
-                    CatJamFurnitureView(cell: metrics.cell, variant: spot.row * 7 + spot.column * 3)
+                    CatJamFurnitureView(room: model.room, cell: metrics.cell)
                         .position(cellCenter(spot, metrics))
-                }
-                if let hint = model.hint, !model.isSolved {
-                    hintMarks(hint, metrics)
                 }
                 // 猫は部屋（壁の外側の縁）で切り抜く。のれんを抜けた猫は壁の向こうへ消え、お庭の歩く猫に替わる。
                 ZStack(alignment: .topLeading) {
@@ -80,19 +71,25 @@ struct CatJamBoardView: View {
                 }
                 .frame(width: metrics.roomSize.width, height: metrics.roomSize.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: metrics.wall * 0.8, style: .continuous))
-                .offset(x: metrics.garden, y: metrics.garden)
-                ForEach(walkers) { walker in
-                    walkerView(walker, metrics)
-                }
-                if let last = model.lastDeparture {
-                    CatJamCheer(size: metrics.cell * 0.5)
-                        .position(doorPoint(last.departure, cat: last.cat, metrics))
-                        .id(last.departure.serial)
-                }
             }
             .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .compositingGroup()
             .shadow(color: .black.opacity(0.12), radius: 8, y: 5)
+            // 外へ出た猫とハートは盤の外へはみ出して描く（切り抜かない）。
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(walkers) { walker in
+                        walkerView(walker, metrics)
+                    }
+                    if let last = model.lastDeparture {
+                        CatJamCheer(size: metrics.cell * 0.5)
+                            .position(doorPoint(last.departure, cat: last.cat, metrics))
+                            .id(last.departure.serial)
+                    }
+                }
+                .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
+                .allowsHitTesting(false)
+            }
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .frame(minHeight: 240)
@@ -132,10 +129,10 @@ struct CatJamBoardView: View {
 
     private func metrics(for size: CGSize) -> Metrics {
         let columns = model.board.width, rows = model.board.height
-        let extra = (Self.wallRatio + Self.gardenRatio) * 2
+        let extra = Self.wallRatio * 2
         let cell = max(16, min(72, floor(min(size.width / (CGFloat(columns) + extra),
                                              size.height / (CGFloat(rows) + extra)))))
-        return Metrics(cell: cell, wall: floor(cell * Self.wallRatio), garden: floor(cell * Self.gardenRatio),
+        return Metrics(cell: cell, wall: floor(cell * Self.wallRatio),
                        columns: columns, rows: rows)
     }
 
@@ -146,22 +143,27 @@ struct CatJamBoardView: View {
 
     // MARK: - のれん
 
+    /// のれんが壁から床へはみ出す幅（白い床の上でも毛色の帯が見えるように。会長 2026-12-21）。
+    private static let doorInsetRatio: CGFloat = 0.16
+
     private func doorCenter(_ door: CatJamDoor, _ m: Metrics) -> CGPoint {
         let floorWidth = CGFloat(m.columns) * m.cell, floorHeight = CGFloat(m.rows) * m.cell
         let start = CGFloat(door.offset) * m.cell
         let along = CGFloat(door.width) * m.cell
         let o = m.floorOrigin
+        // 布の真ん中は、壁の厚みと床へのはみ出しを合わせた帯の真ん中。
+        let middle = (m.wall - m.cell * Self.doorInsetRatio) / 2
         switch door.side {
-        case .up: return CGPoint(x: o.x + start + along / 2, y: o.y - m.wall / 2)
-        case .down: return CGPoint(x: o.x + start + along / 2, y: o.y + floorHeight + m.wall / 2)
-        case .left: return CGPoint(x: o.x - m.wall / 2, y: o.y + start + along / 2)
-        case .right: return CGPoint(x: o.x + floorWidth + m.wall / 2, y: o.y + start + along / 2)
+        case .up: return CGPoint(x: o.x + start + along / 2, y: o.y - middle)
+        case .down: return CGPoint(x: o.x + start + along / 2, y: o.y + floorHeight + middle)
+        case .left: return CGPoint(x: o.x - middle, y: o.y + start + along / 2)
+        case .right: return CGPoint(x: o.x + floorWidth + middle, y: o.y + start + along / 2)
         }
     }
 
     private func doorView(_ door: CatJamDoor, _ m: Metrics) -> some View {
-        CatJamDoorView(door: door, cell: m.cell, depth: m.wall * 0.86, showsCharm: model.showsCharms,
-                       glowing: model.isSolved || hintDoor == door, flutter: flutters[door] ?? 0)
+        CatJamDoorView(door: door, cell: m.cell, depth: m.wall + m.cell * Self.doorInsetRatio,
+                       showsCharm: model.showsCharms, glowing: model.isSolved, flutter: flutters[door] ?? 0)
             .position(doorCenter(door, m))
     }
 
@@ -173,20 +175,20 @@ struct CatJamBoardView: View {
         let span = direction.isVertical ? Set(body.map(\.column)) : Set(body.map(\.row))
         let low = span.min() ?? 0
         return model.board.doors.first { door in
-            door.side == direction && door.coat == cat.coat && door.offset == low && door.width == span.count
+            door.side == direction && door.coat == cat.coat && door.covers(low: low, span: span.count)
         }
     }
 
-    /// 出ていった猫の、のれんの外側（ハートが浮く所・歩く猫が顔を出す所）。
+    /// 出ていった猫の、のれんの外側（ハートが浮く所・歩く猫が顔を出す所。盤の外へ半マスほど）。
     private func doorPoint(_ departure: CatJamDeparture, cat: Int, _ m: Metrics) -> CGPoint {
         let center = catFrame(cat, origin: departure.origin, m)
         let o = m.floorOrigin
         let floorWidth = CGFloat(m.columns) * m.cell, floorHeight = CGFloat(m.rows) * m.cell
         switch departure.direction {
-        case .up: return CGPoint(x: center.midX, y: o.y - m.wall - m.garden * 0.45)
-        case .down: return CGPoint(x: center.midX, y: o.y + floorHeight + m.wall + m.garden * 0.45)
-        case .left: return CGPoint(x: o.x - m.wall - m.garden * 0.45, y: center.midY)
-        case .right: return CGPoint(x: o.x + floorWidth + m.wall + m.garden * 0.45, y: center.midY)
+        case .up: return CGPoint(x: center.midX, y: o.y - m.wall - m.cell * 0.45)
+        case .down: return CGPoint(x: center.midX, y: o.y + floorHeight + m.wall + m.cell * 0.45)
+        case .left: return CGPoint(x: o.x - m.wall - m.cell * 0.45, y: center.midY)
+        case .right: return CGPoint(x: o.x + floorWidth + m.wall + m.cell * 0.45, y: center.midY)
         }
     }
 
@@ -218,9 +220,9 @@ struct CatJamBoardView: View {
         let departure = model.departures[index]
         let origin = model.board.positions[index] ?? departure?.origin ?? CatJamCell(row: 0, column: 0)
         let frame = catFrame(index, origin: origin, m)
-        // 切り抜きの枠（部屋）の座標に直す。
-        var x = frame.midX - m.garden
-        var y = frame.midY - m.garden
+        // 切り抜きの枠（部屋）は盤と同じ座標。
+        var x = frame.midX
+        var y = frame.midY
         if let departure {
             // 壁の外まで（体の長さ + 壁 + 少し）滑り出る。
             let out = m.cell * (CGFloat(cat.length) + 0.6) + m.wall
@@ -230,8 +232,7 @@ struct CatJamBoardView: View {
         let isDragging = drag.cat == index
         let sleeping = model.board.positions[index] == nil ? 0 : model.board.turnsUntilAwake(index)
         return CatJamCatView(coat: cat.coat, axis: cat.axis, length: cat.length, cell: m.cell,
-                             showsCharm: model.showsCharms, sleepingTurns: sleeping,
-                             glowing: model.hint?.cat == index)
+                             showsCharm: model.showsCharms, sleepingTurns: sleeping)
             .frame(width: frame.width, height: frame.height)
             .scaleEffect(isDragging ? 1.05 : 1)
             .shadow(color: .black.opacity(isDragging ? 0.25 : 0.1), radius: isDragging ? 6 : 2, y: isDragging ? 4 : 1)
@@ -283,51 +284,6 @@ struct CatJamBoardView: View {
         }
         return CatJamWalker(coat: cat.coat, isKitten: cat.isKitten, from: from, to: to, height: height,
                             start: walker.departure.date)
-    }
-
-    // MARK: - ヒント
-
-    /// ヒントの手で外へ出る猫が向かうのれん。
-    private var hintDoor: CatJamDoor? {
-        guard let hint = model.hint, let grid = model.board.occupancy() else { return nil }
-        guard hint.distance > model.board.reach(hint.cat, hint.direction, grid: grid) else { return nil }
-        return model.board.exitDoor(hint.cat, hint.direction, grid: grid)
-    }
-
-    /// ヒント: 動かす猫を光らせ（猫の座布団）、行き先の点線の枠と向きの矢印を出す。外へ出る手はのれんを光らせる。
-    @ViewBuilder
-    private func hintMarks(_ hint: CatJamMove, _ m: Metrics) -> some View {
-        if let origin = model.board.positions[hint.cat] {
-            let frame = catFrame(hint.cat, origin: origin, m)
-            let arrow = arrowName(hint.direction)
-            if hintDoor == nil {
-                let target = catFrame(hint.cat, origin: origin.moved(hint.direction, by: hint.distance), m)
-                RoundedRectangle(cornerRadius: m.cell * 0.25, style: .continuous)
-                    .strokeBorder(Color(hex: 0xE0A030), style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
-                    .frame(width: target.width - 4, height: target.height - 4)
-                    .position(x: target.midX, y: target.midY)
-                    .allowsHitTesting(false)
-            }
-            Image(systemName: arrow)
-                .resizable().scaledToFit()
-                .foregroundStyle(Color(hex: 0xE0A030))
-                .shadow(color: .white, radius: 2)
-                .frame(width: m.cell * 0.42, height: m.cell * 0.42)
-                .position(x: frame.midX + CGFloat(hint.direction.columnStep) * (frame.width / 2 + m.cell * 0.25),
-                          y: frame.midY + CGFloat(hint.direction.rowStep) * (frame.height / 2 + m.cell * 0.25))
-                .zIndex(3)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func arrowName(_ direction: CatJamDirection) -> String {
-        switch direction {
-        case .up: "arrowshape.up.fill"
-        case .down: "arrowshape.down.fill"
-        case .left: "arrowshape.left.fill"
-        case .right: "arrowshape.right.fill"
-        }
     }
 
     // MARK: - ドラッグ

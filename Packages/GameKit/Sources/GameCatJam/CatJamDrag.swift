@@ -104,6 +104,11 @@ enum CatJamDrag {
 
     /// 直角の向きへ、指がこれだけ（マス）動いたら曲がる。
     static let turnAcross: CGFloat = 0.25
+    /// のれんの前（外へ出られる壁ぎわ）では、曲がるのに直角へこれだけ（マス）要る。外へ出そうとした指のぶれで曲がらない
+    /// （会長 2026-12-20: 外に出すアクションが縦横のアクションに阻まれて出しにくい）。
+    static let exitTurnAcross: CGFloat = 0.5
+    /// 壁を越えてのれんへこれだけ（マス）頭を入れたら、外へ出す手と決めて、もう曲がらない。
+    static let exitCommit: CGFloat = 0.1
     /// 曲がった後、新しい軸へこれだけ（マス）動かす間に、猫を曲がった先の列（行）へなめらかに寄せる。
     static let settle: CGFloat = 0.35
 
@@ -124,7 +129,16 @@ enum CatJamDrag {
         // ぶつかる所を越えて引いていても、猫はぶつかった所にいる（越えた分は数えない）。
         let pressed = min(max(along, -CGFloat(room.reachLow)), CGFloat(room.reachHigh))
         let offCell = abs(pressed - CGFloat(cellIndex))
-        guard abs(across) > turnAcross, abs(across) > offCell else { return nil }
+        // のれんへ頭を入れている間は、外へ出す手。曲がらない。
+        let intoHigh = room.exitHigh ? along - CGFloat(room.reachHigh) : -.infinity
+        let intoLow = room.exitLow ? -along - CGFloat(room.reachLow) : -.infinity
+        guard max(intoHigh, intoLow) < exitCommit else { return nil }
+        // のれんの前の壁ぎわでは、はっきり直角へ動かしたときだけ曲がる。
+        // （出口の前からつかんだ `reach == 0` の `along == 0` も壁ぎわに含める）
+        let atDoor = (room.exitHigh && cellIndex == room.reachHigh && along >= 0)
+            || (room.exitLow && cellIndex == -room.reachLow && along <= 0)
+        let needed = atDoor ? exitTurnAcross : turnAcross
+        guard abs(across) > needed, abs(across) > offCell else { return nil }
         guard canTurn(cellIndex, across > 0) else { return nil }
         return cellIndex
     }

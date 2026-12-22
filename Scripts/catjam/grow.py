@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""ねこのおでかけの 5 面を「面ごとに盤が大きくなる」並びで選ぶ（会長 2026-12-19: 難易度で盤面が同じ大きさなのが
-気になるので、盤面の大きさ自体を増やしてほしい）。
+"""ねこのおでかけの 5 面を「面ごとに盤が大きくなる」並びで選ぶ（会長 2026-12-19: 盤面の大きさ自体を増やしてほしい。
+2026-12-20: 8×8 だと少ない）。
 
 climb.py / mine.py が貯めた候補（pool_*.jsonl）から、次の並びで 1 面ずつ選び、stages.json に書く。
 
-    1 面 4×4 居間（猫とのれんだけ・毛色 3 つまで）  10 手前後
-    2 面 5×5 居間
-    3 面 6×6 縁側（ぐっすり猫。寝ていなければ解き方が変わる）
-    4 面 7×7 縁側
-    5 面 8×8 お座敷（子ねこ）                    8×8 の候補で一番手数の多い面
+    1 面 6×6 居間（猫とのれんだけ）
+    2 面 7×7 縁側（ぐっすり猫。寝ていなければ解き方が変わる）
+    3 面 8×8 お座敷（子ねこ）
+    4 面 9×9 お座敷
+    5 面 10×10 お座敷                         10×10 の候補で一番手数の多い面
 
-2〜4 面の手数は 1 面と 5 面の間をほぼ等しく割った所に一番近い面。どの面も猫どうしの譲り合いが要る（yielding ≥ 1）。
+1〜4 面の手数は TARGETS に一番近い面で、どの面も前の面より手数が多い。どの面も猫どうしの譲り合いが要る（yielding ≥ 1）。
 
     python3 Scripts/catjam/grow.py && python3 Scripts/catjam/emit_swift.py
 """
@@ -21,13 +21,14 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 # (面, 部屋, 候補の tier, 大きさ, 仕掛け)
 PLAN = [
-    (1, 0, ["r1a", "r1b"], (4, 4), "plain"),
-    (2, 0, ["r1c", "r1d"], (5, 5), "plain"),
-    (3, 1, ["c2", "r2b", "r2c"], (6, 6), "sleeper"),
-    (4, 1, ["c2"], (7, 7), "sleeper"),
-    (5, 2, ["c4"], (8, 8), "kitten"),
+    (1, 0, ["c1"], (6, 6), "plain"),
+    (2, 1, ["c2"], (7, 7), "sleeper"),
+    (3, 2, ["c4"], (8, 8), "kitten"),
+    (4, 2, ["c5"], (9, 9), "kitten"),
+    (5, 2, ["c6"], (10, 10), "kitten"),
 ]
-FIRST = 10
+# 1〜3 面のねらいの手数。4 面は 3 面と 5 面の間。
+TARGETS = {1: 22, 2: 30, 3: 36}
 
 
 def load(tiers, size, gimmick):
@@ -57,14 +58,13 @@ def main():
         if not pool:
             raise SystemExit(f"{number} 面の候補がない")
     last = max(pools[5], key=lambda e: (e["minimum"], e["yielding"]))
-    targets = {1: FIRST, 5: last["minimum"]}
-    for number in (2, 3, 4):
-        targets[number] = round(FIRST + (last["minimum"] - FIRST) * (number - 1) / 4)
+    targets = dict(TARGETS)
+    targets[4] = round((targets[3] + last["minimum"]) / 2)
     out, previous = [], 0
     for number, room, _, _, gimmick in PLAN:
-        pool = [e for e in pools[number] if e["minimum"] > previous]
+        pool = [e for e in pools[number] if previous < e["minimum"] < last["minimum"]]
         if number == 1:
-            pool = [e for e in pool if e["coats"] <= 3]
+            pool = [e for e in pool if e["coats"] <= 4]
         if number == 5:
             chosen = last
         else:
