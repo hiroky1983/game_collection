@@ -38,7 +38,7 @@ enum CatSlideHowToFigures {
         var body: some View {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .bold)) // fixed-size: 図の中の小さな矢印。文字ではないので拡大しない
-                .foregroundStyle(Theme.teal)
+                .foregroundStyle(Theme.tealText)
         }
     }
 
@@ -47,7 +47,7 @@ enum CatSlideHowToFigures {
         var body: some View {
             ZStack(alignment: .leading) {
                 FloorStrip(columns: 5)
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: CGFloat(4))
                     .strokeBorder(Theme.teal, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     .frame(width: cell * 2, height: cell)
                     .offset(x: cell * 3)
@@ -72,9 +72,9 @@ enum CatSlideHowToFigures {
                         .offset(x: cell * 1.6)
                 }
                 .frame(width: cell * 4, height: cell)
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: CGFloat(3))
                     .fill(CatSlideRoom.livingRoom.outside.sky)
-                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(hex: 0x8A6A4A), lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: CGFloat(3)).stroke(Color(hex: 0x8A6A4A), lineWidth: 1.5))
                     .frame(width: cell * 0.4, height: cell * 1.2)
             }
         }

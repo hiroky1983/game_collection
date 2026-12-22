@@ -233,8 +233,9 @@ public struct CatSlideView: View {
 
     // MARK: - 操作の段
 
-    @ViewBuilder private var controls: some View {
-        if model.isSolved {
+    /// クリア後はレコメンド（と難易度の階段）の枠も同じ場所に出す。連続日数の 1 行はクリアのカードが出すので二重にしない。
+    private var controls: some View {
+        GameControlArea(isFinished: model.isSolved, services: services, showsPlayStreak: false) {
             HStack(spacing: 10) {
                 if model.hasNextStage {
                     Button { goToStage(model.stage + 1) } label: {
@@ -249,7 +250,7 @@ public struct CatSlideView: View {
                 }
                 .buttonStyle(.game(.skip, shape: .block))
             }
-        } else {
+        } playing: {
             GameOverflowBar(
                 menuItems: [
                     GameControlMenuItem(id: "restart", title: tr("はじめから"), systemImage: "arrow.counterclockwise",

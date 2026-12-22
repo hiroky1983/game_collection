@@ -116,7 +116,7 @@ struct CatSlideStageList: View {
                     .strokeBorder(isCurrent ? Color(hex: 0xF0A020) : Color.clear, lineWidth: 2.5)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pop)
         .disabled(!unlocked)
         .accessibilityLabel(unlocked
             ? (stars > 0 ? tr("ステージ %1$lld、★%2$lld", number, stars) : tr("ステージ %lld、まだクリアしていない", number))

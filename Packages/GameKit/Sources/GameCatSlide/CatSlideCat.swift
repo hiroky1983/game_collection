@@ -208,9 +208,9 @@ struct CatSlideOutsideScene: View {
             Rectangle().fill(room.wall.bottom)
                 .frame(width: size.width * 0.1, height: size.height)
                 .overlay(alignment: .trailing) { Rectangle().fill(Color(hex: 0x8B6A45)).frame(width: 3) }
-            RoundedRectangle(cornerRadius: 4)
+            RoundedRectangle(cornerRadius: CGFloat(4))
                 .fill(room.floor.top)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x8B6A45), lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: CGFloat(4)).strokeBorder(Color(hex: 0x8B6A45), lineWidth: 2))
                 .frame(width: size.width * 0.08, height: size.height * 0.22)
                 .position(x: size.width * 0.06, y: ground - size.height * 0.12)
         }
@@ -231,9 +231,9 @@ struct CatSlideOutsideScene: View {
             Rectangle().fill(Color(hex: 0xF4E7D0)).frame(width: width, height: height * 0.16).offset(y: height * 0.3)
             Rectangle().fill(Color(hex: 0xF4E7D0)).frame(width: width, height: height * 0.16).offset(y: height * 0.65)
             ForEach(0..<posts, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: CGFloat(2))
                     .fill(Color(hex: 0xFFF6E6))
-                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color(hex: 0xC9B08A), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: CGFloat(2)).strokeBorder(Color(hex: 0xC9B08A), lineWidth: 1))
                     .frame(width: width * 0.04, height: height)
                     .offset(x: width * (0.14 + 0.1 * CGFloat(index)))
             }
