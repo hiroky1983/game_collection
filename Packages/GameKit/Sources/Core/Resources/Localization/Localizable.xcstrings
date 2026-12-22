@@ -12,6 +12,17 @@
         }
       }
     },
+    "ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One hint per stage. Once it's used up, watch an ad to add one more each time."
+          }
+        }
+      }
+    },
     "ポストしなくても遊べます" : {
       "extractionState" : "manual",
       "localizations" : {
