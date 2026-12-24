@@ -69,7 +69,11 @@ public struct CatJamView: View {
                                details: model.isTimedOut ? timeOutDetails : clearDetails,
                                primaryAction: model.isTimedOut ? retryAction : nextStageAction)
                 .layoutPriority(1)
+            // 文字が大きいと紹介文が 2〜3 行になる。盤（優先度 1）より先に高さを取らせ、
+            // 盤のほうを縮める（#3596）。優先度 0 のままだと盤の余りしか貰えず、
+            // `minHeight` の枠の外へ文字がはみ出して下の操作の段に重なる。
             messageLine
+                .layoutPriority(2)
             controls
             HowToPlayHint(.catJam, playLog: services.playLog)
             Spacer(minLength: 0)
@@ -168,7 +172,9 @@ public struct CatJamView: View {
         ZStack {
             if model.isFinished {
                 // クリア・時間切れのあとは何も出さない（カードと下の段のボタンだけ）。高さは保つ。
-                Color.clear
+                // 高さは固定にする: この行は盤より先に高さを取るので、伸びる `Color.clear` のままだと
+                // 縦をすべて取って盤が縮む（#3596）。
+                Color.clear.frame(height: 48)
             } else if model.currentStage.opensRoom && model.moves == 0 {
                 let intro = model.room.intro
                 VStack(spacing: 2) {
