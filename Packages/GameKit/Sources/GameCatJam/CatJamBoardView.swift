@@ -21,10 +21,17 @@ struct CatJamBoardView: View {
     /// 猫ごとの、動けなくてぷるっと揺れた回数（揺らす合図）。
     @State private var shakes: [Int: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 壁の厚み（1 マスに対する割合）。まわりのお庭（草むら）は描かず、盤をそのぶん大きくする
     /// （会長 2026-12-20: 外の草むらのディテール要らないから遊ぶ画面自体を広く）。外へ出た猫は盤の外を歩いて去る。
     static let wallRatio: CGFloat = 0.38
+
+    /// 盤の高さの下限。文字が大きいと盤の上下の文字（紹介文・状況の段）が数行に伸びるので、SE の高さでは
+    /// 240pt の下限だと並べきれず、文字が操作の段に重なる（#3612）。そのときだけ下限を下げ、盤を縮めて収める。
+    static func minimumHeight(for size: DynamicTypeSize) -> CGFloat {
+        size >= .xxxLarge ? 170 : 240
+    }
 
     private struct Walker: Identifiable {
         let cat: Int
@@ -92,7 +99,7 @@ struct CatJamBoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(minHeight: 240)
+        .frame(minHeight: Self.minimumHeight(for: dynamicTypeSize))
         .allowsHitTesting(!isLocked)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("部屋"))

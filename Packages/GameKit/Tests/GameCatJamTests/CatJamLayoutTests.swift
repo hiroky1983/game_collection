@@ -1,5 +1,7 @@
+import SwiftUI
 import Testing
 import GameKitTestSupport
+@testable import GameCatJam
 
 @Suite("ねこのおでかけの画面の組み立て")
 struct CatJamLayoutTests {
@@ -15,5 +17,23 @@ struct CatJamLayoutTests {
         #expect(code.contains(".fixedSize(horizontal: false, vertical: true)"))
         // 先に高さを取る行に伸びる部品を置くと、盤の高さを奪う。クリア後の空きは高さ固定。
         #expect(code.contains("Color.clear.frame(height: 48)"))
+    }
+
+    /// SE・英語・特大で紹介文が「Undo」に重なった（#3612・#3596 の再発）。盤の下限が高すぎて並べきれなかった。
+    /// 文字が特大以上のときだけ盤の下限を下げる。標準の文字サイズでは従来の 240pt のまま。
+    @Test("文字が特大以上のときだけ盤の高さの下限を下げる（#3612）")
+    func boardMinimumHeightShrinksOnlyForLargeText() {
+        #expect(CatJamBoardView.minimumHeight(for: .large) == 240)
+        #expect(CatJamBoardView.minimumHeight(for: .xxLarge) == 240)
+        let large: CGFloat = CatJamBoardView.minimumHeight(for: .xxxLarge)
+        #expect(large < 240)
+        #expect(CatJamBoardView.minimumHeight(for: .accessibility3) == large)
+    }
+
+    /// 特大のときは初回ヒント（紹介文と同じ内容の 1 行）を出さず、高さを紹介文に回す。
+    @Test("特大の文字では初回ヒントを出さない（#3612）")
+    func hintHiddenForLargeText() throws {
+        let code = SourceScan.strippingComments(try SourceScan.packageSource("Sources/GameCatJam/CatJamView.swift"))
+        #expect(code.contains("if dynamicTypeSize < .xxxLarge {\n                HowToPlayHint(.catJam"))
     }
 }
