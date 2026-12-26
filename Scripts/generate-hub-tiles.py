@@ -35,6 +35,8 @@ Chrome のヘッドレスでモックと同じ HTML を 179×215pt @3x で描く
 おじさんちのねこさがしだけ書き直すとき（猫の高解像度の絵と前足・尻尾の部品は main の docs にあるので取り出して渡す）:
   mkdir -p /tmp/mock && git archive origin/main docs/design/cat-puzzle-2250 | tar -x -C /tmp/mock
   python3 Scripts/generate-hub-tiles.py --only catpuzzle --cat-art /tmp/mock/docs/design/cat-puzzle-2250
+ねこの通り道だけ書き直すとき（絵は Scripts/catslide/hub_art.py が描く。先にそれを回す）:
+  python3 Scripts/catslide/hub_art.py && python3 Scripts/generate-hub-tiles.py --only catslide
 ねこのおでかけだけ書き直すとき（絵は Scripts/catjam/hub_art.py が描く。先にそれを回す）:
   python3 Scripts/catjam/hub_art.py && python3 Scripts/generate-hub-tiles.py --only catjam
 英語版だけ書き直すとき（日本語版は消さない）:
@@ -100,6 +102,9 @@ GAMES = {
     # 企画倉庫から v1.1.18 でハブに出す 1 本（#3376）。モックに絵が無いので、作り直したゲーム内の盤（木の縁・彩度を
     # 落とした 4 色・立体の駒・白いサイコロ）と同じ見た目で `art_html` に描く。深緑の下地に映えるからしの下線。
     "ludo": ("ルドー", YELLOW),
+    # v1.1.19 の新作（#3580）。絵は Scripts/catslide/hub_art.py が描いた木の床の部屋（名前なし）をそのまま使う。
+    # 床の明るい黄土色に映えるからしの下線（HubView の accentHex と同じ）。
+    "catslide": ("ねこの通り道", YELLOW),
     # v1.1.19 の新作（#3569）。絵は Scripts/catjam/hub_art.py が描いた居間（のれんから茶トラがお庭へ出ていく所・名前なし）をそのまま使う。
     # 床の明るい黄土色に映えるからしの下線（HubView の accentHex と同じ）。
     "catjam": ("ねこのおでかけ", YELLOW),
@@ -141,6 +146,7 @@ GAMES_EN = {
     "oldmaid": "Old Maid",
     "hearts": "Hearts",
     "ludo": "Ludo",
+    "catslide": "Cat's Way Out",
     "catjam": "Cats Go Out",
 }
 # String Catalog を引かずに上の表で持つゲーム（理由は上）。
@@ -681,6 +687,8 @@ def tile_html(gid, art_path, lang="ja"):
 # - 左下の「イベント開催中」と残り回数のボール（2 段で下 32%）に顔が重ならないよう、あご（y≈470）はタイルの 60% より上。
 # - 幅は顔の中心（x≈350）が真ん中に来る 716px（比率はタイルと同じ 179:215）。右にバットの握りと打球の光が少し入る。
 HERO_ART = os.path.join(ROOT, "docs/design/homerun/hub-tile/source.png")
+# ねこの通り道の絵（名前なし・537×645）。描き直すときは先に `python3 Scripts/catslide/hub_art.py`。
+CATSLIDE_ART = os.path.join(ROOT, "Scripts/catslide/hub-art.png")
 # ねこのおでかけの絵（名前なし・537×645）。描き直すときは先に `python3 Scripts/catjam/hub_art.py`。
 CATJAM_ART = os.path.join(ROOT, "Scripts/catjam/hub-art.png")
 HOMERUN_TOP_PAD = 60
@@ -770,6 +778,8 @@ def main():
             if gid == "homerun":
                 crop, thumb_art = homerun
                 crop.save(art)
+            elif gid == "catslide":
+                shutil.copy(CATSLIDE_ART, art)
             elif gid == "catjam":
                 shutil.copy(CATJAM_ART, art)
             elif gid in REDRAWN:
