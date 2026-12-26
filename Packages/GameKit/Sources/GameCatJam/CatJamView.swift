@@ -35,7 +35,8 @@ public struct CatJamView: View {
         #if DEBUG
         // 動作確認用: `-catJamDebugStage 41` でその面から始める（記録は通常どおり）。
         // 進み具合の保存（`CatJamProgress` の `currentStageKey`）とは別のキーにして、指定の無いときは続きから。
-        let requested = UserDefaults.standard.integer(forKey: "catJamDebugStage")
+        // 宣伝動画の撮影用: `-autoplayDemo` は必ず 1 面から始める。
+        let requested = Self.isAutoplayDemo ? 1 : UserDefaults.standard.integer(forKey: "catJamDebugStage")
         _model = State(initialValue: CatJamModel(services: services, defaults: .standard,
                                                  stage: requested > 0 ? requested : nil))
         #else
@@ -330,9 +331,15 @@ public struct CatJamView: View {
 
     #if DEBUG
     /// 動作確認用: `-catJamAutoplay YES` で、最短手順を 0.9 秒おきに指していく（演出の確認用）。
+    /// 宣伝動画の撮影用: `-screenshotMode -startGame catjam -autoplayDemo` で 1 面を開き、指で動かすくらいの間合いで
+    /// 最短手順を指してクリアのカードまで進む（制限時間の中で解き切る速さ）。
+    static var isAutoplayDemo: Bool { ProcessInfo.processInfo.arguments.contains("-autoplayDemo") }
+
     private func autoplayIfRequested() async {
-        guard UserDefaults.standard.bool(forKey: "catJamAutoplay") else { return }
+        let demo = Self.isAutoplayDemo
+        guard demo || UserDefaults.standard.bool(forKey: "catJamAutoplay") else { return }
         try? await Task.sleep(for: .seconds(1.2))
+        var turn = 0
         while !Task.isCancelled, !model.isSolved {
             let board = model.board
             guard let move = await Task.detached(priority: .userInitiated, operation: { CatJamSolver.nextMove(board) }).value,
@@ -340,7 +347,10 @@ public struct CatJamView: View {
             withGameAnimation(.spring(response: 0.42, dampingFraction: 0.85)) {
                 _ = model.move(move.cat, move.direction, distance: move.distance)
             }
-            try? await Task.sleep(for: .seconds(0.9))
+            turn += 1
+            // デモは人の指の間合い（0.45〜0.65 秒で揺らす）。決まった揺らし方にして、撮り直しても同じ動きにする。
+            let pause = demo ? 0.45 + Double((turn * 7) % 5) * 0.05 : 0.9
+            try? await Task.sleep(for: .seconds(pause))
         }
     }
     #endif
