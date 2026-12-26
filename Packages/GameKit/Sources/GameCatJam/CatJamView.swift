@@ -206,9 +206,9 @@ public struct CatJamView: View {
             return tr("ぐっすり寝ているねこは、ほかのねこを何手か動かすと起きるよ")
         }
         if model.showsCharms {
-            return tr("首輪の印と、のれんの印が同じところへ出そう")
+            return tr("首輪の印と、洗い場の印が同じところへ出そう")
         }
-        return tr("同じ毛色ののれんへ。のれんの幅に、ねこの体をそろえて滑らせよう")
+        return tr("同じ色の洗い場へ。洗い場の幅に、ねこの体をそろえて滑らせよう")
     }
 
     // MARK: - 操作の段
@@ -255,7 +255,7 @@ public struct CatJamView: View {
     // MARK: - クリアのカード
 
     private var clearTitle: String {
-        model.clearedCount == CatJamStages.count ? tr("全部の部屋からおでかけできた！") : tr("ステージ %lld クリア！", model.stage)
+        model.clearedCount == CatJamStages.count ? tr("全部の部屋のねこがきれいになった！") : tr("ステージ %lld クリア！", model.stage)
     }
 
     /// クリアのカードの行。タイム（制限時間）と、ベスト（更新したらその一言）。
@@ -302,7 +302,7 @@ public struct CatJamView: View {
     private func playClear() {
         clearSerial += 1
         let serial = clearSerial
-        AccessibilityNotification.Announcement(tr("みんなお庭へおでかけできた！ クリア")).post()
+        AccessibilityNotification.Announcement(tr("みんなきれいになって、お庭へ出られた！ クリア")).post()
         phase = .walking
         Task { @MainActor in
             if reduceMotion {

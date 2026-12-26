@@ -31,12 +31,12 @@
         }
       }
     },
-    "お庭へおでかけした" : {
+    "きれいになってお庭へ出た" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Went out to the garden"
+            "value" : "Came out clean into the garden"
           }
         }
       }
@@ -71,12 +71,12 @@
         }
       }
     },
-    "ねこを同じ毛色ののれんへ滑らせて、お庭へおでかけさせよう" : {
+    "ペンキまみれのねこを同じ色の洗い場へ滑らせて、きれいにしてあげよう" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide each cat to the curtain of its own color and let it out to the garden"
+            "value" : "Slide each paint-covered cat to the wash spot of the same color and get it clean"
           }
         }
       }
@@ -91,22 +91,22 @@
         }
       }
     },
-    "レモン" : {
+    "黄色" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lemon"
+            "value" : "Yellow"
           }
         }
       }
     },
-    "サバ白" : {
+    "赤" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gray tabby and white"
+            "value" : "Red"
           }
         }
       }
@@ -131,17 +131,17 @@
         }
       }
     },
-    "ミント" : {
+    "緑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mint"
+            "value" : "Green"
           }
         }
       }
     },
-    "ブルー" : {
+    "青" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -221,12 +221,12 @@
         }
       }
     },
-    "茶トラ" : {
+    "オレンジ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Orange tabby"
+            "value" : "Orange"
           }
         }
       }
@@ -241,12 +241,12 @@
         }
       }
     },
-    "黒" : {
+    "紫" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Black"
+            "value" : "Purple"
           }
         }
       }
@@ -317,24 +317,24 @@
         }
       }
     },
-    "のれんの色と幅に合わせよう" : {
+    "洗い場の色と幅に合わせよう" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Match the curtain's color and width"
+            "value" : "Match the wash spot's color and width"
           }
         }
       }
     },
-    "ねこを同じ毛色ののれんへ滑らせよう。体がのれんの幅に収まれば、お庭へおでかけ" : {
+    "ペンキまみれのねこを、同じ色の洗い場へ滑らせよう。体が洗い場の幅に収まれば、きれいになってお庭へ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide each cat to the curtain of its coat. If its body fits within the curtain, out to the garden it goes"
+            "value" : "Slide each paint-covered cat to the wash spot of its color. If its body fits within the spot, it comes out clean into the garden"
           }
         }
       }
@@ -372,13 +372,13 @@
         }
       }
     },
-    "子ねこは 1 マス。同じ毛色ののれんなら、どの壁からでも出られる" : {
+    "子ねこは 1 マス。同じ色の洗い場なら、どの壁からでも出られる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kittens fill just 1 square. They can go out through any curtain of their coat, on any wall"
+            "value" : "Kittens fill just 1 square. They can go out through any wash spot of their color, on any wall"
           }
         }
       }
@@ -493,24 +493,24 @@
         }
       }
     },
-    "首輪の印と、のれんの印が同じところへ出そう" : {
+    "首輪の印と、洗い場の印が同じところへ出そう" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Send each cat out where its collar mark matches the curtain's mark"
+            "value" : "Send each cat out where its collar mark matches the wash spot's mark"
           }
         }
       }
     },
-    "同じ毛色ののれんへ。のれんの幅に、ねこの体をそろえて滑らせよう" : {
+    "同じ色の洗い場へ。洗い場の幅に、ねこの体をそろえて滑らせよう" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Head for the curtain of the same coat. Line the cat's body up with the curtain's width and slide"
+            "value" : "Head for the wash spot of the same color. Line the cat's body up with the spot's width and slide"
           }
         }
       }
@@ -526,13 +526,13 @@
         }
       }
     },
-    "全部の部屋からおでかけできた！" : {
+    "全部の部屋のねこがきれいになった！" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every room cleared!"
+            "value" : "Every cat in every room is clean!"
           }
         }
       }
@@ -548,13 +548,13 @@
         }
       }
     },
-    "みんなお庭へおでかけできた！ クリア" : {
+    "みんなきれいになって、お庭へ出られた！ クリア" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everyone's out in the garden! Clear"
+            "value" : "Everyone's clean and out in the garden! Clear"
           }
         }
       }

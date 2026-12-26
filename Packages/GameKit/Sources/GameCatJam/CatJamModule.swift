@@ -6,7 +6,7 @@ import Core
 public struct CatJamModule: GameModule {
     public let id = "catjam"
     public var title: String { tr("ねこのおでかけ") }
-    public var description: String { tr("ねこを同じ毛色ののれんへ滑らせて、お庭へおでかけさせよう") }
+    public var description: String { tr("ペンキまみれのねこを同じ色の洗い場へ滑らせて、きれいにしてあげよう") }
     public var icon: Image { Image(systemName: "door.left.hand.open") }
 
     public init() {}

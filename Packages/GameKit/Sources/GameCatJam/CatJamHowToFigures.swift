@@ -89,7 +89,7 @@ enum CatJamHowToFigures {
         }
     }
 
-    /// 同じ毛色で、体がのれんの幅に収まれば、のれんをくぐってお庭へ。
+    /// 同じ色で、体が洗い場の幅に収まれば、洗い場できれいになってお庭へ。
     private struct ExitFigure: View {
         var body: some View {
             HStack(spacing: 0) {
@@ -109,9 +109,9 @@ enum CatJamHowToFigures {
                 }
                 .frame(width: cell * 4, height: cell * 2)
                 RightWall(rows: 2, door: CatJamDoor(.right, 0, width: 1, .kuro))
-                Image(systemName: "pawprint.fill")
+                Image(systemName: "sparkles")
                     .font(.system(size: 13, weight: .bold)) // fixed-size: 図の中の印。文字ではないので拡大しない
-                    .foregroundStyle(Color(hex: 0x8FC46A))
+                    .foregroundStyle(Color(hex: 0x5BB8F0))
                     .padding(.leading, 4)
             }
         }

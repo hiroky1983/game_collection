@@ -489,7 +489,7 @@ struct CatJamBoardView: View {
         let reach = model.board.reach(cat, direction, grid: grid)
         if model.board.exitDoor(cat, direction, grid: grid) != nil {
             play([CatJamMove(cat: cat, direction: direction, distance: reach + 1)])
-            AccessibilityNotification.Announcement(tr("お庭へおでかけした")).post()
+            AccessibilityNotification.Announcement(tr("きれいになってお庭へ出た")).post()
         } else if reach > 0 {
             play([CatJamMove(cat: cat, direction: direction, distance: reach)])
         } else {
@@ -507,7 +507,7 @@ struct CatJamBoardView: View {
     }
 
     private func accessibilityValue(_ cat: CatJamCat) -> String {
-        guard let origin = model.board.positions[cat.id] else { return tr("お庭へおでかけした") }
+        guard let origin = model.board.positions[cat.id] else { return tr("きれいになってお庭へ出た") }
         let place = tr("%1$lld 行目・%2$lld 列目から", origin.row + 1, origin.column + 1)
         let wait = model.board.turnsUntilAwake(cat.id)
         return wait > 0 ? tr("%1$@。ぐっすり寝ていて、あと %2$lld 手で起きる", place, wait) : place
