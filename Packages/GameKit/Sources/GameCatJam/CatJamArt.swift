@@ -89,27 +89,30 @@ extension CatJamCoat {
     /// 読み上げ・説明に使う毛色の名前。
     var name: String {
         switch self {
-        case .gray: tr("サバ白")
-        case .kuro: tr("黒")
-        case .cream: tr("レモン")
-        case .choco: tr("ミント")
-        case .chatora: tr("茶トラ")
-        case .blue: tr("ブルー")
+        case .gray: tr("赤")
+        case .kuro: tr("紫")
+        case .cream: tr("黄色")
+        case .choco: tr("緑")
+        case .chatora: tr("オレンジ")
+        case .blue: tr("青")
         }
     }
 
     /// のれんと座布団の色（毛の色の中ほど）。色合い（黄・橙・緑・青）と明るさ（黒・灰）をはっきり離す。
     /// `choco` は茶色 → 桜色 → 緑（ミント）にした（会長 2026-12-19: 桜色と茶トラの橙が見分けにくい）。
     /// サバ白は暗めの壁に沈まないよう明るい灰にした（会長 2026-12-20: 色合いが見にくい）。
+    /// 2026-12-26 会長「ペンキに落ちた猫たちの汚れを落とす」コンセプトへ変更: くすんだ色をやめ、ペンキの 6 色
+    /// （赤・紫・黄・緑・オレンジ・青。蛍光までは行かない明るい色）にした。猫の絵の毛色
+    /// （`Scripts/generate-catjam-coats.py` の COATS の中ほど）と同じ値。
     /// case 名は盤のデータに合わせてそのまま。
     var doorColor: Color {
         switch self {
-        case .gray: Color(hex: 0xA9AEB5)
-        case .kuro: Color(hex: 0x2E2A30)
-        case .cream: Color(hex: 0xF2C200)
-        case .choco: Color(hex: 0x22A845)
-        case .chatora: Color(hex: 0xE04E0A)
-        case .blue: Color(hex: 0x2558E0)
+        case .gray: Color(hex: 0xE8413C)
+        case .kuro: Color(hex: 0x9B5BD9)
+        case .cream: Color(hex: 0xFFC928)
+        case .choco: Color(hex: 0x3CC060)
+        case .chatora: Color(hex: 0xFF8A1F)
+        case .blue: Color(hex: 0x3B7BF0)
         }
     }
 
@@ -281,10 +284,11 @@ struct CatJamFurnitureView: View {
     }
 }
 
-/// 壁ののれん（毛色の布）。`along` は壁沿いの長さ、`depth` は布の厚み（壁の厚みより少し床へはみ出させ、
-/// 白い床の上でも毛色が見えるようにする）。白い縁は付けない（会長 2026-12-21: 白枠でぱっと見わからん）。
-/// のれんの切れ目は壁と直角に入れ、真ん中に肉球（2 色以上の盤では首輪と同じ形の目印）を出す。
-/// 猫がくぐるたびに `flutter` が増え、布がふわっと外へふくらんで戻る（Reduce Motion では揺らさない）。
+/// 壁の洗い場（ペンキの色の水場）。`along` は壁沿いの長さ、`depth` は厚み（壁の厚みより少し床へはみ出させ、
+/// 床の上でも色が見えるようにする）。白い縁は付けない（会長 2026-12-21: 白枠でぱっと見わからん）。
+/// 2026-12-26 会長「ペンキに落ちた猫たちの汚れを落とす」コンセプトへ変更: のれんの切れ目をやめ、白い泡を並べた
+/// 洗い場にした。真ん中に水しずく（2 色以上の盤では首輪と同じ形の目印）を出す。
+/// 猫が入るたびに `flutter` が増え、水がふわっと外へふくらんで戻る（Reduce Motion では揺らさない）。
 struct CatJamDoorView: View {
     let door: CatJamDoor
     let cell: CGFloat
@@ -303,18 +307,21 @@ struct CatJamDoorView: View {
                 .fill(LinearGradient(colors: [door.coat.doorColor.opacity(0.92), door.coat.doorColor],
                                      startPoint: .top, endPoint: .bottom))
                 .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Color.white))
-            // のれんの切れ目（半マスごと）。
-            ForEach(1..<(door.width * 2), id: \.self) { index in
-                let at = along * CGFloat(index) / CGFloat(door.width * 2)
-                Rectangle()
-                    .fill(Color.black.opacity(0.2))
-                    .frame(width: horizontal ? 1.5 : depth, height: horizontal ? depth : 1.5)
-                    .position(x: horizontal ? at : depth / 2, y: horizontal ? depth / 2 : at)
+            // 洗い場の泡（半マスごとに 1 つ。大きさを少しずつ変えて、石けんの泡に見せる）。
+            ForEach(0..<(door.width * 2), id: \.self) { index in
+                let at = along * (CGFloat(index) + 0.5) / CGFloat(door.width * 2)
+                let bubble = depth * (index.isMultiple(of: 2) ? 0.34 : 0.24)
+                Circle()
+                    .fill(Color.white.opacity(0.55))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
+                    .frame(width: bubble, height: bubble)
+                    .position(x: horizontal ? at : depth * (index.isMultiple(of: 2) ? 0.32 : 0.7),
+                              y: horizontal ? depth * (index.isMultiple(of: 2) ? 0.32 : 0.7) : at)
             }
             if showsCharm {
                 CatJamCharm(coat: door.coat, diameter: max(11, min(depth * 0.8, cell * 0.34)))
             } else {
-                Image(systemName: "pawprint.fill")
+                Image(systemName: "drop.fill")
                     .resizable().scaledToFit()
                     .foregroundStyle(.white.opacity(0.9))
                     .frame(width: depth * 0.5, height: depth * 0.5)
@@ -374,15 +381,15 @@ struct CatJamRoomFloor: View {
     }
 }
 
-/// 猫が出ていったのれんの前に、ハートがふわっと浮いて消える。
+/// 猫が出ていった洗い場の前に、泡がふわっと浮いて消える（2026-12-26 のペンキのコンセプトでハートから泡にした）。
 struct CatJamCheer: View {
     let size: CGFloat
     @State private var risen = false
 
     var body: some View {
-        Image(systemName: "heart.fill")
+        Image(systemName: "bubbles.and.sparkles.fill")
             .resizable().scaledToFit()
-            .foregroundStyle(Color(hex: 0xF06A8A))
+            .foregroundStyle(Color(hex: 0x5BB8F0))
             .frame(width: size, height: size)
             .scaleEffect(risen ? 1.15 : 0.4)
             .offset(y: risen ? -size * 1.1 : 0)

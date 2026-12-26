@@ -133,11 +133,11 @@ enum CatJamRoom: Int, CaseIterable, Sendable {
     var intro: (title: String, line: String) {
         switch self {
         case .livingRoom:
-            (tr("のれんの色と幅に合わせよう"), tr("ねこを同じ毛色ののれんへ滑らせよう。体がのれんの幅に収まれば、お庭へおでかけ"))
+            (tr("洗い場の色と幅に合わせよう"), tr("ペンキまみれのねこを、同じ色の洗い場へ滑らせよう。体が洗い場の幅に収まれば、きれいになってお庭へ"))
         case .engawa:
             (tr("新しい仕掛け: ぐっすり猫"), tr("札の数だけ手が進むまで起きない。先にほかのねこを動かそう"))
         case .zashiki:
-            (tr("新しい仕掛け: 子ねこ"), tr("子ねこは 1 マス。同じ毛色ののれんなら、どの壁からでも出られる"))
+            (tr("新しい仕掛け: 子ねこ"), tr("子ねこは 1 マス。同じ色の洗い場なら、どの壁からでも出られる"))
         }
     }
 
@@ -151,12 +151,13 @@ enum CatJamRoom: Int, CaseIterable, Sendable {
         }
     }
 
-    /// 壁（上・下）の色。のれんの色がはっきり見えるよう、暗めで色みの少ない茶にする。動かない障害物も同じ色で描く。
+    /// 壁（上・下）の色。洗い場の 6 色（明るい色・黄色も含む）がどれもはっきり浮くよう、暗めで色みの少ない色にする。
+    /// 前の茶色はくすんで見えたので（会長 2026-12-26）、洗い場らしい濃いタイルの灰にした。動かない障害物も同じ色で描く。
     var wall: (top: Color, bottom: Color) {
         switch self {
-        case .livingRoom: (Color(hex: 0x7E6A58), Color(hex: 0x625140))
-        case .engawa: (Color(hex: 0x7A6248), Color(hex: 0x5E4A35))
-        case .zashiki: (Color(hex: 0x6A6256), Color(hex: 0x524B41))
+        case .livingRoom: (Color(hex: 0x5E6573), Color(hex: 0x4A505D))
+        case .engawa: (Color(hex: 0x5A6470), Color(hex: 0x474F5A))
+        case .zashiki: (Color(hex: 0x62606F), Color(hex: 0x4D4B59))
         }
     }
 

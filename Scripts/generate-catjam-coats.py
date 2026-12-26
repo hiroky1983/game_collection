@@ -32,17 +32,18 @@ OUT = os.path.join(ROOT, "Packages/GameKit/Sources/GameCatJam/Resources/Cats")
 POSES = ["sleep", "stretch", "sit_front", "sit_side"]
 
 # 毛色ごとの（いちばん暗い所, 暗い毛, 明るい毛）。名前は Swift の `CatJamCoat` の case 名と合わせる。
-# gray は元の絵の毛色のまま。首輪はどの毛色も元の赤（形の目印はゲームが重ねる）。
+# 2026-12-26 会長「ペンキに落ちた猫たちの汚れを落とす」コンセプトへ変更: くすんだ色をやめ、ペンキの 6 色
+# （赤・紫・黄・緑・オレンジ・青。蛍光までは行かない明るい色）にした。gray も赤に塗る。首輪は元の赤のまま。
 # 小さなマスでも一目で分かるよう、色合い（黄・橙・緑・青）と明るさ（黒・灰）をはっきり離す（会長 2026-12-19
 # 「色の見分けがつきにくい」→ ビルド 46 でも「色が似てて分からんやつある」）。桜色は茶トラの橙と並ぶと
 # 見分けにくいので緑（ミント）にした。choco・cream の case 名は盤のデータに合わせてそのまま。
 COATS = {
-    "gray":    None,
-    "kuro":    (0x0C0A0E, 0x221F26, 0x4A4652),
-    "cream":   (0x6E5200, 0xF2C200, 0xFFF07A),
-    "choco":   (0x0A4A1C, 0x22A845, 0x8FE6A2),
-    "chatora": (0x5E1A00, 0xE04E0A, 0xFF9A50),
-    "blue":    (0x061E66, 0x2558E0, 0x8AB0FF),
+    "gray":    (0x7A0E12, 0xE8413C, 0xFF9A8F),
+    "kuro":    (0x3A1466, 0x9B5BD9, 0xD2B0FF),
+    "cream":   (0x7A5A00, 0xFFC928, 0xFFF08A),
+    "choco":   (0x0E5A26, 0x3CC060, 0xA8EFB6),
+    "chatora": (0x7A2E00, 0xFF8A1F, 0xFFC27A),
+    "blue":    (0x0A2A80, 0x3B7BF0, 0xA6C6FF),
 }
 
 
