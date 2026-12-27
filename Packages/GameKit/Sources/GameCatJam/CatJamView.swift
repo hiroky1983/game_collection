@@ -29,6 +29,7 @@ public struct CatJamView: View {
     /// 遊び方を開いている間（時計を止める）。
     @State private var isHowToPlayOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(services: GameServices) {
         self.services = services
@@ -75,7 +76,11 @@ public struct CatJamView: View {
             messageLine
                 .layoutPriority(2)
             controls
-            HowToPlayHint(.catJam, playLog: services.playLog)
+            // 文字が大きいと、盤の下限（240pt）+ 紹介文 + 操作の段だけで SE の高さを使い切る。
+            // 初回だけ出る一行のヒントは紹介文と同じことを言うので、そのときは出さない（#3612）。
+            if dynamicTypeSize < .xxxLarge {
+                HowToPlayHint(.catJam, playLog: services.playLog)
+            }
             Spacer(minLength: 0)
             BannerSlot(ads: services.ads)
         }
