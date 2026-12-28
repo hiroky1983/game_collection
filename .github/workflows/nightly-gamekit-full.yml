@@ -31,3 +31,22 @@ jobs:
 
       - name: GameKit 全テスト（夜間の全数）
         run: swift test --package-path Packages/GameKit --skip '^GameShogiTests\.SelfPlayTests/'
+
+  # macOS arm64 ランナーの容量不足で、ジョブが 15 分間ランナーを確保できずに cancelled になることがある
+  # （12/17・12/26・12/27 の schedule。注記は "The job was not acquired by Runner of type hosted even after multiple
+  # attempts"。ステップは 1 つも走らず、コードの失敗ではない・#3617）。その場合だけ 1 回やり直す。
+  # テストが落ちた（failure）ときは再試行しない（本当の赤を隠さない）。ユーザーの手動中止（workflow ごと cancelled）でも走らない。
+  full-retry:
+    needs: full
+    if: ${{ !cancelled() && needs.full.result == 'cancelled' }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      GAMEKIT_NIGHTLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: GameKit 全テスト（夜間の全数・再試行）
+        run: swift test --package-path Packages/GameKit --skip '^GameShogiTests\.SelfPlayTests/'
