@@ -21,17 +21,15 @@ struct CatJamBoardView: View {
     /// 猫ごとの、動けなくてぷるっと揺れた回数（揺らす合図）。
     @State private var shakes: [Int: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 壁の厚み（1 マスに対する割合）。まわりのお庭（草むら）は描かず、盤をそのぶん大きくする
     /// （会長 2026-12-20: 外の草むらのディテール要らないから遊ぶ画面自体を広く）。外へ出た猫は盤の外を歩いて去る。
     static let wallRatio: CGFloat = 0.38
 
-    /// 盤の高さの下限。文字が大きいと盤の上下の文字（紹介文・状況の段）が数行に伸びるので、SE の高さでは
-    /// 240pt の下限だと並べきれず、文字が操作の段に重なる（#3612）。そのときだけ下限を下げ、盤を縮めて収める。
-    static func minimumHeight(for size: DynamicTypeSize) -> CGFloat {
-        size >= .xxxLarge ? 170 : 240
-    }
+    /// 盤の高さの下限。盤は文字と操作の段が取ったあとの残り全部を使う（`layoutPriority(1)`）ので、下限が効くのは
+    /// 残りがこれを下回るときだけ。高いと SE の高さで並べきれず、紹介文が操作の段に重なる。
+    /// 文字サイズの段で切り替えると段の取りこぼしが出る（#3612 → #3618）ので、どの段でも同じ値にする。
+    static let minimumHeight: CGFloat = 170
 
     private struct Walker: Identifiable {
         let cat: Int
@@ -99,7 +97,7 @@ struct CatJamBoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(minHeight: Self.minimumHeight(for: dynamicTypeSize))
+        .frame(minHeight: Self.minimumHeight)
         .allowsHitTesting(!isLocked)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("部屋"))

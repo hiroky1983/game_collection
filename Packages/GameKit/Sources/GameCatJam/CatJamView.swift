@@ -186,6 +186,8 @@ public struct CatJamView: View {
                     Text(intro.title)
                         .scaledFont(15, weight: .heavy, design: .rounded, maxScale: 1.3)
                         .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(intro.line)
                         .scaledFont(13, weight: .semibold, design: .rounded, maxScale: 1.3)
                         .foregroundStyle(Theme.inkSubText)

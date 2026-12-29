@@ -19,15 +19,16 @@ struct CatJamLayoutTests {
         #expect(code.contains("Color.clear.frame(height: 48)"))
     }
 
-    /// SE・英語・特大で紹介文が「Undo」に重なった（#3612・#3596 の再発）。盤の下限が高すぎて並べきれなかった。
-    /// 文字が特大以上のときだけ盤の下限を下げる。標準の文字サイズでは従来の 240pt のまま。
-    @Test("文字が特大以上のときだけ盤の高さの下限を下げる（#3612）")
-    func boardMinimumHeightShrinksOnlyForLargeText() {
-        #expect(CatJamBoardView.minimumHeight(for: .large) == 240)
-        #expect(CatJamBoardView.minimumHeight(for: .xxLarge) == 240)
-        let large: CGFloat = CatJamBoardView.minimumHeight(for: .xxxLarge)
-        #expect(large < 240)
-        #expect(CatJamBoardView.minimumHeight(for: .accessibility3) == large)
+    /// SE・英語で紹介文が「Undo」に重なった（#3612・#3618）。盤の下限が高いと並べきれない。
+    /// 下限を文字サイズの段で切り替えると 1 段下が漏れた（#3618）ので、段によらず低い値にする。
+    /// macOS のテストでは文字が拡大されないので、重ならないことはシミュレータの撮影で確かめる。
+    @Test("盤の高さの下限は文字サイズによらず低くしておく（#3612・#3618）")
+    func boardMinimumHeightStaysSmall() throws {
+        let limit: CGFloat = 170
+        #expect(CatJamBoardView.minimumHeight <= limit)
+        let code = SourceScan.strippingComments(try SourceScan.packageSource("Sources/GameCatJam/CatJamBoardView.swift"))
+        #expect(code.contains(".frame(minHeight: Self.minimumHeight)"))
+        #expect(!code.contains("dynamicTypeSize"), "盤の下限を文字サイズの段で切り替えると段の取りこぼしが出る")
     }
 
     /// 特大のときは初回ヒント（紹介文と同じ内容の 1 行）を出さず、高さを紹介文に回す。
