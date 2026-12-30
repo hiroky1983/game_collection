@@ -135,7 +135,9 @@ public struct CatJamView: View {
     // MARK: - 上の段（面・部屋・残り時間）
 
     private var statusBar: some View {
-        HStack(alignment: .center, spacing: 10) {
+        // 間隔は Spacer だけで取る。HStack の spacing を足すと Spacer の両側にも入り、
+        // SE・英語・大きい文字で残り時間の幅が足りなくなる（#3621）。
+        HStack(alignment: .center, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(tr("ステージ %1$lld / %2$lld", model.stage, CatJamStages.count))
                     .scaledFont(17, weight: .heavy, design: .rounded, maxScale: 1.3)
@@ -145,6 +147,10 @@ public struct CatJamView: View {
                     .scaledFont(13, weight: .bold, design: .rounded, maxScale: 1.3)
                     .foregroundStyle(Theme.inkSubText)
             }
+            // 幅が足りないときは面と部屋の側を縮める。残り時間は秒まで読めないと困る（#3621）。
+            .lineLimit(1)
+            // 縮小の指定は大きい文字のときだけ（常に付けると標準サイズでもわずかに縮む）。
+            .minimumScaleFactor(dynamicTypeSize < .xxxLarge ? 1 : 0.7)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 Label(tr("残り %@", CatJamClock.text(model.remainingSeconds)), systemImage: "clock")
@@ -158,6 +164,8 @@ public struct CatJamView: View {
                     .foregroundStyle(Theme.inkSubText)
                     .monospacedDigit()
             }
+            .lineLimit(1)
+            .layoutPriority(1)
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .popCard(corner: Theme.cornerSmall)
