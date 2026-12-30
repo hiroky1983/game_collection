@@ -6,7 +6,7 @@
 # 失敗に気づく経路が GitHub 既定のメール通知（会長の受信箱）しか無かった。
 #
 # 動き: 各ワークフローの main の最新の schedule 実行を 1 件読み、conclusion が failure / startup_failure / timed_out のときだけ、
-#   run URL と `gh run view --log-failed` の先頭を書いた Issue を起票する。同じ run（databaseId）では
+#   run URL と `gh run view --log-failed` の先頭を書いた Issue を起票する（ランナー未確保の再試行ジョブで回復した run は除く）。同じ run（databaseId）では
 #   二重に起票しない（本文の `nightly-run-id: <id>` を検索で確かめる）。success に戻ったら何もしない
 #   （Issue は開発当番が通常の手順で直して閉じる）。
 #
@@ -37,6 +37,18 @@ for wf in "${WORKFLOWS[@]}"; do
   # cancelled は手動中止・concurrency による置き換えで普通に起きる（実測: 直近 300 run の 44 件が cancelled）ので除く。
   # timed_out は実測 0 件（ジョブの timeout-minutes 超過は run の conclusion が failure になる見込み）だが、API 上の値なので含めておく
   case "$conclusion" in failure|startup_failure|timed_out) ;; *) continue ;; esac
+
+  # ランナー未確保の再試行（`<job>-retry`・#3617 / #3623）で回復した run は起票しない。最初の job が cancelled のまま残るため、
+  # 再試行が成功しても run 全体は failure になりうる。success / skipped 以外の job がすべて「cancelled で、対の -retry が success」の
+  # ときだけ回復とみなす。job を読めないときは見送らず起票する（本当の赤を落とさない）
+  if ! recovered=$(gh run view "$id" -R "$REPO" --json jobs --jq '.jobs as $all
+    | [$all[] | select(.conclusion != "success" and .conclusion != "skipped")] as $bad
+    | ($bad | length) > 0 and all($bad[]; .conclusion == "cancelled"
+        and ((.name + "-retry") as $retry | any($all[]; .name == $retry and .conclusion == "success")))' 2>&1); then
+    warn "$wf: 再試行の確認(gh run view)が失敗しました: $(oneline "$recovered")"
+    recovered=""
+  fi
+  [ "$recovered" = true ] && continue
 
   found=$(gh issue list -R "$REPO" --state all --search "nightly-run-id: $id in:body" --json number --jq 'length' 2>&1) \
     || { warn "$wf: 起票済みの確認(gh issue list)が失敗したため見送りました: $(oneline "$found")"; continue; }

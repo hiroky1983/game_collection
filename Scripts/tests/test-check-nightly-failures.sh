@@ -21,7 +21,14 @@ cat >"$TMP/bin/gh" <<'STUB'
 echo "$*" >>"$CALLS"
 case "$1 $2" in
   "run list")  [ -n "$RUN_CONCLUSION" ] && echo "$RUN_CONCLUSION	777	https://example.test/runs/777" ;;
-  "run view")  printf 'FAILED test A\nline2\n' ;;
+  "run view")
+    if [[ "$*" == *"--json jobs"* ]]; then
+      [ -n "$JOBS_FAIL" ] && { echo "HTTP 502" >&2; exit 1; }
+      # 実物の gh と同じく --jq の式を job の JSON に当てる（最後の引数が式）
+      jq -r "${@: -1}" <<<"${JOBS_JSON:-{\"jobs\":[]\}}"
+    else
+      printf 'FAILED test A\nline2\n'
+    fi ;;
   "issue list") echo "${EXISTING:-0}" ;;
   "issue create") if [ -n "$CREATE_FAIL" ]; then echo "label not found" >&2; exit 1; fi; echo "https://example.test/issues/1" ;;
 esac
@@ -56,6 +63,25 @@ for c in cancelled skipped; do
   run "$c"
   check "$c は起票 0" "0" "$(creates)"
 done
+
+echo "== ランナー未確保の再試行で回復した run は起票しない（#3623） =="
+jobs() { # 引数: name:conclusion ...
+  local out="" j
+  for j in "$@"; do out="$out,{\"name\":\"${j%%:*}\",\"conclusion\":\"${j##*:}\"}"; done
+  echo "{\"jobs\":[${out#,}]}"
+}
+JOBS_JSON=$(jobs selfplay:cancelled selfplay-retry:success) run failure
+check "再試行が成功なら起票 0" "0" "$(creates)"
+JOBS_JSON=$(jobs selfplay:cancelled selfplay-retry:failure) run failure
+check "再試行が失敗なら起票する" "2" "$(creates)"
+JOBS_JSON=$(jobs selfplay:cancelled selfplay-retry:cancelled) run failure
+check "再試行も未確保なら起票する" "2" "$(creates)"
+JOBS_JSON=$(jobs selfplay:failure selfplay-retry:skipped) run failure
+check "テストの失敗は起票する" "2" "$(creates)"
+JOBS_JSON=$(jobs full:cancelled full-retry:success other:failure) run failure
+check "別の job が失敗していれば起票する" "2" "$(creates)"
+JOBS_FAIL=1 run failure
+check "job を読めなければ起票する" "2" "$(creates)"
 
 echo "== 起票済み: 二重に起票しない =="
 run failure 1
