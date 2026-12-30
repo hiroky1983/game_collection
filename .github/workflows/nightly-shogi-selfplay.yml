@@ -34,3 +34,19 @@ jobs:
       # 部分一致で巻き込むため、完全一致になるよう "GameShogiTests.SelfPlayTests/" にアンカーする
       - name: 将棋の自己対戦テスト
         run: swift test --package-path Packages/GameKit --filter '^GameShogiTests\.SelfPlayTests/'
+
+  # macOS ランナーを確保できず cancelled になった場合（ステップは 1 つも走らない・#3623）だけ 1 回やり直す。
+  # 仕組みは nightly-gamekit-full.yml の full-retry と同じ（#3617）。テストが落ちた（failure）ときと、
+  # ワークフロー全体を中止したときは再試行しない。
+  selfplay-retry:
+    needs: selfplay
+    if: ${{ !cancelled() && needs.selfplay.result == 'cancelled' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 将棋の自己対戦テスト（再試行）
+        run: swift test --package-path Packages/GameKit --filter '^GameShogiTests\.SelfPlayTests/'
