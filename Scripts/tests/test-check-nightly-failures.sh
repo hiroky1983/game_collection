@@ -65,9 +65,9 @@ for c in cancelled skipped; do
 done
 
 echo "== ランナー未確保の再試行で回復した run は起票しない（#3623） =="
-jobs() { # 引数: name:conclusion ...
+jobs() { # 引数: name:conclusion ...（steps は空 = ランナー未確保の形）
   local out="" j
-  for j in "$@"; do out="$out,{\"name\":\"${j%%:*}\",\"conclusion\":\"${j##*:}\"}"; done
+  for j in "$@"; do out="$out,{\"name\":\"${j%%:*}\",\"conclusion\":\"${j##*:}\",\"steps\":[]}"; done
   echo "{\"jobs\":[${out#,}]}"
 }
 JOBS_JSON=$(jobs selfplay:cancelled selfplay-retry:success) run failure
@@ -80,6 +80,8 @@ JOBS_JSON=$(jobs selfplay:failure selfplay-retry:skipped) run failure
 check "テストの失敗は起票する" "2" "$(creates)"
 JOBS_JSON=$(jobs full:cancelled full-retry:success other:failure) run failure
 check "別の job が失敗していれば起票する" "2" "$(creates)"
+JOBS_JSON='{"jobs":[{"name":"selfplay","conclusion":"cancelled","steps":[{"name":"test"}]},{"name":"selfplay-retry","conclusion":"success","steps":[]}]}' run failure
+check "ステップが走った cancelled（timeout）は再試行が成功しても起票する" "2" "$(creates)"
 JOBS_FAIL=1 run failure
 check "job を読めなければ起票する" "2" "$(creates)"
 

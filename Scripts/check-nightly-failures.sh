@@ -39,11 +39,11 @@ for wf in "${WORKFLOWS[@]}"; do
   case "$conclusion" in failure|startup_failure|timed_out) ;; *) continue ;; esac
 
   # ランナー未確保の再試行（`<job>-retry`・#3617 / #3623）で回復した run は起票しない。最初の job が cancelled のまま残るため、
-  # 再試行が成功しても run 全体は failure になりうる。success / skipped 以外の job がすべて「cancelled で、対の -retry が success」の
-  # ときだけ回復とみなす。job を読めないときは見送らず起票する（本当の赤を落とさない）
+  # 再試行が成功しても run 全体は failure になりうる。success / skipped 以外の job がすべて「ステップが 1 つも走らずに cancelled で、
+  # 対の -retry が success」のときだけ回復とみなす（timeout-minutes 超過も cancelled になるが、ステップがあるので起票する）。job を読めないときは見送らず起票する（本当の赤を落とさない）
   if ! recovered=$(gh run view "$id" -R "$REPO" --json jobs --jq '.jobs as $all
     | [$all[] | select(.conclusion != "success" and .conclusion != "skipped")] as $bad
-    | ($bad | length) > 0 and all($bad[]; .conclusion == "cancelled"
+    | ($bad | length) > 0 and all($bad[]; .conclusion == "cancelled" and (.steps | length) == 0
         and ((.name + "-retry") as $retry | any($all[]; .name == $retry and .conclusion == "success")))' 2>&1); then
     warn "$wf: 再試行の確認(gh run view)が失敗しました: $(oneline "$recovered")"
     recovered=""
