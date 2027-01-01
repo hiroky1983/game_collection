@@ -21,10 +21,16 @@ permissions:
 jobs:
   full:
     runs-on: macos-latest
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     timeout-minutes: 90
     env:
       GAMEKIT_NIGHTLY: '1'
     steps:
+      # ランナーを確保できたかの印。必ず最初のステップに置く（下の再試行の条件が読む・#3626）
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -32,13 +38,15 @@ jobs:
       - name: GameKit 全テスト（夜間の全数）
         run: swift test --package-path Packages/GameKit --skip '^GameShogiTests\.SelfPlayTests/'
 
-  # macOS arm64 ランナーの容量不足で、ジョブが 15 分間ランナーを確保できずに cancelled になることがある
-  # （12/17・12/26・12/27 の schedule。注記は "The job was not acquired by Runner of type hosted even after multiple
-  # attempts"。ステップは 1 つも走らず、コードの失敗ではない・#3617）。その場合だけ 1 回やり直す。
-  # テストが落ちた（failure）ときは再試行しない（本当の赤を隠さない）。ユーザーの手動中止（workflow ごと cancelled）でも走らない。
+  # macOS arm64 ランナーの容量不足で、ジョブが 15 分間ランナーを確保できずに終わることがある
+  # （12/17・12/26・12/27・12/30 の schedule。注記は "The job was not acquired by Runner of type hosted even after
+  # multiple attempts"。ステップは 1 つも走らず、コードの失敗ではない・#3617）。その場合だけ 1 回やり直す。
+  # このとき API 上の job は cancelled だが run は failure で、`needs.full.result == 'cancelled'` では再試行が
+  # 走らなかった（#3626）。そのため result の値ではなく「最初のステップが走った印が無い」で判定する。
+  # テストの失敗・タイムアウトは印が残るので再試行しない。ワークフロー全体の中止は !cancelled() で除く。
   full-retry:
     needs: full
-    if: ${{ !cancelled() && needs.full.result == 'cancelled' }}
+    if: ${{ !cancelled() && needs.full.result != 'success' && needs.full.outputs.started != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 90
     env:
@@ -50,3 +58,18 @@ jobs:
 
       - name: GameKit 全テスト（夜間の全数・再試行）
         run: swift test --package-path Packages/GameKit --skip '^GameShogiTests\.SelfPlayTests/'
+
+  # 元のジョブが success でなかったときに、再試行の条件に使う値をログへ残す（#3626。ランナー未確保は任意に
+  # 起こせないため、次に起きたときに実際の値を確かめられるようにする）。!cancelled() が偽でも値が残るよう always()。
+  # cancelled() はステップでは job の状態になり読み直せない（実測）。workflow が中止されたかは run の conclusion で見る。
+  full-retry-conditions:
+    needs: full
+    if: ${{ always() && needs.full.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 再試行の条件の値
+        env:
+          RESULT: ${{ needs.full.result }}
+          STARTED: ${{ needs.full.outputs.started }}
+        run: echo "needs.full.result=$RESULT needs.full.outputs.started=$STARTED"
