@@ -60,21 +60,16 @@ jobs:
         run: swift test --package-path Packages/GameKit --skip '^GameShogiTests\.SelfPlayTests/'
 
   # 元のジョブが success でなかったときに、再試行の条件に使う値をログへ残す（#3626。ランナー未確保は任意に
-  # 起こせないため、次に起きたときに実際の値を確かめられるようにする）
+  # 起こせないため、次に起きたときに実際の値を確かめられるようにする）。job の if の cancelled() はステップでは
+  # 読み直せないので、このジョブが走ったこと自体を !cancelled() が真だった記録にする（skipped なら偽）。
   full-retry-conditions:
     needs: full
-    if: ${{ always() && needs.full.result != 'success' }}
+    if: ${{ !cancelled() && needs.full.result != 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: needs の値
+      - name: 再試行の条件の値
         env:
           RESULT: ${{ needs.full.result }}
           STARTED: ${{ needs.full.outputs.started }}
-        run: echo "result=$RESULT started=$STARTED"
-      - name: cancelled() は真
-        if: ${{ cancelled() }}
-        run: echo "cancelled()=true"
-      - name: cancelled() は偽
-        if: ${{ !cancelled() }}
-        run: echo "cancelled()=false"
+        run: echo "!cancelled()=true needs.full.result=$RESULT needs.full.outputs.started=$STARTED"
