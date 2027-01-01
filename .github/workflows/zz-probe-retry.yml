@@ -1,0 +1,93 @@
+name: Probe retry conditions
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zz-probe-retry.yml'
+permissions:
+  contents: read
+jobs:
+  ok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - run: true
+  ok-retry:
+    needs: ok
+    if: ${{ !cancelled() && needs.ok.result != 'success' && needs.ok.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo retried
+  ok-values:
+    needs: ok
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ok result=${{ needs.ok.result }} started=${{ needs.ok.outputs.started }}"
+  testfail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - run: exit 1
+  testfail-retry:
+    needs: testfail
+    if: ${{ !cancelled() && needs.testfail.result != 'success' && needs.testfail.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo retried
+  testfail-values:
+    needs: testfail
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "testfail result=${{ needs.testfail.result }} started=${{ needs.testfail.outputs.started }}"
+  timeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - run: sleep 150
+  timeout-retry:
+    needs: timeout
+    if: ${{ !cancelled() && needs.timeout.result != 'success' && needs.timeout.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo retried
+  timeout-values:
+    needs: timeout
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "timeout result=${{ needs.timeout.result }} started=${{ needs.timeout.outputs.started }}"
+  nostart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - run: exit 1
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - run: true
+  nostart-retry:
+    needs: nostart
+    if: ${{ !cancelled() && needs.nostart.result != 'success' && needs.nostart.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo retried
+  nostart-values:
+    needs: nostart
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "nostart result=${{ needs.nostart.result }} started=${{ needs.nostart.outputs.started }}"

@@ -1,0 +1,31 @@
+name: Probe retry cancel
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zz-probe-cancel.yml'
+permissions:
+  contents: read
+jobs:
+  queued:
+    runs-on: [self-hosted, probe-no-such-runner]
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+  queued-retry:
+    needs: queued
+    if: ${{ !cancelled() && needs.queued.result != 'success' && needs.queued.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo retried
+  queued-values:
+    needs: queued
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "result=${{ needs.queued.result }}"
+      - if: ${{ cancelled() }}
+        run: echo "cancelled()=true"
+      - if: ${{ !cancelled() }}
+        run: echo "cancelled()=false"

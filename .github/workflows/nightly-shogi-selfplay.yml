@@ -24,8 +24,14 @@ permissions:
 jobs:
   selfplay:
     runs-on: macos-latest
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     timeout-minutes: 20
     steps:
+      # ランナーを確保できたかの印。必ず最初のステップに置く（下の再試行の条件が読む・#3626）
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -35,12 +41,12 @@ jobs:
       - name: 将棋の自己対戦テスト
         run: swift test --package-path Packages/GameKit --filter '^GameShogiTests\.SelfPlayTests/'
 
-  # macOS ランナーを確保できず cancelled になった場合（ステップは 1 つも走らない・#3623）だけ 1 回やり直す。
-  # 仕組みは nightly-gamekit-full.yml の full-retry と同じ（#3617）。テストが落ちた（failure）ときと、
-  # ワークフロー全体を中止したときは再試行しない。
+  # macOS ランナーを確保できず、ステップが 1 つも走らないまま終わった場合（最初のステップの印が無い）だけ 1 回やり直す。
+  # 仕組みと判定の理由は nightly-gamekit-full.yml の full-retry と同じ（#3617・#3623・#3626）。テストの失敗・
+  # タイムアウトと、ワークフロー全体を中止したときは再試行しない。
   selfplay-retry:
     needs: selfplay
-    if: ${{ !cancelled() && needs.selfplay.result == 'cancelled' }}
+    if: ${{ !cancelled() && needs.selfplay.result != 'success' && needs.selfplay.outputs.started != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -50,3 +56,23 @@ jobs:
 
       - name: 将棋の自己対戦テスト（再試行）
         run: swift test --package-path Packages/GameKit --filter '^GameShogiTests\.SelfPlayTests/'
+
+  # 元のジョブが success でなかったときに、再試行の条件に使う値をログへ残す（#3626。ランナー未確保は任意に
+  # 起こせないため、次に起きたときに実際の値を確かめられるようにする）
+  selfplay-retry-conditions:
+    needs: selfplay
+    if: ${{ always() && needs.selfplay.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: needs の値
+        env:
+          RESULT: ${{ needs.selfplay.result }}
+          STARTED: ${{ needs.selfplay.outputs.started }}
+        run: echo "result=$RESULT started=$STARTED"
+      - name: cancelled() は真
+        if: ${{ cancelled() }}
+        run: echo "cancelled()=true"
+      - name: cancelled() は偽
+        if: ${{ !cancelled() }}
+        run: echo "cancelled()=false"
