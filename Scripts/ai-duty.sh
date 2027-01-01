@@ -525,6 +525,9 @@ duty_log_daily_summary() {
 #     分析/リマインドなので除外する。除外しないと経営企画室が1本置くたびに開発当番が「会長の着信」と
 #     誤認して毎時空振りする（#168。#120 と同じ失敗モードが経営企画室の常設化で再発した）。
 #     マーカーは経営企画室側の重複防止用として ai-management-prompt.md が先頭行に必須化済み
+#   - `<!-- ai-audit-note -->`（監査当番）・`<!-- ai-qa-note -->`（自動QA当番）で始まる、既存 Issue への
+#     追記も同じ理由で除外する（#3627。追記が「企画議論の着信」と数えられ、当番が空振り起動した）。
+#     経営企画室と同じく「飛ばして手前の会長コメントを見る」。当番の応答ではないので is_duty_reply には入れない
 #   - 当番自身の応答マーカーは `is_duty_reply` に集約し、仕事5・仕事8・仕事11 が**同じ集合**を見る
 #     （#386。以前は判定ごとに部分集合しか知らず、仕事11 は `企画議論` を知らなかったため、
 #     `ai:proposed` + `blocked` の Issue に規程 1-e どおり「企画議論」で応答すると
@@ -549,6 +552,8 @@ def last_owner_body($actors):
   [.comments.nodes[]
    | select((.author.login // "") as $l | ($actors | index($l)) != null)
    | select(((.body // "") | startswith("<!-- ai-management-")) | not)
+   | select(((.body // "") | startswith("<!-- ai-audit-note -->")) | not)
+   | select(((.body // "") | startswith("<!-- ai-qa-note -->")) | not)
    | (.body // "")] | last // "";
 
 def is_duty_reply($b):
