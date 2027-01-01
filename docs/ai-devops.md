@@ -491,8 +491,8 @@ CodeRabbit を必須ステータスチェックにする案は採らない。レ
   （job outputs の `started`）が無い**とき（macOS ランナーを確保できず、ステップが 1 つも走らないまま終わる形）に同じテストを回す。
   `needs.*.result == 'cancelled'` では判定しない（ランナー未確保は API 上の job が `cancelled`・run が `failure` で、
   再試行が走らなかった・#3626）。テストの失敗・タイムアウトは印が残るので再試行せず、ワークフロー全体の中止は
-  `!cancelled()` で除く。開始の印のステップは必ず先頭に置く。success でなかったときの `result` と印の値は
-  `*-retry-conditions` ジョブのログに残る（このジョブが skipped なら `!cancelled()` が偽）。
+  `!cancelled()` で除く。開始の印のステップは必ず先頭に置く（それより前の `Set up job` で落ちた場合も再試行する）。
+  success でなかったときの `result` と印の値は `*-retry-conditions` ジョブのログに残る。
 - **夜間の赤はここで拾う**（#3077）: 夜間2本（`nightly-gamekit-full.yml`・`nightly-shogi-selfplay.yml`）の `schedule` 実行は PR に紐づかない。
   `ai-duty.sh` のスロット1が毎回 `Scripts/check-nightly-failures.sh` を呼び、main の最新 schedule 実行が `failure` なら run URL と落ちたログの先頭を書いた Issue を起票する（同じ run ID では二重に起票しない）。ランナー未確保（ステップ 0 の `cancelled`）から再試行ジョブ（`<job>-retry`）で回復した run は起票しない。
 - **`web/`（LP）は `.github/workflows/web-check.yml` が `npm ci` → `npm run lint` → `npx tsc --noEmit` → `npm run build` を回す**（#2885）。
