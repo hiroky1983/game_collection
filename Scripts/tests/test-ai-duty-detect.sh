@@ -56,6 +56,10 @@ MGMT_REMINDER='<!-- ai-management-reminder -->
 MGMT_RESEARCH='<!-- ai-management-research -->
 ## 経営企画室: 競合調査'
 CHAIRMAN='Aで'
+AUDIT_NOTE='<!-- ai-audit-note -->
+**監査当番の追記（2027-01-01）**'
+QA_NOTE='<!-- ai-qa-note -->
+自動QA 2027-01-01 の追記'
 
 echo "== 1. 構文チェック =="
 if bash -n "$TARGET"; then ok "bash -n が通る"; else ng "bash -n が失敗"; fi
@@ -737,6 +741,32 @@ check "対照: 仕事4 は成功すれば数えてログは出ない" "1 0" "$(r
 check "仕事4: gh が失敗した回は 0 に倒しログを1行出す" "0 1" "$(run_pr_block "$CONFLICT_BLOCK" 1 CONFLICTS)"
 check "対照: 仕事6 は成功すれば数えてログは出ない" "1 0" "$(run_pr_block "$STALLED_BLOCK" 0 STALLED)"
 check "仕事6: gh が失敗した回は 0 に倒しログを1行出す" "0 1" "$(run_pr_block "$STALLED_BLOCK" 1 STALLED)"
+
+echo "== 10-2. 監査当番・自動QA の追記は会長の発言に数えない（#3627）=="
+for NOTE in "$AUDIT_NOTE" "$QA_NOTE"; do
+  KIND=${NOTE%%$'\n'*}
+  check "仕事8: 最後が追記だけなら発火しない $KIND" "false" \
+    "$(proposed "$(node "ai:proposed" "hiroky1983=$NOTE")")"
+  check "仕事8: 当番の応答の後の追記では発火しない $KIND" "false" \
+    "$(proposed "$(node "ai:proposed" "hiroky1983=質問です" "hiroky1983=企画議論（経営企画室）: 回答します" "hiroky1983=$NOTE")")"
+  check "仕事8: 追記の手前の会長コメントは隠れない $KIND" "true" \
+    "$(proposed "$(node "ai:proposed" "hiroky1983=この案はどう進める？" "hiroky1983=$NOTE")")"
+  check "仕事5: 決裁スレッドの後の追記では発火しない $KIND" "false" \
+    "$(ringi "$(node "ringi:pending" "hiroky1983=$RINGI_THREAD" "hiroky1983=$NOTE")")"
+  check "仕事11: 解除確認の後の追記では発火しない $KIND" "false" \
+    "$(blocked "$(node "blocked" "hiroky1983=解除確認: まだ条件未達" "hiroky1983=$NOTE")")"
+done
+# 除外はマーカーの先頭一致だけ。会長がマーカー無しで書いたもの・本文の途中で引用したものは検知する
+check "仕事8: マーカー無しで「監査当番の追記」に触れた会長コメントは発火する" "true" \
+  "$(proposed "$(node "ai:proposed" "hiroky1983=$AUDIT_NOTE" "hiroky1983=**監査当番の追記（…）** の件、直して")")"
+check "仕事8: マーカーを途中で引用した会長コメントは発火する" "true" \
+  "$(proposed "$(node "ai:proposed" "hiroky1983=先頭に <!-- ai-qa-note --> を置く案で")")"
+# プロンプトが指示するマーカーと判定側の綴りがずれると、除外が黙って効かなくなる
+for PAIR in "audit:ai-audit-prompt.md" "qa:ai-qa-prompt.md"; do
+  MARK="<!-- ai-${PAIR%%:*}-note -->"
+  check "${PAIR#*:} が追記の先頭マーカー $MARK を指示している" "yes" \
+    "$(grep -qF -- "$MARK" "$(dirname "$TARGET")/${PAIR#*:}" && echo yes || echo no)"
+done
 
 echo "== 11. 呼び出し側が共通定義を使っている（判定の写しを作っていない）=="
 USES=$(grep -c 'DUTY_JQ_COMMENT_LIB"' "$TARGET")
