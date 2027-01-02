@@ -29,27 +29,10 @@ public struct FifteenView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 14) {
-            header
-            sizePicker
-            // 盤は残りの高さを Spacer と山分けしない（操作の段が増えた分だけ盤が縮むのを防ぐ）。
-            boardView
-                // ヒントは 0 回でも省かず出す（#2613・#2801）。「盤を見る」で閉じて完成した絵柄を見返せる（#3059）。
-                .gameClearCard(isPresented: model.isSolved,
-                               details: [tr("%lld手で揃えました", model.moves), tr("ヒント %lld回", model.hints.used)],
-                               record: model.recordResult,
-                               primaryAction: .init(title: tr("もう一回"), hint: tr("新しいパズルを始めます")) {
-                                   withGameAnimation { model.newGame() }
-                               })
-                .layoutPriority(1)
-            hintBar
-            // 初回だけ出す 1 行（以降は `?` ボタンからいつでも読める）。
-            HowToPlayHint(.fifteen, playLog: services.playLog)
-            RecommendationArea(services: services, isFinished: model.isSolved, ladder: ladder, showsPlayStreak: false)
-            Spacer()
-            BannerSlot(ads: services.ads)
+        GeometryReader { geo in
+            content(metrics: FifteenLayoutMetrics(height: geo.size.height))
+                .frame(height: geo.size.height, alignment: .top)
         }
-        .padding()
         .gameChrome(title: tr("15パズル"), review: services.review,
                     newGame: GameChromeNewGame(.solo, isDisabled: hintRescue.isWatching) { requestNewGame(size: nil) })
         .howToPlay(HowToPlayGuide.fifteen.illustrated(FifteenHowToFigures.items).onboarding(FifteenOnboarding.guide))
@@ -69,6 +52,31 @@ public struct FifteenView: View {
                 Text(tr("途中で終了すると、いまの盤面と手数が失われます。"))
             }
         }
+    }
+
+    private func content(metrics: FifteenLayoutMetrics) -> some View {
+        VStack(spacing: metrics.spacing) {
+            header
+            sizePicker
+            // 盤は残りの高さを Spacer と山分けしない（操作の段が増えた分だけ盤が縮むのを防ぐ）。
+            boardView
+                // ヒントは 0 回でも省かず出す（#2613・#2801）。「盤を見る」で閉じて完成した絵柄を見返せる（#3059）。
+                .gameClearCard(isPresented: model.isSolved,
+                               details: [tr("%lld手で揃えました", model.moves), tr("ヒント %lld回", model.hints.used)],
+                               record: model.recordResult,
+                               primaryAction: .init(title: tr("もう一回"), hint: tr("新しいパズルを始めます")) {
+                                   withGameAnimation { model.newGame() }
+                               })
+                .layoutPriority(1)
+            hintBar
+            // 初回だけ出す 1 行（以降は `?` ボタンからいつでも読める）。
+            HowToPlayHint(.fifteen, playLog: services.playLog)
+            RecommendationArea(services: services, isFinished: model.isSolved, ladder: ladder, showsPlayStreak: false)
+            Spacer()
+            BannerSlot(ads: services.ads)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, metrics.verticalPadding)
     }
 
     /// 盤の大きさ。押すとその大きさで始め直す（途中なら確認を挟む）。記録は大きさごとに分かれる。
@@ -207,6 +215,22 @@ public struct FifteenView: View {
             .gameAnimation(.easeInOut(duration: 0.12), value: model.tiles)
         }
         .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+/// 画面の高さに応じた段の詰め方。iPhone SE（中身 約 603pt）では固定の段が盤の高さを食い、
+/// 4×4 のタイルが 44pt を割る（#3630）ので、低い画面だけ段間と上下の余白を詰める。
+struct FifteenLayoutMetrics: Equatable {
+    /// これより低い画面を詰める。SE（約 603）は詰め、13 mini（約 687）以上は今のまま。
+    static let compactHeightThreshold: CGFloat = 640
+
+    let spacing: CGFloat
+    let verticalPadding: CGFloat
+
+    init(height: CGFloat) {
+        let compact = height < Self.compactHeightThreshold
+        spacing = compact ? 8 : 14
+        verticalPadding = compact ? 8 : 16
     }
 }
 
