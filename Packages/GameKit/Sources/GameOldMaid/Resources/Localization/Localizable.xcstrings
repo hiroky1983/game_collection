@@ -62,7 +62,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick one of %@'s cards to draw"
+            "value" : "Draw a card from %@"
           }
         }
       }
