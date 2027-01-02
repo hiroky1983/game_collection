@@ -784,6 +784,29 @@ public extension HowToPlayGuide {
         ]
     ) }
 
+    /// ねこの通り道（#3580・v1.1.19）。図は `GameCatSlide` 側で `illustrated(_:)` を使って差し込む。
+    static var catSlide: HowToPlayGuide { HowToPlayGuide(
+        gameID: "catslide",
+        title: tr("ねこの通り道の遊び方"),
+        lines: [
+            tr("家具を指でずらして、ねこが右の窓辺へ抜ける道をあけます。家具は長い向きにしか動きません。"),
+            tr("ねこが窓に着いたらクリア。少ない手数で解くほど★が増えます。"),
+            tr("書斎では動かない植木鉢、縁側では前にしか進まないおそうじロボが出てきます。"),
+        ],
+        hint: tr("家具をずらして、ねこを右の窓へ"),
+        hintIcon: "sofa.fill",
+        items: [
+            HowToPlayItem(tr("家具は長い向きにだけ滑ります。指で押したぶん進み、ぶつかったところで止まります。")),
+            HowToPlayItem(tr("ねこも横にだけ動きます。右の窓までの道があいたら、ねこを右へ滑らせればクリアです。")),
+            HowToPlayItem(tr("最短の手数で解くと★3つ。少し多めなら★2つ、解ければ★1つです。")),
+            HowToPlayItem(tr("植木鉢は動かせません。おそうじロボは矢印の向きにしか進めず、戻れません。")),
+        ],
+        notes: [
+            tr("「戻す」は何度でも使えます。おそうじロボを進めすぎたら、戻してやり直せます。"),
+            tr("ヒントは 1 面に 1 回。使い切ったら、広告を見ると 1 回ずつ足せます。"),
+        ]
+    ) }
+
     /// ねこのおでかけ（#3569・v1.1.19）。図は `GameCatJam` 側で `illustrated(_:)` を使って差し込む。
     static var catJam: HowToPlayGuide { HowToPlayGuide(
         gameID: "catjam",
@@ -1087,6 +1110,7 @@ public extension HowToPlayGuide {
         .yonmoku,
         .catPuzzle,
         .ludo,
+        .catSlide,
         .catJam,
     ] }
 }

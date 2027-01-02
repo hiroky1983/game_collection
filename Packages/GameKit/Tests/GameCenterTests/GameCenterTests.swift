@@ -30,6 +30,7 @@ import GameSpeed
 import GameTsunagi
 import GameYonmoku
 import GameLudo
+import GameCatSlide
 import GameCatJam
 import GameHomerun
 import GameOjisanPuzzle
@@ -110,6 +111,7 @@ func makeHubModules() -> [GameModule] {
         TsunagiModule(),
         YonmokuModule(),
         LudoModule(),
+        CatSlideModule(),
         CatJamModule(),
     ]
 }

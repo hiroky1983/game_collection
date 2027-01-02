@@ -1,0 +1,4226 @@
+[
+ {
+  "rows": [
+   ".....A",
+   ".....A",
+   "ECC...",
+   "E.....",
+   "E.....",
+   "DD.BBB"
+  ],
+  "kind": "plain",
+  "min": 1,
+  "states": 156,
+  "dead": 0,
+  "reversals": 0,
+  "first": 10,
+  "firstPieces": 5,
+  "goodFirst": 1,
+  "movers": 1,
+  "pieces": 4,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 10.1283217750898,
+  "family": "h22|h25|h35|v25|v30",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "......",
+   "AAAF..",
+   "CC.F..",
+   "......",
+   ".EEDBB",
+   "GGGD.."
+  ],
+  "kind": "plain",
+  "min": 2,
+  "states": 134,
+  "dead": 0,
+  "reversals": 0,
+  "first": 5,
+  "firstPieces": 4,
+  "goodFirst": 1,
+  "movers": 2,
+  "pieces": 6,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    -1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 11.252871352366219,
+  "family": "h22|h24|h24|h31|h35|v23|v23",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "....DD",
+   "......",
+   "..CCA.",
+   "....A.",
+   "....E.",
+   ".BBBE."
+  ],
+  "kind": "plain",
+  "min": 3,
+  "states": 246,
+  "dead": 0,
+  "reversals": 0,
+  "first": 8,
+  "firstPieces": 4,
+  "goodFirst": 3,
+  "movers": 3,
+  "pieces": 4,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    -2
+   ],
+   [
+    2,
+    -2
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 13.029011604271393,
+  "family": "h20|h22|h35|v24|v24",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "......",
+   ".EEE..",
+   ".CCAB.",
+   "DD.AB.",
+   "...A..",
+   "......"
+  ],
+  "kind": "plain",
+  "min": 3,
+  "states": 320,
+  "dead": 0,
+  "reversals": 0,
+  "first": 10,
+  "firstPieces": 5,
+  "goodFirst": 4,
+  "movers": 3,
+  "pieces": 4,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 13.25754247590989,
+  "family": "h22|h23|h31|v24|v33",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".JJDIF",
+   "LLADIF",
+   "CCA..E",
+   "..GG.E",
+   "BB....",
+   ".KK.HH"
+  ],
+  "kind": "plain",
+  "min": 4,
+  "states": 130465,
+  "dead": 0,
+  "reversals": 0,
+  "first": 16,
+  "firstPieces": 8,
+  "goodFirst": 4,
+  "movers": 4,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 22.244642639704892,
+  "family": "h20|h21|h22|h23|h24|h25|h25|v22|v23|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "KKK..F",
+   "BB..EF",
+   "CCA.EH",
+   ".GAIIH",
+   "LGDD..",
+   "L.JJ.."
+  ],
+  "kind": "plain",
+  "min": 5,
+  "states": 168436,
+  "dead": 0,
+  "reversals": 0,
+  "first": 15,
+  "firstPieces": 9,
+  "goodFirst": 4,
+  "movers": 5,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    4,
+    -1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 24.089472795597363,
+  "family": "h21|h22|h23|h24|h25|h30|v20|v21|v22|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "A..FJJ",
+   "A..F..",
+   "...CCG",
+   ".BEEEG",
+   "KBH..I",
+   "K.HDDI"
+  ],
+  "kind": "plain",
+  "min": 6,
+  "states": 27859,
+  "dead": 0,
+  "reversals": 3,
+  "first": 12,
+  "firstPieces": 5,
+  "goodFirst": 2,
+  "movers": 4,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -3
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 27.212684682254114,
+  "family": "h20|h22|h25|h33|v20|v20|v21|v22|v23|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "D.I.H.",
+   "D.IJHE",
+   "GCCJKE",
+   "G.AFKE",
+   "B.AF..",
+   "B.AF.."
+  ],
+  "kind": "plain",
+  "min": 4,
+  "states": 126,
+  "dead": 0,
+  "reversals": 0,
+  "first": 6,
+  "firstPieces": 3,
+  "goodFirst": 4,
+  "movers": 4,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 12.981823938799934,
+  "family": "h22|v20|v20|v20|v22|v23|v24|v24|v32|v33|v35",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "E.FDII",
+   "E.FDB.",
+   ".CC.BH",
+   "JA..GH",
+   "JA..G.",
+   "KK...."
+  ],
+  "kind": "plain",
+  "min": 7,
+  "states": 103368,
+  "dead": 0,
+  "reversals": 2,
+  "first": 16,
+  "firstPieces": 7,
+  "goodFirst": 5,
+  "movers": 6,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 28.988444087170414,
+  "family": "h20|h22|h25|v20|v20|v21|v22|v23|v24|v24|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".III.A",
+   "EE...A",
+   "CCF...",
+   "BLFGG.",
+   "BLDDJJ",
+   "B.HHKK"
+  ],
+  "kind": "plain",
+  "min": 8,
+  "states": 77580,
+  "dead": 0,
+  "reversals": 3,
+  "first": 11,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 4,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    1,
+    -1
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "score": 30.349263178880474,
+  "family": "h21|h22|h23|h24|h24|h25|h25|h30|v21|v22|v25|v30",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..LJAA",
+   "KKLJBI",
+   "..CCBI",
+   "..FE.H",
+   "G.FE.H",
+   "G...DD"
+  ],
+  "kind": "plain",
+  "min": 9,
+  "states": 26876,
+  "dead": 0,
+  "reversals": 4,
+  "first": 11,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -4
+   ],
+   [
+    1,
+    -1
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 32.825770106488484,
+  "family": "h20|h21|h22|h25|v20|v22|v22|v23|v23|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".E..J.",
+   ".EBBJ.",
+   "CCH.G.",
+   "..H.GF",
+   "A.DD.F",
+   "A.II.F"
+  ],
+  "kind": "plain",
+  "min": 10,
+  "states": 16910,
+  "dead": 0,
+  "reversals": 6,
+  "first": 10,
+  "firstPieces": 5,
+  "goodFirst": 1,
+  "movers": 5,
+  "pieces": 9,
+  "plants": 0,
+  "path": [
+   [
+    8,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 35.93647123143788,
+  "family": "h21|h22|h24|h25|v20|v21|v22|v24|v24|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "AKHHGG",
+   "AKDDJ.",
+   "ACC.J.",
+   "..IEE.",
+   ".FIBBB",
+   ".FI..."
+  ],
+  "kind": "plain",
+  "min": 7,
+  "states": 396,
+  "dead": 0,
+  "reversals": 0,
+  "first": 6,
+  "firstPieces": 4,
+  "goodFirst": 4,
+  "movers": 6,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 18.503485296063687,
+  "family": "h20|h20|h21|h22|h23|h34|v21|v21|v24|v30|v32",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   ".E.AA.",
+   ".E..KK",
+   "CC.FJ.",
+   "..HFJ.",
+   "B.HID.",
+   "BGGID."
+  ],
+  "kind": "plain",
+  "min": 11,
+  "states": 22119,
+  "dead": 0,
+  "reversals": 6,
+  "first": 10,
+  "firstPieces": 6,
+  "goodFirst": 1,
+  "movers": 6,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    2,
+    -3
+   ],
+   [
+    3,
+    -3
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 37.846398833882375,
+  "family": "h20|h21|h22|h25|v20|v21|v22|v23|v23|v24|v24",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "EDGG..",
+   "EDHH..",
+   ".CCFA.",
+   "..BFAL",
+   "..BIKL",
+   ".JJIKL"
+  ],
+  "kind": "plain",
+  "min": 12,
+  "states": 71614,
+  "dead": 0,
+  "reversals": 7,
+  "first": 15,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    3,
+    2
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    3,
+    -3
+   ],
+   [
+    4,
+    -3
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 41.60236322453835,
+  "family": "h20|h21|h22|h25|v20|v21|v22|v23|v23|v24|v24|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".III..",
+   "HHDDA.",
+   ".CCJA.",
+   "..KJEE",
+   "F.KBBL",
+   "FGG..L"
+  ],
+  "kind": "plain",
+  "min": 13,
+  "states": 83882,
+  "dead": 0,
+  "reversals": 7,
+  "first": 9,
+  "firstPieces": 5,
+  "goodFirst": 2,
+  "movers": 7,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    10,
+    -4
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    9,
+    3
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 43.11819224501113,
+  "family": "h21|h21|h22|h23|h24|h25|h30|v20|v22|v23|v24|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "BMIIDD",
+   "BMJJK.",
+   ".CCAK.",
+   ".G.AFF",
+   "EG.HH.",
+   "ELLL.."
+  ],
+  "kind": "plain",
+  "min": 9,
+  "states": 728,
+  "dead": 0,
+  "reversals": 0,
+  "first": 9,
+  "firstPieces": 5,
+  "goodFirst": 3,
+  "movers": 8,
+  "pieces": 12,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    1
+   ],
+   [
+    11,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 23.40623571215896,
+  "family": "h20|h20|h21|h22|h23|h24|h35|v20|v20|v21|v21|v23|v24",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   ".G....",
+   ".GEEHB",
+   "CCJ.HB",
+   "I.JDD.",
+   "ILLA.K",
+   "FF.A.K"
+  ],
+  "kind": "plain",
+  "min": 14,
+  "states": 109970,
+  "dead": 0,
+  "reversals": 7,
+  "first": 6,
+  "firstPieces": 5,
+  "goodFirst": 3,
+  "movers": 8,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    3,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    6,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 44.197400385791326,
+  "family": "h21|h22|h23|h24|h25|v20|v21|v22|v23|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".AJJIH",
+   ".ABBIH",
+   "CCD.IH",
+   "..DEE.",
+   "KGGL..",
+   "KFFL.."
+  ],
+  "kind": "plain",
+  "min": 16,
+  "states": 116164,
+  "dead": 0,
+  "reversals": 8,
+  "first": 5,
+  "firstPieces": 3,
+  "goodFirst": 1,
+  "movers": 9,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    7,
+    1
+   ],
+   [
+    10,
+    -2
+   ],
+   [
+    9,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    8,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    10,
+    2
+   ],
+   [
+    11,
+    -1
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 49.26064280928725,
+  "family": "h20|h21|h22|h23|h24|h25|v20|v21|v22|v23|v34|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..HHL.",
+   "M..BLE",
+   "MCCBGE",
+   ".KAAG.",
+   ".KJDDF",
+   "IIJ..F"
+  ],
+  "kind": "plain",
+  "min": 18,
+  "states": 120939,
+  "dead": 0,
+  "reversals": 8,
+  "first": 8,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 11,
+  "pieces": 12,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    -2
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    -1
+   ],
+   [
+    12,
+    3
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    7,
+    3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    -4
+   ],
+   [
+    10,
+    -1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 52.3571360235799,
+  "family": "h20|h22|h23|h24|h25|v20|v21|v22|v23|v24|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "HHBGG#",
+   "E#B..F",
+   "ECC..F",
+   "...JAA",
+   "..#JD.",
+   ".II.D."
+  ],
+  "kind": "plant",
+  "min": 4,
+  "states": 11876,
+  "dead": 0,
+  "reversals": 0,
+  "first": 10,
+  "firstPieces": 4,
+  "goodFirst": 1,
+  "movers": 4,
+  "pieces": 9,
+  "plants": 3,
+  "path": [
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 19.928609102389327,
+  "family": "h10f5|h11f1|h14f2|h20|h20|h22|h23|h25|v20|v22|v23|v24|v25",
+  "minNoPlants": 2,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "HH.JDD",
+   "EE.J.A",
+   "F.CCGA",
+   "FBB.G#",
+   "....G.",
+   "II...."
+  ],
+  "kind": "plant",
+  "min": 6,
+  "states": 23255,
+  "dead": 0,
+  "reversals": 2,
+  "first": 11,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 5,
+  "pieces": 9,
+  "plants": 1,
+  "path": [
+   [
+    0,
+    -1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 26.058748110075033,
+  "family": "h13f5|h20|h20|h21|h22|h23|h25|v20|v23|v25|v34",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "...HBB",
+   "...H.E",
+   ".G.CCE",
+   "DG.#AI",
+   "D.F.AI",
+   "D.F.#I"
+  ],
+  "kind": "plant",
+  "min": 7,
+  "states": 4533,
+  "dead": 0,
+  "reversals": 3,
+  "first": 12,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 5,
+  "pieces": 8,
+  "plants": 2,
+  "path": [
+   [
+    4,
+    1
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    -3
+   ],
+   [
+    1,
+    -1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 26.717000356708787,
+  "family": "h13f3|h15f4|h20|h22|v21|v22|v23|v24|v25|v30|v35",
+  "minNoPlants": 6,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "HIFFJD",
+   "HI..JD",
+   ".CC..D",
+   "B.....",
+   "B.#EAA",
+   "GG.E.."
+  ],
+  "kind": "plant",
+  "min": 8,
+  "states": 23265,
+  "dead": 0,
+  "reversals": 3,
+  "first": 12,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 9,
+  "plants": 1,
+  "path": [
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    7,
+    -4
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    5,
+    3
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 30.20469885331569,
+  "family": "h14f2|h20|h22|h24|h25|v20|v20|v21|v23|v24|v35",
+  "minNoPlants": 5,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "JHHH..",
+   "JBBIF.",
+   "CC.IF.",
+   "EA##..",
+   "EAD#G.",
+   "EAD.G."
+  ],
+  "kind": "plant",
+  "min": 6,
+  "states": 80,
+  "dead": 0,
+  "reversals": 0,
+  "first": 6,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 5,
+  "pieces": 9,
+  "plants": 3,
+  "path": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 16.05754247590989,
+  "family": "h13f2|h13f3|h14f3|h21|h22|h30|v20|v22|v23|v24|v24|v30|v31",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   ".H.KEE",
+   "AH.K.#",
+   "ACC.BL",
+   "IIDDBL",
+   "F.MGG.",
+   "F.MJJ."
+  ],
+  "kind": "plant",
+  "min": 10,
+  "states": 30689,
+  "dead": 0,
+  "reversals": 4,
+  "first": 8,
+  "firstPieces": 7,
+  "goodFirst": 4,
+  "movers": 7,
+  "pieces": 12,
+  "plants": 1,
+  "path": [
+   [
+    4,
+    -1
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    10,
+    -4
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    11,
+    -1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 33.62434721276152,
+  "family": "h11f5|h20|h22|h23|h23|h24|h25|v20|v20|v21|v22|v23|v24|v25",
+  "minNoPlants": 8,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..#FFH",
+   ".GG..H",
+   "CCIAE.",
+   "B.IAE.",
+   "B.DD..",
+   ".#...."
+  ],
+  "kind": "plant",
+  "min": 11,
+  "states": 20398,
+  "dead": 0,
+  "reversals": 6,
+  "first": 15,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 8,
+  "plants": 2,
+  "path": [
+   [
+    8,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 37.6529120672977,
+  "family": "h10f2|h15f1|h20|h21|h22|h24|v20|v22|v23|v24|v25",
+  "minNoPlants": 6,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..DGG.",
+   "B.DHLL",
+   "BCCH.F",
+   "BK.EEF",
+   ".KAAI#",
+   "..JJI."
+  ],
+  "kind": "plant",
+  "min": 12,
+  "states": 50959,
+  "dead": 0,
+  "reversals": 5,
+  "first": 8,
+  "firstPieces": 5,
+  "goodFirst": 1,
+  "movers": 8,
+  "pieces": 11,
+  "plants": 1,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    -1
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 39.434639477218916,
+  "family": "h14f5|h20|h21|h22|h23|h24|h25|v21|v22|v23|v24|v25|v30",
+  "minNoPlants": 4,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".AEEE.",
+   "BALLL.",
+   "B.CCH.",
+   "FDDIH.",
+   "FKKI#.",
+   "JJJGG."
+  ],
+  "kind": "plant",
+  "min": 8,
+  "states": 801,
+  "dead": 0,
+  "reversals": 0,
+  "first": 6,
+  "firstPieces": 6,
+  "goodFirst": 1,
+  "movers": 8,
+  "pieces": 11,
+  "plants": 1,
+  "path": [
+   [
+    11,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 23.01652674592697,
+  "family": "h14f4|h22|h23|h24|h25|h30|h31|h35|v20|v20|v21|v23|v24",
+  "minNoPlants": 2,
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "II..JG",
+   "...#JG",
+   ".CCD.A",
+   "B..D.A",
+   "BKHHE.",
+   "BKFFE."
+  ],
+  "kind": "plant",
+  "min": 13,
+  "states": 23010,
+  "dead": 0,
+  "reversals": 7,
+  "first": 12,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 7,
+  "pieces": 10,
+  "plants": 1,
+  "path": [
+   [
+    1,
+    2
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 41.79197869048916,
+  "family": "h11f3|h20|h22|h24|h25|v21|v23|v24|v24|v25|v25|v30",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..FFEE",
+   "...BI#",
+   "CC.BI.",
+   ".JHB.G",
+   ".JHDDG",
+   "AA...."
+  ],
+  "kind": "plant",
+  "min": 14,
+  "states": 10210,
+  "dead": 0,
+  "reversals": 8,
+  "first": 13,
+  "firstPieces": 6,
+  "goodFirst": 1,
+  "movers": 7,
+  "pieces": 9,
+  "plants": 1,
+  "path": [
+   [
+    7,
+    -1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    8,
+    -4
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 43.6233869658429,
+  "family": "h11f5|h20|h20|h22|h24|h25|v21|v22|v24|v25|v33",
+  "minNoPlants": 7,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "#.HBB.",
+   ".AH.J.",
+   ".ACCJD",
+   "I...#D",
+   "IFFE.K",
+   "GG.E.K"
+  ],
+  "kind": "plant",
+  "min": 15,
+  "states": 30083,
+  "dead": 0,
+  "reversals": 9,
+  "first": 9,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 8,
+  "pieces": 10,
+  "plants": 2,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    8,
+    -4
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    2
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    2,
+    -3
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 47.53466199349247,
+  "family": "h10f0|h13f4|h20|h22|h24|h25|v20|v21|v22|v23|v24|v25|v25",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "HKEEFF",
+   "HKJDB#",
+   "CCJDBI",
+   "G.J.#I",
+   "G.....",
+   ".#AA.."
+  ],
+  "kind": "plant",
+  "min": 11,
+  "states": 2445,
+  "dead": 0,
+  "reversals": 0,
+  "first": 8,
+  "firstPieces": 5,
+  "goodFirst": 5,
+  "movers": 10,
+  "pieces": 10,
+  "plants": 3,
+  "path": [
+   [
+    6,
+    2
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 27.129494999871678,
+  "family": "h11f5|h13f4|h15f1|h20|h20|h22|h25|v20|v20|v21|v23|v24|v25|v32",
+  "minNoPlants": 6,
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "#EBB.#",
+   ".E.KKG",
+   ".CCA.G",
+   "HHFA..",
+   "I.FDD.",
+   "I.F.JJ"
+  ],
+  "kind": "plant",
+  "min": 16,
+  "states": 28801,
+  "dead": 0,
+  "reversals": 8,
+  "first": 7,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 9,
+  "pieces": 10,
+  "plants": 2,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    7,
+    3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    2,
+    -2
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    5,
+    -4
+   ],
+   [
+    9,
+    -1
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 47.393922169997296,
+  "family": "h10f0|h10f5|h20|h21|h22|h23|h24|h25|v20|v21|v23|v25|v32",
+  "minNoPlants": 4,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".J.HH.",
+   "BJ.AAD",
+   "BCCKED",
+   "GG.KEI",
+   "#..##I",
+   "..FFF."
+  ],
+  "kind": "plant",
+  "min": 17,
+  "states": 13296,
+  "dead": 0,
+  "reversals": 9,
+  "first": 10,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 9,
+  "pieces": 10,
+  "plants": 3,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    2,
+    -3
+   ],
+   [
+    4,
+    -3
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 49.25896373341627,
+  "family": "h14f0|h14f3|h14f4|h20|h21|h22|h23|h35|v20|v21|v23|v24|v25|v25",
+  "minNoPlants": 4,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "B.#FFI",
+   "BDDL.I",
+   "BCCL..",
+   ".KAAA.",
+   ".KGGEJ",
+   "#.HHEJ"
+  ],
+  "kind": "plant",
+  "min": 18,
+  "states": 10883,
+  "dead": 0,
+  "reversals": 11,
+  "first": 9,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 8,
+  "pieces": 11,
+  "plants": 2,
+  "path": [
+   [
+    3,
+    2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    2
+   ],
+   [
+    6,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    5,
+    3
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 52.36116427992948,
+  "family": "h10f2|h15f0|h20|h21|h22|h24|h25|h33|v21|v23|v24|v25|v25|v30",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "EJLLMM",
+   "EJF.K.",
+   "CCF.K.",
+   "#.DDGA",
+   "..HHGA",
+   ".BBII#"
+  ],
+  "kind": "plant",
+  "min": 13,
+  "states": 618,
+  "dead": 0,
+  "reversals": 0,
+  "first": 6,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 12,
+  "pieces": 12,
+  "plants": 2,
+  "path": [
+   [
+    10,
+    -2
+   ],
+   [
+    11,
+    -1
+   ],
+   [
+    12,
+    -1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 29.6171704223235,
+  "family": "h13f0|h15f5|h20|h20|h22|h23|h24|h25|h25|v20|v21|v22|v24|v24|v25",
+  "minNoPlants": 10,
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "KKLJ..",
+   ".DLJ#.",
+   "HDCCEB",
+   "HII.EB",
+   "...AFF",
+   "GGGA.."
+  ],
+  "kind": "plant",
+  "min": 19,
+  "states": 18886,
+  "dead": 0,
+  "reversals": 10,
+  "first": 6,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 11,
+  "pieces": 11,
+  "plants": 1,
+  "path": [
+   [
+    5,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    4,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    10,
+    -3
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 53.9640236440047,
+  "family": "h11f4|h20|h22|h23|h24|h35|v20|v21|v22|v23|v23|v24|v25",
+  "minNoPlants": 3,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "EJJ#.#",
+   "E.LDBB",
+   "CCLDG.",
+   ".HH.G.",
+   "K..IIF",
+   "K.AA.F"
+  ],
+  "kind": "plant",
+  "min": 21,
+  "states": 27175,
+  "dead": 0,
+  "reversals": 10,
+  "first": 10,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 11,
+  "pieces": 11,
+  "plants": 2,
+  "path": [
+   [
+    7,
+    -1
+   ],
+   [
+    10,
+    -2
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    11,
+    2
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    7,
+    3
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    3,
+    -4
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 56.78399393184163,
+  "family": "h10f3|h10f5|h20|h21|h22|h23|h24|h25|v20|v20|v22|v23|v24|v25",
+  "minNoPlants": 6,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "EEEJJG",
+   "....#G",
+   "CCKD..",
+   "I.KDFF",
+   "IHH.B.",
+   "AAA.B."
+  ],
+  "kind": "plant",
+  "min": 23,
+  "states": 13134,
+  "dead": 0,
+  "reversals": 12,
+  "first": 7,
+  "firstPieces": 5,
+  "goodFirst": 3,
+  "movers": 11,
+  "pieces": 10,
+  "plants": 1,
+  "path": [
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    10,
+    3
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    6,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 60.2591007062074,
+  "family": "h11f4|h20|h22|h23|h24|h30|h35|v20|v22|v23|v24|v25",
+  "minNoPlants": 20,
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "BB.FF.",
+   "..DDIE",
+   ".CCrIE",
+   "GG.r.E",
+   "HHA...",
+   "..A..."
+  ],
+  "kind": "robot",
+  "min": 4,
+  "states": 29888,
+  "dead": 2303,
+  "reversals": 0,
+  "first": 16,
+  "firstPieces": 9,
+  "goodFirst": 5,
+  "movers": 4,
+  "pieces": 9,
+  "plants": 0,
+  "path": [
+   [
+    4,
+    2
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 20.81864900889835,
+  "family": "h20|h20|h21|h22|h23|h24|v22|v23o|v24|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".....B",
+   "..A.rB",
+   "CCA.r.",
+   "..ss..",
+   ".FDDD.",
+   ".F.EE."
+  ],
+  "kind": "robot",
+  "min": 6,
+  "states": 5658,
+  "dead": 1868,
+  "reversals": 0,
+  "first": 12,
+  "firstPieces": 7,
+  "goodFirst": 1,
+  "movers": 5,
+  "pieces": 7,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    -1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 23.70377315214988,
+  "family": "h22|h23o|h25|h34|v21|v22|v24o|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "BHrGG.",
+   "BHrs..",
+   ".CCsD.",
+   "..E.D.",
+   "..EFF.",
+   "AAA..."
+  ],
+  "kind": "robot",
+  "min": 7,
+  "states": 6148,
+  "dead": 2330,
+  "reversals": 3,
+  "first": 11,
+  "firstPieces": 7,
+  "goodFirst": 1,
+  "movers": 5,
+  "pieces": 9,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -1
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 29.569904101729314,
+  "family": "h20|h22|h24|h35|v20|v21|v22|v22o|v23o|v24",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "rr.Gs.",
+   "...Gs.",
+   "..CCB.",
+   "E.A.BH",
+   "E.ADDH",
+   "IIAFF."
+  ],
+  "kind": "robot",
+  "min": 8,
+  "states": 15657,
+  "dead": 5700,
+  "reversals": 3,
+  "first": 10,
+  "firstPieces": 5,
+  "goodFirst": 1,
+  "movers": 6,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    1
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 32.13194264920271,
+  "family": "h20o|h22|h24|h25|h25|v20|v23|v24|v24o|v25|v32",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "......",
+   "...r..",
+   ".CCrD.",
+   "..EED.",
+   "..BBD.",
+   "...AAA"
+  ],
+  "kind": "robot",
+  "min": 6,
+  "states": 1088,
+  "dead": 84,
+  "reversals": 0,
+  "first": 10,
+  "firstPieces": 5,
+  "goodFirst": 6,
+  "movers": 6,
+  "pieces": 5,
+  "plants": 0,
+  "path": [
+   [
+    3,
+    -1
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 19.33320556711792,
+  "family": "h22|h23|h24|h35|v23o|v34",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "I..rHH",
+   "I..r..",
+   "CC..s.",
+   "BEAGs.",
+   "BEAGDD",
+   "B...FF"
+  ],
+  "kind": "robot",
+  "min": 9,
+  "states": 2936,
+  "dead": 1235,
+  "reversals": 4,
+  "first": 13,
+  "firstPieces": 6,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    2
+   ],
+   [
+    6,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 32.87801250258897,
+  "family": "h20|h22|h24|h25|v20|v21|v22|v23|v23o|v24o|v30",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "...sEE",
+   "...sI.",
+   "F.CCI.",
+   "F.r.DD",
+   ".HrAAG",
+   ".HBB.G"
+  ],
+  "kind": "robot",
+  "min": 10,
+  "states": 55375,
+  "dead": 684,
+  "reversals": 3,
+  "first": 11,
+  "firstPieces": 5,
+  "goodFirst": 2,
+  "movers": 7,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    -1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    -2
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    9,
+    -4
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 33.83421605993629,
+  "family": "h20|h22|h23|h24|h25|v20|v21|v22o|v23o|v24|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".FF...",
+   "DDB...",
+   "CCB.r.",
+   "A.B.r.",
+   "A.EE..",
+   "......"
+  ],
+  "kind": "robot",
+  "min": 11,
+  "states": 3182,
+  "dead": 192,
+  "reversals": 6,
+  "first": 10,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 6,
+  "pieces": 6,
+  "plants": 0,
+  "path": [
+   [
+    6,
+    1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    6,
+    -3
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 35.67061095132455,
+  "family": "h20|h21|h22|h24|v20|v24o|v32",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".r....",
+   ".rHAs.",
+   "CCHAs.",
+   "FGGEDD",
+   "FB.E..",
+   ".B...."
+  ],
+  "kind": "robot",
+  "min": 8,
+  "states": 1864,
+  "dead": 10,
+  "reversals": 0,
+  "first": 4,
+  "firstPieces": 4,
+  "goodFirst": 4,
+  "movers": 8,
+  "pieces": 9,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    -1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 21.52353775692514,
+  "family": "h22|h23|h23|v20|v21|v21o|v22|v23|v23|v24o",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "GHH...",
+   "G.B.rr",
+   "CCB.s.",
+   "..B.sD",
+   ".EAA.D",
+   ".EFF.."
+  ],
+  "kind": "robot",
+  "min": 12,
+  "states": 20414,
+  "dead": 1100,
+  "reversals": 6,
+  "first": 11,
+  "firstPieces": 6,
+  "goodFirst": 6,
+  "movers": 7,
+  "pieces": 9,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    7,
+    -4
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 38.34076091928048,
+  "family": "h20|h21o|h22|h24|h25|v20|v21|v24o|v25|v32",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "....HF",
+   "Dr..HF",
+   "Dr.CCF",
+   "..AAA.",
+   "...BGG",
+   ".EEB.."
+  ],
+  "kind": "robot",
+  "min": 13,
+  "states": 7350,
+  "dead": 246,
+  "reversals": 7,
+  "first": 12,
+  "firstPieces": 6,
+  "goodFirst": 1,
+  "movers": 7,
+  "pieces": 8,
+  "plants": 0,
+  "path": [
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    8,
+    3
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    6,
+    -4
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 40.92563915421948,
+  "family": "h22|h24|h25|h33|v20|v21o|v23|v24|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..s...",
+   "..sFFF",
+   ".CC.AD",
+   "EIBBAD",
+   "EIJJGH",
+   "rr..GH"
+  ],
+  "kind": "robot",
+  "min": 14,
+  "states": 2634,
+  "dead": 1911,
+  "reversals": 5,
+  "first": 7,
+  "firstPieces": 3,
+  "goodFirst": 2,
+  "movers": 9,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    6,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    7,
+    2
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    2,
+    -2
+   ],
+   [
+    3,
+    -2
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "score": 42.486364017905174,
+  "family": "h22|h23|h24|h25o|h31|v20|v21|v22o|v24|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..IIAA",
+   "..Gr..",
+   "CCGr..",
+   "D.EEHH",
+   "DJJFFK",
+   ".BBLLK"
+  ],
+  "kind": "robot",
+  "min": 10,
+  "states": 10276,
+  "dead": 110,
+  "reversals": 1,
+  "first": 5,
+  "firstPieces": 4,
+  "goodFirst": 2,
+  "movers": 9,
+  "pieces": 12,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    -2
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    3,
+    -1
+   ],
+   [
+    6,
+    -1
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    10,
+    -4
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 29.425820265728362,
+  "family": "h20|h20|h22|h23|h23|h24|h24|h25|h25|v20|v22|v23o|v25",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "ssABII",
+   "..AB..",
+   "CCAr.D",
+   "H..rED",
+   "HFF.ED",
+   ".GG..."
+  ],
+  "kind": "robot",
+  "min": 15,
+  "states": 9161,
+  "dead": 5387,
+  "reversals": 7,
+  "first": 14,
+  "firstPieces": 7,
+  "goodFirst": 5,
+  "movers": 9,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    6,
+    1
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    9,
+    2
+   ],
+   [
+    10,
+    -1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    2,
+    -2
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 46.88582037115909,
+  "family": "h20|h20o|h22|h24|h25|v20|v23|v23o|v24|v32|v35",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "..rrEE",
+   ".FFH..",
+   ".CCH.s",
+   "IB.AAs",
+   "IBDD..",
+   ".GG..."
+  ],
+  "kind": "robot",
+  "min": 16,
+  "states": 22438,
+  "dead": 2712,
+  "reversals": 9,
+  "first": 15,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 8,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    9,
+    2
+   ],
+   [
+    10,
+    3
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    7,
+    -4
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "score": 49.18812349812736,
+  "family": "h20|h20o|h21|h22|h23|h24|h25|v20|v21|v23|v25o",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "...E..",
+   "AA.E..",
+   ".DCCsr",
+   "BDIFsr",
+   "B.IFGG",
+   ".JJHH."
+  ],
+  "kind": "robot",
+  "min": 17,
+  "states": 11927,
+  "dead": 1076,
+  "reversals": 9,
+  "first": 6,
+  "firstPieces": 5,
+  "goodFirst": 2,
+  "movers": 10,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    3,
+    1
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    11,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    1,
+    -2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    3,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    -3
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 49.874847734468055,
+  "family": "h21|h22|h24|h25|h25|v20|v21|v22|v23|v23|v24o|v25o",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".ABBB.",
+   ".ArrIH",
+   "CC.GIH",
+   "F.LG.J",
+   "F.LDDJ",
+   "FKKEEE"
+  ],
+  "kind": "robot",
+  "min": 12,
+  "states": 4776,
+  "dead": 323,
+  "reversals": 2,
+  "first": 5,
+  "firstPieces": 5,
+  "goodFirst": 3,
+  "movers": 8,
+  "pieces": 12,
+  "plants": 0,
+  "path": [
+   [
+    2,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    8,
+    -3
+   ],
+   [
+    10,
+    -2
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    5,
+    -1
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "score": 31.18304859148421,
+  "family": "h21o|h22|h24|h25|h30|h35|v21|v22|v23|v24|v25|v25|v30",
+  "ok": true,
+  "rest": true
+ },
+ {
+  "rows": [
+   "IIHE.B",
+   "F.HE.B",
+   "F.CCr.",
+   "GG..r.",
+   "..A.JJ",
+   "..ADDD"
+  ],
+  "kind": "robot",
+  "min": 17,
+  "states": 11046,
+  "dead": 333,
+  "reversals": 9,
+  "first": 7,
+  "firstPieces": 5,
+  "goodFirst": 2,
+  "movers": 9,
+  "pieces": 10,
+  "plants": 0,
+  "path": [
+   [
+    7,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    0,
+    -1
+   ],
+   [
+    7,
+    -1
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    -4
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 48.96872622905935,
+  "family": "h20|h22|h23|h24|h35|v20|v22|v22|v23|v24o|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   ".rr...",
+   "...JKA",
+   "CCGJKA",
+   "HFG..L",
+   "HFBDDL",
+   "IIBEE."
+  ],
+  "kind": "robot",
+  "min": 18,
+  "states": 21856,
+  "dead": 7844,
+  "reversals": 8,
+  "first": 11,
+  "firstPieces": 7,
+  "goodFirst": 2,
+  "movers": 11,
+  "pieces": 12,
+  "plants": 0,
+  "path": [
+   [
+    1,
+    2
+   ],
+   [
+    4,
+    -1
+   ],
+   [
+    5,
+    -2
+   ],
+   [
+    8,
+    -1
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    6,
+    -3
+   ],
+   [
+    7,
+    -3
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    2,
+    -1
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    10,
+    -4
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 52.740506365517206,
+  "family": "h20o|h22|h24|h25|h25|v20|v21|v22|v22|v23|v24|v25|v25",
+  "ok": true,
+  "rest": false
+ },
+ {
+  "rows": [
+   "EHGGI.",
+   "EHBBI.",
+   "CCJ.FA",
+   "DDJ.FA",
+   ".rr...",
+   "..KK.."
+  ],
+  "kind": "robot",
+  "min": 19,
+  "states": 36990,
+  "dead": 11389,
+  "reversals": 9,
+  "first": 13,
+  "firstPieces": 4,
+  "goodFirst": 5,
+  "movers": 11,
+  "pieces": 11,
+  "plants": 0,
+  "path": [
+   [
+    7,
+    2
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    8,
+    -2
+   ],
+   [
+    9,
+    2
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    0,
+    -2
+   ],
+   [
+    9,
+    -2
+   ],
+   [
+    6,
+    2
+   ],
+   [
+    3,
+    -3
+   ],
+   [
+    5,
+    -3
+   ],
+   [
+    4,
+    -2
+   ],
+   [
+    6,
+    -2
+   ],
+   [
+    0,
+    4
+   ]
+  ],
+  "score": 54.93339614263658,
+  "family": "h20|h21|h22|h23|h24o|h25|v20|v21|v22|v24|v24|v25",
+  "ok": true,
+  "rest": false
+ }
+]

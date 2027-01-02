@@ -40,6 +40,7 @@ import GameHanoi
 import GameYonmoku
 import GameCatPuzzle
 import GameLudo
+import GameCatSlide
 import GameCatJam
 
 /// アプリ本体が組み立てる GameServices の実体。
@@ -376,6 +377,9 @@ enum AppEnvironment {
         // ねこのおでかけ（#3569・v1.1.19 でハブに公開）。毛色ちがいの猫を同じ毛色ののれんへ滑らせてお庭へ出すパズル 60 面。
         // 新着の間は `NewGames.currentVersionIDs` で先頭に固定されるので、登録順は公開済みの後ろのまま。
         CatJamModule(),
+        // ねこの通り道（#3580・v1.1.19 でハブに公開）。会長の猫を窓辺へ逃がすスライドパズル 60 面。
+        // 新着の間は `NewGames.currentVersionIDs` で先頭に固定されるので、登録順は公開済みの後ろのまま。
+        CatSlideModule(),
     ], categories: [
         // ハブのカテゴリーのチップ（#1831）。新ゲームを足したらここにも 1 行。載せ忘れは「パズル・その他」に入る。
         // 企画倉庫のゲーム（上の登録がコメントアウト中のものも含む）も、出荷前からここに行を用意しておく
@@ -392,6 +396,7 @@ enum AppEnvironment {
         "blocks": .puzzleOther, "fifteen": .puzzleOther, "anzan": .puzzleOther,
         "akarikeshi": .puzzleOther, "tsunagi": .puzzleOther, "hanoi": .puzzleOther, "dicecombo": .puzzleOther,
         "catjam": .puzzleOther,
+        "catslide": .puzzleOther,
     ])
 
     static let settings = GameSettings(registeredIDs: registry.modules.map(\.id))
