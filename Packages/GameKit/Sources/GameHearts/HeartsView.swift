@@ -259,7 +259,7 @@ public struct HeartsView: View {
         return GeometryReader { proxy in
             let card = HeartsLayoutA.trickCard(hand: metrics.handCard, height: proxy.size.height)
             ZStack {
-                heartsChip
+                heartsChip(card: card)
                 trickSlot(2, metrics: card, highlighted: leader == 2)
                     .offset(y: -card.height * HeartsLayoutA.trickVerticalOffset)
                 trickSlot(1, metrics: card, highlighted: leader == 1)
@@ -299,18 +299,47 @@ public struct HeartsView: View {
     }
 
     /// 場の真ん中。ハートが割れたかどうか（割れるまでハートを先頭に出せない）。
-    private var heartsChip: some View {
-        VStack(spacing: 2) {
-            Image(systemName: model.heartsBroken ? "suit.heart.fill" : "suit.heart")
-                .scaledFont(16, weight: .bold)
+    /// ふだんはハートと文字の 2 段。場の札が小さい画面（iPhone SE）や文字サイズが大きいときで、上下の枠のあいだに
+    /// 2 段が入らなければ、枠に重ならないよう横 1 行にして十字の中央の空きに収まるまで縮める（#3631）。
+    private func heartsChip(card: PlayingCardMetrics) -> some View {
+        let icon = Image(systemName: model.heartsBroken ? "suit.heart.fill" : "suit.heart")
+        let label = model.heartsBroken ? tr("ハート解禁") : tr("ハートまだ")
+        let space = HeartsLayoutA.heartsChipSpace(card: card)
+        let row = HStack(spacing: 2) {
+            icon
+                .scaledFont(9, weight: .bold, maxScale: HeartsLayoutA.heartsRowMaxScale)
                 .foregroundStyle(PlayingCardInk.red)
             CardTableInkReader { ink in
-                Text(model.heartsBroken ? tr("ハート解禁") : tr("ハートまだ"))
-                    .scaledFont(10, weight: .bold, design: .rounded)
+                Text(label)
+                    .scaledFont(10, weight: .bold, design: .rounded, maxScale: HeartsLayoutA.heartsRowMaxScale)
                     .foregroundStyle(ink.label)
             }
         }
-        .padding(.horizontal, 6).padding(.vertical, 3)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .frame(maxWidth: space.width)
+        return Group {
+            if HeartsLayoutA.canStackHeartsChip(card: card) {
+                // 文字サイズが大きいと 2 段が高くなるので、入らなければ 1 行に落とす。
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 2) {
+                        icon
+                            .scaledFont(16, weight: .bold)
+                            .foregroundStyle(PlayingCardInk.red)
+                        CardTableInkReader { ink in
+                            Text(label)
+                                .scaledFont(10, weight: .bold, design: .rounded)
+                                .foregroundStyle(ink.label)
+                        }
+                    }
+                    row
+                }
+            } else {
+                row
+            }
+        }
+        // 文字の行の上下には見えない余白があるので、そのぶんは枠のあいだより高くてよい。
+        .frame(height: space.height + HeartsLayoutA.heartsChipLineSlack)
     }
 
     // MARK: - 手札
@@ -652,6 +681,15 @@ enum HeartsLayoutA {
     static var trickMinHeight: CGFloat { minTrickCardHeight * trickHeightRatio }
     /// 場の CPU の札に添える席のアイコンの直径。
     static let trickIconDiameter: CGFloat = 18
+    /// 中央の表示が上下の枠のあいだより高くてよい分（上下 3pt ずつ。文字の行の見えない余白）。
+    static let heartsChipLineSlack: CGFloat = 6
+    /// 2 段で置く下限の、上下の枠のあいだの高さ。幅 390pt 以上の iPhone の手札大の札（約 31pt）は 2 段、
+    /// 幅 375pt（SE）の手札大の札（約 30pt）は札が出るとハートが上の札に隠れるので 1 行。
+    static let minStackedHeartsChipGap: CGFloat = 30.5
+    /// 横 1 行にしたときの文字サイズ設定の拡大上限（上下の枠のあいだは最小で約 18pt しかない）。
+    static let heartsRowMaxScale: CGFloat = 1.2
+    /// 横 1 行にしたとき、左右の枠との間に残す余白（片側）。
+    static let heartsRowMargin: CGFloat = 2
 
     struct Metrics: Equatable {
         /// 手札の札。
@@ -688,6 +726,17 @@ enum HeartsLayoutA {
         let fitHeight = max(minTrickCardHeight, height / trickHeightRatio)
         guard fitHeight < hand.height, hand.height > 0 else { return hand }
         return hand.scaled(by: fitHeight / hand.height)
+    }
+
+    /// 十字の中央の空き（左右の枠のあいだの幅 × 上下の枠のあいだの高さ）。
+    static func heartsChipSpace(card: PlayingCardMetrics) -> CGSize {
+        CGSize(width: max(0, card.width * (trickHorizontalOffset * 2 - 1) - heartsRowMargin * 2),
+               height: max(0, card.height * (trickVerticalOffset * 2 - 1)))
+    }
+
+    /// 中央の表示を 2 段にできる大きさの場か。
+    static func canStackHeartsChip(card: PlayingCardMetrics) -> Bool {
+        heartsChipSpace(card: card).height >= minStackedHeartsChipGap
     }
 
     /// 手札の段の高さ（13 枚 = 2 段ぶん。タップ判定の 44pt を下回らない）。

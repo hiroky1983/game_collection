@@ -34,6 +34,32 @@ struct HeartsLayoutTests {
         #expect(HeartsLayoutA.trickCard(hand: hand, height: 10).height >= HeartsLayoutA.minTrickCardHeight - 0.01)
     }
 
+    @Test("中央の表示に使える空きは、左右の枠と上下の枠の内側に収まる")
+    func heartsChipSpaceStaysBetweenSlots() {
+        let hand = HeartsLayoutA.metrics(screenWidth: 375).handCard
+        for height: CGFloat in [10, 130, 1000] {
+            let card = HeartsLayoutA.trickCard(hand: hand, height: height)
+            let space = HeartsLayoutA.heartsChipSpace(card: card)
+            // 左右の枠の内側の端は中心から (ずらし量 − 0.5) × 札の幅、上下は (ずらし量 − 0.5) × 札の高さ。
+            let sideEdge: CGFloat = card.width * (HeartsLayoutA.trickHorizontalOffset - 0.5)
+            let verticalEdge: CGFloat = card.height * (HeartsLayoutA.trickVerticalOffset - 0.5)
+            #expect(space.width / 2 < sideEdge)
+            #expect(space.height / 2 <= verticalEdge + 0.01)
+            // 下限の札でも、横 1 行の文字が入る高さがある。
+            #expect(space.height >= 18)
+        }
+    }
+
+    @Test("中央の表示は、SE の大きさの札では 1 行、幅 390pt 以上の iPhone の手札大の札では 2 段")
+    func heartsChipStacksOnlyWhenRoomy() {
+        let se = HeartsLayoutA.metrics(screenWidth: 375).handCard
+        #expect(!HeartsLayoutA.canStackHeartsChip(card: se))
+        #expect(!HeartsLayoutA.canStackHeartsChip(card: HeartsLayoutA.trickCard(hand: se, height: 10)))
+        for width: CGFloat in [390, 393, 402, 440] {
+            #expect(HeartsLayoutA.canStackHeartsChip(card: HeartsLayoutA.metrics(screenWidth: width).handCard))
+        }
+    }
+
     @Test("CPU の席は大富豪・いろリレーと同じ共通部品（OpponentSeat）。出せない札はフェルト用の沈め方")
     func seatsUseSharedParts() throws {
         let code = SourceScan.strippingComments(try SourceScan.packageSource("Sources/GameHearts/HeartsView.swift"))
